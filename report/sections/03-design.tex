@@ -1,0 +1,31 @@
+\section{Design}
+\label{sec:design}
+
+\todo{Unchained hash table: directory of pointers, tuples stored contiguously
+per bucket, 16-bit Bloom filter tags in the unused pointer bits, two-phase
+build.}
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, minimum width=2.2cm, minimum height=0.6cm, font=\small},
+      >=Stealth]
+    \node[box] (d0) {ptr \textbar{} tag};
+    \node[box, below=0pt of d0] (d1) {ptr \textbar{} tag};
+    \node[box, below=0pt of d1] (d2) {ptr \textbar{} tag};
+    \node[above=2pt of d0, font=\small] {Directory};
+    \node[box, right=2cm of d0, minimum width=4cm] (t0) {tuples of bucket 0};
+    \node[box, below=0pt of t0, minimum width=4cm] (t1) {tuples of bucket 1};
+    \node[box, below=0pt of t1, minimum width=4cm] (t2) {tuples of bucket 2};
+    \node[above=2pt of t0, font=\small] {Tuple storage};
+    \draw[->] (d0.east) -- (t0.west);
+    \draw[->] (d1.east) -- (t1.west);
+    \draw[->] (d2.east) -- (t2.west);
+  \end{tikzpicture}
+  \caption{Layout of the unchained hash table (placeholder sketch).}
+  \label{fig:layout}
+\end{figure}
+
+\subsection{Design Decisions}
+\todo{One paragraph per decision with the trade-off and why (mirrors
+DECISIONS.md).}

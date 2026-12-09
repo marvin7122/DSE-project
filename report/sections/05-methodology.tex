@@ -1,0 +1,32 @@
+\section{Experimental Methodology}
+\label{sec:methodology}
+
+\subsection{Setup}
+\begin{table}[tbp]
+  \centering
+  \caption{Benchmark machine.}
+  \label{tab:setup}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Component & Value \\
+    \midrule
+    CPU      & \todo{model, cores, frequency} \\
+    Caches   & \todo{L1 / L2 / L3} \\
+    Memory   & \todo{size, channels} \\
+    OS       & \todo{kernel} \\
+    Compiler & \todo{version and flags} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Workloads}
+\todo{Relation sizes, key distributions (dense, uniform, Zipf), selectivity,
+duplicates.}
+
+\subsection{Metrics}
+\todo{Throughput in \si{\mega\tuple\per\second}, cycles per tuple, cache and TLB
+misses from \code{perf stat}; repetitions, warm-up, reported statistic.}
+
+\subsection{Fairness}
+\todo{Pitfalls from Raasveldt et al.~\cite{raasveldt2018}: same compiler flags
+for all variants, pinned threads, warm caches, tuned baselines.}

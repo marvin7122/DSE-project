@@ -1,0 +1,47 @@
+% DSE WS26 research report: Unchained hash tables for join processing.
+% Build: make        (latexmk + lualatex + biber)  ->  build/main.pdf
+\documentclass[
+  paper=a4, fontsize=11pt, DIV=12, BCOR=0mm,
+  parskip=half-, headings=standardclasses,
+  bibliography=totoc, numbers=noenddot, abstract=true,
+]{scrartcl}
+
+\input{preamble}
+
+% ---- Metadata (used on the title page and in the PDF properties) ----------
+\newcommand{\reporttitle}{Unchained Hash Tables for Join Processing}
+\newcommand{\reportsubtitle}{Implementation and Evaluation of Birler et al.\ (DaMoN 2024)}
+\newcommand{\reportauthor}{Marvin Stoetzel}
+\newcommand{\reportcourse}{Practical Course: Data Structure Engineering (WS 2026/27)}
+\newcommand{\reportchair}{Chair for Decentralized Information Systems and Data Management}
+\newcommand{\reportadvisors}{M.Sc.\ Marcus Müller, M.Sc.\ Duy Nguyen}
+\newcommand{\reportrepo}{\url{https://github.com/marvin7122/DSE-project}}
+
+\hypersetup{pdftitle={\reporttitle}, pdfauthor={\reportauthor}}
+
+\begin{document}
+
+\input{sections/00-titlepage}
+
+\begin{abstract}
+  \input{sections/00-abstract}
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\input{sections/01-introduction}
+\input{sections/02-background}
+\input{sections/03-design}
+\input{sections/04-implementation}
+\input{sections/05-methodology}
+\input{sections/06-evaluation}
+\input{sections/07-discussion}
+\input{sections/08-conclusion}
+
+\printbibliography
+
+\appendix
+\input{sections/A-reproducibility}
+
+\end{document}

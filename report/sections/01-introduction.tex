@@ -1,0 +1,19 @@
+\section{Introduction}
+\label{sec:introduction}
+
+\todo{Motivation: joins are the most expensive operator in analytical queries;
+the hash table design decides build/probe cost and robustness against skew.}
+
+\todo{Problem statement and goal of this project.}
+
+\paragraph{Contributions.} In this report I
+\begin{itemize}
+  \item \todo{implement the unchained hash table~\cite{birler2024} in \cpp{},}
+  \item \todo{compare it against baselines (chaining, linear probing, \dots),}
+  \item \todo{evaluate it on workload X on the course server.}
+\end{itemize}
+
+\Cref{sec:background} introduces hash joins, \cref{sec:design} describes the
+design, \cref{sec:implementation} the implementation, \cref{sec:methodology}
+the experimental setup, \cref{sec:evaluation} the results and
+\cref{sec:discussion} limitations.

@@ -1,0 +1,17 @@
+\section{Implementation}
+\label{sec:implementation}
+
+\todo{Code structure, interfaces, hash function, memory allocation,
+multithreading, tests.}
+
+\begin{lstlisting}[caption={Probe loop (placeholder).}, label={lst:probe}]
+// Lookup: check the Bloom tag before touching the tuple storage.
+uint64_t entry = directory[hash >> shift];
+if ((entry & tagFor(hash)) == 0) return nullptr;  // filtered out
+for (auto* t = begin(entry); t != end(entry); ++t)
+  if (t->key == key) return t;
+return nullptr;
+\end{lstlisting}
+
+\subsection{Testing}
+\todo{Unit tests, randomized tests against \code{std::unordered\_map}, sanitizers.}

@@ -1,0 +1,87 @@
+% ---- Fonts and language ------------------------------------------------------
+\usepackage{fontspec}            % lualatex
+\usepackage[british]{babel}
+\usepackage{lmodern}
+\usepackage[final]{microtype}
+\usepackage{csquotes}
+
+% ---- Layout ------------------------------------------------------------------
+\usepackage{scrlayer-scrpage}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ohead{\small\reporttitle}
+\ofoot*{\pagemark}
+\setkomafont{disposition}{\normalcolor\bfseries}
+
+% ---- Maths, units, tables ----------------------------------------------------
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{siunitx}
+\sisetup{
+  group-separator={,}, group-minimum-digits=4,
+  per-mode=symbol, detect-all,
+}
+\DeclareSIUnit\cycle{cyc}
+\DeclareSIUnit\tuple{tuples}
+\usepackage{booktabs, tabularx, multirow}
+\usepackage[table]{xcolor}
+
+% ---- Figures and plots -------------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage[font=small, labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{pgfplots, pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{arrows.meta, positioning, calc, patterns}
+\pgfplotsset{
+  dse/.style={
+    width=\linewidth, height=0.6\linewidth,
+    grid=major, grid style={gray!25},
+    legend style={font=\footnotesize, draw=none, fill=none},
+    tick label style={font=\footnotesize},
+    label style={font=\small},
+    every axis plot/.append style={thick, mark size=1.5pt},
+    cycle list name=dsecolors,
+  },
+}
+% Colour-blind safe palette (Okabe-Ito)
+\definecolor{oiBlue}{HTML}{0072B2}
+\definecolor{oiOrange}{HTML}{E69F00}
+\definecolor{oiGreen}{HTML}{009E73}
+\definecolor{oiRed}{HTML}{D55E00}
+\definecolor{oiPurple}{HTML}{CC79A7}
+\definecolor{oiSky}{HTML}{56B4E9}
+\pgfplotscreateplotcyclelist{dsecolors}{
+  {oiBlue, mark=*}, {oiOrange, mark=square*}, {oiGreen, mark=triangle*},
+  {oiRed, mark=diamond*}, {oiPurple, mark=pentagon*}, {oiSky, mark=o},
+}
+
+% ---- Code --------------------------------------------------------------------
+\usepackage{listings}
+\lstdefinestyle{cpp}{
+  language=C++, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{oiBlue}\bfseries, commentstyle=\color{gray}\itshape,
+  stringstyle=\color{oiRed}, numbers=left, numberstyle=\tiny\color{gray},
+  frame=tb, framerule=0.4pt, breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, tabsize=2, captionpos=b,
+  morekeywords={constexpr, noexcept, uint64_t, uint32_t, uint16_t, size_t, nullptr},
+}
+\lstset{style=cpp}
+\usepackage[ruled, linesnumbered, vlined]{algorithm2e}
+
+% ---- Bibliography ------------------------------------------------------------
+\usepackage[backend=biber, style=numeric-comp, sorting=none,
+            maxbibnames=99, giveninits=true, doi=true, url=false]{biblatex}
+\addbibresource{references.bib}
+
+% ---- Links and cross-references (load last) ----------------------------------
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink, capitalise, noabbrev]{cleveref}
+
+% ---- Writing helpers ---------------------------------------------------------
+\newcommand{\todo}[1]{\textcolor{oiRed}{\textbf{[TODO:} #1\textbf{]}}}
+\newcommand{\eg}{e.\,g.,\ }
+\newcommand{\ie}{i.\,e.,\ }
+\newcommand{\cpp}{C\nolinebreak\hspace{-.05em}\raisebox{.4ex}{\tiny\bfseries +}\nolinebreak\hspace{-.10em}\raisebox{.4ex}{\tiny\bfseries +}}
+\newcommand{\code}[1]{\texttt{#1}}

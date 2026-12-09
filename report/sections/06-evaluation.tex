@@ -1,0 +1,40 @@
+\section{Evaluation}
+\label{sec:evaluation}
+
+% Plots read CSVs from report/data/ (copy or symlink them from the benchmark
+% output). Columns of the sample file: size,unchained,chaining,linear
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[dse, width=0.85\linewidth,
+        xmode=log, log basis x=2,
+        xlabel={Build-side size [tuples]},
+        ylabel={Throughput [\si{\mega\tuple\per\second}]},
+        legend pos=north east]
+      \addplot table[x=size, y=unchained, col sep=comma] {data/example.csv};
+      \addplot table[x=size, y=chaining,  col sep=comma] {data/example.csv};
+      \addplot table[x=size, y=linear,    col sep=comma] {data/example.csv};
+      \legend{Unchained, Chaining, Linear probing}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Probe throughput vs.\ build size (\textbf{dummy data}).}
+  \label{fig:throughput}
+\end{figure}
+
+\todo{Describe \cref{fig:throughput}: what is measured, what the result is,
+why (link to cache sizes in \cref{tab:setup}).}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Summary of results (placeholder).}
+  \label{tab:results}
+  \begin{tabular}{@{}lS[table-format=3.1]S[table-format=2.2]@{}}
+    \toprule
+    Variant & {Throughput [\si{\mega\tuple\per\second}]} & {Cycles/tuple} \\
+    \midrule
+    Unchained      & 0.0 & 0.00 \\
+    Chaining       & 0.0 & 0.00 \\
+    Linear probing & 0.0 & 0.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
