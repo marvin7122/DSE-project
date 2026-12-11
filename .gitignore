@@ -1,0 +1,3 @@
+# CMake build trees (`make`, CMake presets, CLion).
+build/
+cmake-build-*/

@@ -1,0 +1,9 @@
+# Personal default clang-format configuration for C++ projects. Copy to a new
+# project's root as `.clang-format`. A project's own checked-in configuration
+# always wins over this file (QLever, for example, stays at 80 columns).
+BasedOnStyle: Google
+ColumnLimit: 120
+DerivePointerAlignment: false
+PointerAlignment: Left
+LineEnding: LF
+InsertNewlineAtEOF: true

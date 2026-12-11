@@ -1,0 +1,43 @@
+# Build for the unchained hash table project (Birler et al., DaMoN 2024).
+#
+# Layout:
+#   src/    library `dse_hash`: the hash tables and their building blocks (every `src/*.cpp` is compiled in)
+#   tests/  GoogleTest suite `dse_tests`: every `tests/*_test.cpp` is one part of the suite
+#   bench/  benchmark programs: every `bench/*.cpp` becomes its own executable
+#
+# Build types (see `CMakePresets.json` and the `Makefile` targets):
+#   Debug           -O0, AddressSanitizer + UndefinedBehaviorSanitizer, assertions on: for tests
+#   Release         -O3, assertions off: for measurements
+#   RelWithDebInfo  -O2 with debug info and frame pointers: for `perf record --call-graph` and flame graphs
+cmake_minimum_required(VERSION 3.28)
+project(dse_unchained_hash LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+# Write `compile_commands.json` for clangd and clang-tidy.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# The paper's hash function uses the `crc32` instruction (SSE4.2), so every build targets at least that ISA level.
+# `-march=native` additionally tunes for the machine that compiles: build on the machine you measure on.
+option(DSE_NATIVE "Compile with -march=native (otherwise only -msse4.2)" ON)
+
+# Collects the compile options of the project's own targets. Third-party code (GoogleTest) does not link this target,
+# so its headers stay free of the strict warnings.
+add_library(dse_compile_options INTERFACE)
+target_compile_options(dse_compile_options INTERFACE
+  -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wnull-dereference -Wold-style-cast
+  -Woverloaded-virtual -Wnon-virtual-dtor -Weffc++ -Werror
+  # The static analyzer is slow and only finds bugs, so only the Debug build runs it.
+  $<$<CONFIG:Debug>:-fanalyzer>
+  $<IF:$<BOOL:${DSE_NATIVE}>,-march=native,-msse4.2>
+  # Frame pointers let `perf` reconstruct call stacks cheaply.
+  $<$<CONFIG:Debug,RelWithDebInfo>:-fno-omit-frame-pointer>
+  $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+target_link_options(dse_compile_options INTERFACE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+
+add_subdirectory(src)
+add_subdirectory(bench)
+
+enable_testing()
+add_subdirectory(tests)
