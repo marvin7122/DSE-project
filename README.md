@@ -8,14 +8,6 @@ Topic: implement and evaluate the unchained hash table from Birler et al.,
 "Simple, Efficient, and Robust Hash Tables for Join Processing" (DaMoN 2024),
 `docs/reading/birler2024.pdf`.
 
-## Course facts
-
-- Accepted, async. Topic by ~27 Oct, project deadline ~3 Nov (verify).
-  Registration once enrolled.
-- Grading (course slides, `docs/dse-ws26.pdf`, slide 14): evaluation on the
-  chair's server, code readability (comments explaining trade-offs), correctness
-  (automatic tests), reasonable performance, report/presentation.
-- Large files go on Google Drive.
 
 ## Layout
 
