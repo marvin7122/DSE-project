@@ -1,12 +1,13 @@
 // Measure the key performance indicators (KPIs) of the unchained hash table for the optimization loop in `research/`.
 //
 // One run prints one `metric,value` line per KPI. Each value is the median of `--repetitions` repetitions. The KPIs
-// cover the paths that the paper optimizes, on its table size (720'720 tuples of 32 bytes):
+// cover the paths that the paper optimizes, all but one on its table size (720'720 tuples of 32 bytes):
 //   build_fresh_ns_per_tuple   single-threaded build into memory that the kernel has not mapped yet
 //   build_reused_ns_per_tuple  the same build into memory that an earlier build has freed, as in Umbra, which keeps its
 //                              memory instead of returning it to the kernel (Section 3.5)
 //   build_parallel8_ns_per_tuple   collection into 256 partitions plus construction with 8 threads (Figure 12)
 //   build_parallel16_ns_per_tuple  the same with 16 threads, one per physical core of the benchmark server
+//   build_parallel8_large_ns_per_tuple  8 threads and ten times as many tuples, more than the L3 cache holds
 //   probe_miss_ns         probe without a partner (the filter path, Figure 5 at selectivity 0)
 //   probe_half_ns         half of the probes find a partner (unpredictable filter branch)
 //   probe_hit_m1_ns       every probe finds exactly one partner (Figure 3 at multiplicity 1)
@@ -80,18 +81,19 @@ double measure_median_build_nanoseconds_per_tuple(const std::vector<BuildTuple>&
 }
 
 //______________________________________________________________________________________
-// Return the median wall-clock time in nanoseconds per tuple of collecting `build_tuples` into partitions and building
-// a table from them with the workers of `team`, over `repetition_count` builds. Pins worker `w` to CPU `w`.
+// Return the median wall-clock time in nanoseconds per tuple of collecting `build_tuples` into `partition_count`
+// partitions and building a table from them with the workers of `team`, over `repetition_count` builds. Pins worker `w`
+// to CPU `w`.
 double measure_median_parallel_build_nanoseconds_per_tuple(const std::vector<BuildTuple>& build_tuples,
-                                                           dse::WorkerTeam& team, std::size_t repetition_count) {
-  constexpr std::size_t kPartitionCount = 256;
+                                                           dse::PartitionCount partition_count, dse::WorkerTeam& team,
+                                                           std::size_t repetition_count) {
   team.run_on_every_worker(dse::pin_calling_thread);
 
   std::vector<double> build_nanoseconds_per_tuple{};
   // The first build is not measured; it maps the memory that the measured builds reuse.
   for (const std::size_t build_index : std::views::iota(std::size_t{0}, repetition_count + 1)) {
     const auto start_time = std::chrono::steady_clock::now();
-    const dse::PartitionedBuildSide build_side{build_tuples, dse::PartitionCount::round_up(kPartitionCount), team};
+    const dse::PartitionedBuildSide build_side{build_tuples, partition_count, team};
     const UnchainedHashTable table{build_side, team};
     const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
     if (build_index > 0) {
@@ -192,15 +194,27 @@ int main(int argc, char* argv[]) {
   // the memory of earlier builds. A parallel build is short, so more repetitions are needed for a stable median.
   mallopt(M_ARENA_MAX, 1);
   const std::size_t parallel_repetition_count = 5 * options.repetition_count;
+  const dse::PartitionCount partition_count = dse::PartitionCount::round_up(256);
   dse::WorkerTeam team_of_8{8};
   std::cout << "build_parallel8_ns_per_tuple,"
-            << measure_median_parallel_build_nanoseconds_per_tuple(unique_build_tuples, team_of_8,
+            << measure_median_parallel_build_nanoseconds_per_tuple(unique_build_tuples, partition_count, team_of_8,
                                                                    parallel_repetition_count)
             << '\n';
   dse::WorkerTeam team_of_16{16};
   std::cout << "build_parallel16_ns_per_tuple,"
-            << measure_median_parallel_build_nanoseconds_per_tuple(unique_build_tuples, team_of_16,
+            << measure_median_parallel_build_nanoseconds_per_tuple(unique_build_tuples, partition_count, team_of_16,
                                                                    parallel_repetition_count)
+            << '\n';
+
+  // A build side that exceeds the L3 cache: ten times as many tuples, and four times as many partitions, the best
+  // number for this size in experiment 011. One build takes ten times as long, so fewer repetitions give a stable
+  // median.
+  constexpr std::size_t kLargeSizeFactor = 10;
+  const std::vector<BuildTuple> large_build_tuples = dse::generate_build_tuples(
+      {.tuple_count = kLargeSizeFactor * options.tuple_count, .multiplicity = 1, .seed = options.seed + 6});
+  std::cout << "build_parallel8_large_ns_per_tuple,"
+            << measure_median_parallel_build_nanoseconds_per_tuple(
+                   large_build_tuples, dse::PartitionCount::round_up(1024), team_of_8, 2 * options.repetition_count)
             << '\n';
   return 0;
 }

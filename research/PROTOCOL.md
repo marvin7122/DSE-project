@@ -13,12 +13,13 @@ techniques, one documented and measured step at a time, without breaking correct
 3. Correctness gate. `make` (Debug + ASan/UBSan + all tests) locally; the experiment stops if anything fails.
    `kpi_bench` additionally exits 1 on a wrong match count, so a broken candidate cannot report a time.
 4. Measure. On the server (`bench-server`, SSH host `bench-server`, reserved slot only), with `research/run_ab.sh`:
-   baseline binary A and candidate binary B run alternately, A B A B ..., 9 rounds each (5 up to E017), pinned to one core
+   baseline binary A and candidate binary B run alternately, A B A B ..., 9 rounds each (5 up to E017), pinned to
+   one core
    (`taskset -c 2`). Alternating cancels slow drift (thermal state, other load); pinning removes migrations.
 5. Decide with the fixed rule of `bench/ab_compare.cpp`:
    better = median at least 4 % lower AND the slowest B run below the A median; worse = the mirror; else same.
-   Up to E013 the threshold was 2 %; E018 raised it, because the rule reported differences between identical binaries. With 9 rounds, fewer than 0.1 % of the verdicts
-   are false (E019).
+   Up to E013 the threshold was 2 %; E018 raised it, because the rule reported differences between identical binaries.
+   With 9 rounds, fewer than 0.1 % of the verdicts are false (E019).
    Keep the change if at least one KPI is better and none is worse. Otherwise revert and log the negative result.
 6. Document. Append the outcome to `LOG.md` (newest at the bottom), store raw runs, `ab.csv`, and the
    environment snapshot in the experiment directory, and commit (kept experiments only) with the experiment ID
@@ -45,6 +46,7 @@ Paper setup: 720'720 tuples of 32 bytes (Section 4; the "1" behind "720720" is a
 | build_reused_ns_per_tuple | the same build into memory that the process already holds |
 | build_parallel8_ns_per_tuple  | collection into 256 partitions plus construction, 8 threads |
 | build_parallel16_ns_per_tuple | the same with 16 threads |
+| build_parallel8_large_ns_per_tuple | 8 threads, 7'207'200 tuples in 1'024 partitions, more than the L3 cache holds (since E020) |
 | probe_miss_ns       | filter rejects (selectivity 0, the hot path)       |
 | probe_half_ns       | 50 % hits, unpredictable filter branch             |
 | probe_hit_m1_ns     | one match per probe                                |

@@ -94,3 +94,8 @@ All build KPIs worse (build_parallel8 +22 %, build_reused +48 %), because the pa
 The time depends on something that each process draws at its start; neither the virtual address nor the binary file is the
 cause, the physical pages are the likely one. With 9 runs per side, at most 0.01 % of the verdicts of a KPI are false
 instead of 0.5 %. `experiments/019-probe-noise/`.
+
+## E020 KPI for a large parallel build (2026-12-14): added
+
+`build_parallel8_large_ns_per_tuple`, 7'207'200 tuples: 4.20 to 4.24 ns in 100 runs, no false verdict in the resampling.
+`experiments/020-large-build-kpi/`.

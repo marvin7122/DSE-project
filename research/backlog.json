@@ -13,7 +13,7 @@
     {"id": "E014", "kind": "feature", "title": "hash32 for 32-bit keys (Section 3.2, Figure 8)", "state": "kept", "artifact": "research/experiments/014-hash32"},
     {"id": "E017", "kind": "perf", "title": "Software write-combine buffers with non-temporal stores in the tuple collection (not in the paper: its Section 3.3.1 relies on the small chunks instead; E012: each write first reads its cache line)", "state": "rejected", "artifact": "research/experiments/017-streaming-collection"},
     {"id": "E019", "kind": "harness", "title": "Why does probe_hit_m1 differ by up to 4 % between identical runs? (E013, E017, E018)", "state": "answered", "artifact": "research/experiments/019-probe-noise"},
-    {"id": "E020", "kind": "harness", "title": "Add a KPI for a parallel build that exceeds the L3 cache (7'207'200 tuples)", "state": "open", "artifact": null},
+    {"id": "E020", "kind": "harness", "title": "Add a KPI for a parallel build that exceeds the L3 cache (7'207'200 tuples)", "state": "answered", "artifact": "research/experiments/020-large-build-kpi"},
     {"id": "E021", "kind": "perf", "title": "Switch the collection to streaming stores once a worker has collected more than fits into the cache (E017: -14 % at 7'207'200 tuples)", "state": "open", "artifact": null},
     {"id": "E015", "kind": "feature", "title": "Link large tuples instead of copying them (Section 3.4, Figure 11); needs tables that are generic over the tuple type", "state": "open", "artifact": null},
     {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "open", "artifact": null}
