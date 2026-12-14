@@ -2,9 +2,32 @@
 
 #include <algorithm>  // std::max, std::ranges::fill
 #include <bit>        // std::bit_ceil, std::countr_zero, std::has_single_bit
+#include <cstddef>    // std::byte, std::size_t
 #include <numeric>    // std::exclusive_scan
+#include <ranges>     // std::views::stride
+#include <span>       // std::span, std::as_bytes
 
 namespace dse {
+
+namespace {
+
+//______________________________________________________________________________________
+// Ask the processor to load the cache lines of `bytes` for writing. Does nothing if `bytes` is too large for the L2
+// cache, because the first lines would be evicted again before they are used.
+void prefetch_for_writing(std::span<const std::byte> bytes) {
+  constexpr std::size_t kLargestPrefetchedByteCount = std::size_t{1} << 19U;  // Half of the L2 cache of Zen 4.
+  constexpr std::size_t kCacheLineBytes = 64;
+  if (bytes.size() > kLargestPrefetchedByteCount) {
+    return;
+  }
+  for (const std::byte& first_byte_of_line : bytes | std::views::stride(kCacheLineBytes)) {
+    constexpr int kForWriting = 1;
+    constexpr int kIntoAllCacheLevels = 3;
+    __builtin_prefetch(&first_byte_of_line, kForWriting, kIntoAllCacheLevels);
+  }
+}
+
+}  // namespace
 
 //______________________________________________________________________________________
 template <typename Tuple>
@@ -76,6 +99,11 @@ void BasicUnchainedHashTable<Tuple>::build_slot_range(std::span<DirectoryEntry> 
   }
   assert(next_range_address - first_tuple_address == slot_tuples.size_bytes() &&
          "The slot byte counts of build_slot_range() do not add up to the size of its tuples.");
+
+  // Optimization E026: load the target range into the cache before the copy writes to it in random order.
+  // Source: Chen et al., "Improving Hash Join Performance through Prefetching", ICDE 2004.
+  // Evidence: research/experiments/026-prefetch-again/ab.csv.
+  prefetch_for_writing(std::as_bytes(slot_tuples));
 
   // Phase 3: copy every tuple to the current start of its slot's range, then advance that start by one. Once all
   // tuples of a slot are copied, its address has moved from the start to the end of its range, which is

@@ -131,3 +131,8 @@ reported as "slower" and do not forbid a change. Identical programs pass in abou
 
 build_parallel8_large +8.5 %, all others same, in two runs. The slowdown of build_parallel8 in E022 has another, unknown
 cause. `experiments/023-switch-by-tuples/`.
+
+## E026 prefetching, measured again (2026-12-14): kept
+
+build_reused -6.1 %, build_fresh +3.2 % ("slower"), all others same. E008 could not see the gain, because the
+single-threaded build had no partitions then. `experiments/026-prefetch-again/`.
