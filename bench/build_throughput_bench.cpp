@@ -27,6 +27,7 @@
 #include <vector>       // std::vector
 
 #include "benchmark_options.h"       // dse::BenchmarkOptions
+#include "chained_hash_table.h"      // dse::ChainedHashTable
 #include "join_tuple.h"              // dse::BuildTuple
 #include "partition_count.h"         // dse::PartitionCount
 #include "partitioned_build_side.h"  // dse::PartitionedBuildSide
@@ -39,6 +40,7 @@ namespace {
 
 using dse::BenchmarkOptions;
 using dse::BuildTuple;
+using dse::ChainedHashTable;
 using dse::PartitionCount;
 using dse::PartitionedBuildSide;
 using dse::UnchainedHashTable;
@@ -68,7 +70,8 @@ std::chrono::duration<double, std::nano> get_median(std::vector<std::chrono::dur
 
 //______________________________________________________________________________________
 // Throw unless `table` finds every 1000th tuple of `build_tuples`.
-void check_table(const UnchainedHashTable& table, std::span<const BuildTuple> build_tuples) {
+template <typename HashTable>
+void check_table(const HashTable& table, std::span<const BuildTuple> build_tuples) {
   constexpr std::size_t kCheckedTupleDistance = 1000;
   const bool finds_every_tuple =
       std::ranges::all_of(build_tuples | std::views::stride(kCheckedTupleDistance),
@@ -106,7 +109,25 @@ BuildDurations measure_build(std::span<const BuildTuple> build_tuples, Partition
 }
 
 //______________________________________________________________________________________
-// Print one CSV row per thread count and partition count to `output`.
+// Return the median duration of `repetition_count` parallel builds of the chained table, after one unmeasured build
+// that maps the memory. The chained table needs no partitions, so its build is one part.
+std::chrono::duration<double, std::nano> measure_chained_build(std::span<const BuildTuple> build_tuples,
+                                                               WorkerTeam& team, std::size_t repetition_count) {
+  std::vector<std::chrono::duration<double, std::nano>> durations{};
+  for (const std::size_t build_index : std::views::iota(std::size_t{0}, repetition_count + 1)) {
+    const auto start_time = std::chrono::steady_clock::now();
+    const ChainedHashTable table{build_tuples, team};
+    const std::chrono::duration<double, std::nano> duration = std::chrono::steady_clock::now() - start_time;
+    check_table(table, build_tuples);
+    if (build_index > 0) {
+      durations.push_back(duration);
+    }
+  }
+  return get_median(durations);
+}
+
+//______________________________________________________________________________________
+// Print one CSV row per table, thread count and partition count to `output`.
 void print_measurements(std::ostream& output, const BenchmarkOptions& options) {
   constexpr std::array<std::size_t, 6> kWorkerCounts{1, 2, 4, 8, 16, 32};
   constexpr std::array<std::size_t, 6> kPartitionCounts{16, 64, 256, 1024, 4096, 16'384};
@@ -119,6 +140,11 @@ void print_measurements(std::ostream& output, const BenchmarkOptions& options) {
   for (const std::size_t worker_count : kWorkerCounts) {
     WorkerTeam team{worker_count};
     team.run_on_every_worker(dse::pin_calling_thread);
+    // Chained rows leave the columns `partitions` and `collection_ns_per_tuple` empty.
+    const auto chained_duration = measure_chained_build(build_tuples, team, options.repetition_count);
+    output << "chained," << worker_count << ",,," << chained_duration.count() / tuple_count << ','
+           << byte_count / chained_duration.count() << '\n'
+           << std::flush;
     for (const std::size_t partition_count : kPartitionCounts) {
       const BuildDurations durations =
           measure_build(build_tuples, PartitionCount::round_up(partition_count), team, options.repetition_count);
