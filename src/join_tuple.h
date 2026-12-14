@@ -2,6 +2,7 @@
 #define DSE_JOIN_TUPLE_H
 
 #include <array>    // std::array
+#include <cstddef>  // std::size_t
 #include <cstdint>  // std::uint32_t, std::uint64_t
 
 namespace dse {
@@ -31,22 +32,27 @@ struct Payload {
   friend bool operator==(const Payload&, const Payload&) = default;
 };
 
-// Represents one tuple of the build side of a join: the join key, the payload that a match produces, and two more
-// attributes that the join carries along to its output.
-//
-// The tuple is 32 bytes, the tuple size of the paper's microbenchmarks (Birler et al., Section 4), so that every
-// table moves as many bytes per tuple as in the paper: half a cache line, two tuples per 64-byte line.
-struct BuildTuple {
+// Represents one tuple of the build side of a join: the join key, the payload that a match produces, and further
+// attributes that the join carries along to its output. `kByteCount` is the size of the tuple.
+template <std::size_t kByteCount>
+struct SizedBuildTuple {
+  static_assert(kByteCount == 32 || kByteCount == 64 || kByteCount == 128 || kByteCount == 256,
+                "The hash tables are compiled for build tuples of 32, 64, 128 and 256 bytes.");
+
   JoinKey key{};      // The join attribute that probes compare against.
   Payload payload{};  // The data that a matching probe receives.
   // Further build-side attributes, for example the columns that the query projects; tables copy them with the tuple.
-  std::array<std::uint64_t, 2> carried_columns{};
+  std::array<std::uint64_t, (kByteCount - sizeof(JoinKey) - sizeof(Payload)) / sizeof(std::uint64_t)> carried_columns{};
 
   // Compare two tuples by all attributes.
-  friend bool operator==(const BuildTuple&, const BuildTuple&) = default;
+  friend bool operator==(const SizedBuildTuple&, const SizedBuildTuple&) = default;
 };
 
-static_assert(sizeof(BuildTuple) == 32, "The paper's microbenchmarks use 32-byte tuples.");
+// The tuple of the paper's microbenchmarks (Birler et al., Section 4), so that every table moves as many bytes per
+// tuple as in the paper: half a cache line, two tuples per 64-byte line.
+using BuildTuple = SizedBuildTuple<32>;
+
+static_assert(sizeof(BuildTuple) == 32 && sizeof(SizedBuildTuple<256>) == 256, "A build tuple must have no padding.");
 
 }  // namespace dse
 

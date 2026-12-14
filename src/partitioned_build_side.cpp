@@ -7,7 +7,8 @@
 namespace dse {
 
 //______________________________________________________________________________________
-TupleCollector::SmallChunk& TupleCollector::take_small_chunk() {
+template <typename Tuple>
+auto BasicTupleCollector<Tuple>::take_small_chunk() -> SmallChunk& {
   if (free_small_chunks_.empty()) {
     free_small_chunks_ = large_chunks_.emplace_back(kSmallChunksPerLargeChunk).get_elements();
   }
@@ -17,7 +18,8 @@ TupleCollector::SmallChunk& TupleCollector::take_small_chunk() {
 }
 
 //______________________________________________________________________________________
-void TupleCollector::add_small_chunk(Partition& partition) {
+template <typename Tuple>
+void BasicTupleCollector<Tuple>::add_small_chunk(Partition& partition) {
   assert(partition.free_tuples.empty() && "add_small_chunk() got a partition whose last chunk is not full.");
   SmallChunk& new_chunk = take_small_chunk();
   if (partition.chunk_list.has_value()) {
@@ -32,11 +34,14 @@ void TupleCollector::add_small_chunk(Partition& partition) {
 }
 
 //______________________________________________________________________________________
-void TupleCollector::stream_or_wait(const BuildTuple& tuple, std::size_t partition_index) {
-  Partition& partition = partitions_[partition_index];
+template <typename Tuple>
+void BasicTupleCollector<Tuple>::stream_or_wait(const Tuple& tuple, std::size_t partition_index) {
+  const Partition& partition = partitions_[partition_index];
   assert(partition.write_mode == WriteMode::kStreaming && !partition.free_tuples.empty() &&
          "stream_or_wait() needs a chunk in streaming mode with a free place.");
-  if (has_waiting_tuple(partition)) {
+  if constexpr (!kTwoTuplesPerCacheLine) {
+    stream_tuple(tuple, partition.free_tuples.front());
+  } else if (has_waiting_tuple(partition)) {
     stream_tuple(waiting_tuples_[partition_index], get_waiting_place(partition));
     stream_tuple(tuple, partition.free_tuples.front());
   } else if (partition.free_tuples.size() == 1) {
@@ -48,7 +53,8 @@ void TupleCollector::stream_or_wait(const BuildTuple& tuple, std::size_t partiti
 }
 
 //______________________________________________________________________________________
-void TupleCollector::write_waiting_tuples() {
+template <typename Tuple>
+void BasicTupleCollector<Tuple>::write_waiting_tuples() {
   for (auto&& [partition, waiting_tuple] : std::views::zip(partitions_, waiting_tuples_)) {
     if (has_waiting_tuple(partition)) {
       get_waiting_place(partition) = waiting_tuple;
@@ -58,7 +64,8 @@ void TupleCollector::write_waiting_tuples() {
 }
 
 //______________________________________________________________________________________
-std::size_t TupleCollector::cached_large_chunk_count_for(std::size_t worker_count) {
+template <typename Tuple>
+std::size_t BasicTupleCollector<Tuple>::cached_large_chunk_count_for(std::size_t worker_count) {
   assert(worker_count >= 1 && "cached_large_chunk_count_for() needs at least one worker to share the cache.");
   // The L3 cache of the benchmark server (Ryzen 9 7950X): 32 MiB for 8 cores; workers 8 to 15 have a second one.
   constexpr std::size_t kLevel3CacheBytes = std::size_t{32} << 20U;
@@ -68,23 +75,26 @@ std::size_t TupleCollector::cached_large_chunk_count_for(std::size_t worker_coun
 }
 
 //______________________________________________________________________________________
-TupleCollector::TupleCollector(PartitionCount partition_count, std::size_t worker_count)
+template <typename Tuple>
+BasicTupleCollector<Tuple>::BasicTupleCollector(PartitionCount partition_count, std::size_t worker_count)
     : partition_count_{partition_count},
       partitions_(partition_count.get_count()),
       waiting_tuples_(partition_count.get_count()),
       cached_large_chunk_count_{cached_large_chunk_count_for(worker_count)} {}
 
 //______________________________________________________________________________________
-void PartitionedBuildSide::collect_in_parallel(std::span<const BuildTuple> build_tuples, WorkerTeam& team) {
+template <typename Tuple>
+void BasicPartitionedBuildSide<Tuple>::collect_in_parallel(std::span<const Tuple> build_tuples, WorkerTeam& team) {
   assert(collectors_.size() == team.get_worker_count() && "collect_in_parallel() needs one collector per worker.");
-  // A worker takes 4'096 tuples at a time (128 KiB). In a query, the operators below the join deliver such pieces.
+  // A worker takes 4'096 tuples at a time (128 KiB for the tuple of the paper). In a query, the operators below the
+  // join deliver such pieces.
   constexpr std::size_t kTuplesPerJob = 4096;
   const std::size_t job_count = (build_tuples.size() + kTuplesPerJob - 1) / kTuplesPerJob;
 
   team.run_jobs(job_count, [this, build_tuples, kTuplesPerJob](std::size_t worker_index, std::size_t job_index) {
-    TupleCollector& collector = collectors_[worker_index];
-    const std::span<const BuildTuple> remaining_tuples = build_tuples.subspan(job_index * kTuplesPerJob);
-    for (const BuildTuple& tuple : remaining_tuples.first(std::min(kTuplesPerJob, remaining_tuples.size()))) {
+    BasicTupleCollector<Tuple>& collector = collectors_[worker_index];
+    const std::span<const Tuple> remaining_tuples = build_tuples.subspan(job_index * kTuplesPerJob);
+    for (const Tuple& tuple : remaining_tuples.first(std::min(kTuplesPerJob, remaining_tuples.size()))) {
       collector.collect(tuple);
     }
   });
@@ -93,31 +103,52 @@ void PartitionedBuildSide::collect_in_parallel(std::span<const BuildTuple> build
 }
 
 //______________________________________________________________________________________
-PartitionedBuildSide::PartitionedBuildSide(std::span<const BuildTuple> build_tuples, PartitionCount partition_count,
-                                           WorkerTeam& team)
-    : partition_count_{partition_count}, collectors_{} {
+template <typename Tuple>
+std::vector<BasicTupleCollector<Tuple>> BasicPartitionedBuildSide<Tuple>::create_collectors(
+    PartitionCount partition_count, std::size_t worker_count) {
   // In place, one by one: the fill constructor of `std::vector` would copy a collector, which owns memory.
-  collectors_.reserve(team.get_worker_count());
-  for ([[maybe_unused]] const std::size_t worker_index : std::views::iota(std::size_t{0}, team.get_worker_count())) {
-    collectors_.emplace_back(partition_count, team.get_worker_count());
+  std::vector<BasicTupleCollector<Tuple>> collectors{};
+  collectors.reserve(worker_count);
+  for ([[maybe_unused]] const std::size_t worker_index : std::views::iota(std::size_t{0}, worker_count)) {
+    collectors.emplace_back(partition_count, worker_count);
   }
+  return collectors;
+}
+
+//______________________________________________________________________________________
+template <typename Tuple>
+BasicPartitionedBuildSide<Tuple>::BasicPartitionedBuildSide(std::span<const Tuple> build_tuples,
+                                                            PartitionCount partition_count, WorkerTeam& team)
+    : partition_count_{partition_count}, collectors_{create_collectors(partition_count, team.get_worker_count())} {
   collect_in_parallel(build_tuples, team);
 }
 
 //______________________________________________________________________________________
-std::size_t PartitionedBuildSide::count_tuples() const {
+template <typename Tuple>
+std::size_t BasicPartitionedBuildSide<Tuple>::count_tuples() const {
   return std::ranges::fold_left(count_tuples_per_partition(), std::size_t{0}, std::plus<>{});
 }
 
 //______________________________________________________________________________________
-std::vector<std::size_t> PartitionedBuildSide::count_tuples_per_partition() const {
+template <typename Tuple>
+std::vector<std::size_t> BasicPartitionedBuildSide<Tuple>::count_tuples_per_partition() const {
   std::vector<std::size_t> tuple_counts(read_partition_count().get_count());
-  for (const TupleCollector& collector : view_collectors()) {
+  for (const BasicTupleCollector<Tuple>& collector : view_collectors()) {
     for (const std::size_t partition_index : std::views::iota(std::size_t{0}, tuple_counts.size())) {
       tuple_counts[partition_index] += collector.get_tuple_count(partition_index);
     }
   }
   return tuple_counts;
 }
+
+// The tables are compiled here for every size that `SizedBuildTuple` allows.
+template class BasicTupleCollector<SizedBuildTuple<32>>;
+template class BasicTupleCollector<SizedBuildTuple<64>>;
+template class BasicTupleCollector<SizedBuildTuple<128>>;
+template class BasicTupleCollector<SizedBuildTuple<256>>;
+template class BasicPartitionedBuildSide<SizedBuildTuple<32>>;
+template class BasicPartitionedBuildSide<SizedBuildTuple<64>>;
+template class BasicPartitionedBuildSide<SizedBuildTuple<128>>;
+template class BasicPartitionedBuildSide<SizedBuildTuple<256>>;
 
 }  // namespace dse

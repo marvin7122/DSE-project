@@ -36,7 +36,8 @@ namespace dse {
 //
 // The addresses point into `tuples_`, so the table cannot be copied; a move keeps them valid, because a moved
 // array hands over its storage.
-class UnchainedHashTable {
+template <typename Tuple>
+class BasicUnchainedHashTable {
  private:
   // Represents one directory entry: the end address of the tuple range of one slot in the upper 48 bits, and the
   // Bloom filter of the slot in the lower 16 bits (Section 3.1). User-space addresses on x86-64 Linux fit into 48 bits.
@@ -77,9 +78,9 @@ class UnchainedHashTable {
     // because the upper bits cannot carry into the filter.
     // Requires: the sum still fits into 48 bits.
     void add_tuple_size() {
-      assert(unpack_upper_bits() + sizeof(BuildTuple) < kAddressLimit &&
+      assert(unpack_upper_bits() + sizeof(Tuple) < kAddressLimit &&
              "add_tuple_size() would overflow the 48 bits that hold the address.");
-      packed_bits_ += std::uint64_t{sizeof(BuildTuple)} << kFilterBitCount;
+      packed_bits_ += std::uint64_t{sizeof(Tuple)} << kFilterBitCount;
     }
 
    public:
@@ -95,9 +96,9 @@ class UnchainedHashTable {
     //______________________________________________________________________________________
     // Return the address that the entry holds: the end of the slot's range once the table is built.
     // The raw pointer is dictated by the layout, which packs the address and the filter into one 64-bit word.
-    [[nodiscard]] BuildTuple* get_tuple_address() const {
+    [[nodiscard]] Tuple* get_tuple_address() const {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast, performance-no-int-to-ptr): see above.
-      return reinterpret_cast<BuildTuple*>(unpack_upper_bits());
+      return reinterpret_cast<Tuple*>(unpack_upper_bits());
     }
 
     //______________________________________________________________________________________
@@ -146,7 +147,7 @@ class UnchainedHashTable {
   // Optimization E003: the storage is not zeroed first, because `build()` writes every tuple exactly once.
   // Source: Birler et al., Section 3.5 (the first access to fresh memory should be a write).
   // Evidence: research/experiments/003-uninitialized-tuple-storage/ab.csv.
-  UninitializedArray<BuildTuple> tuples_;
+  UninitializedArray<Tuple> tuples_;
 
   //______________________________________________________________________________________
   // Return the slot count for `tuple_count` tuples: `2^ceil(log2(1.125 * tuple_count))`, at least 2, so that the
@@ -170,7 +171,7 @@ class UnchainedHashTable {
   //______________________________________________________________________________________
   // Construct a table of `table_size`. Neither array is written yet, so that the thread that builds a range of slots is
   // the first one to access its memory.
-  explicit UnchainedHashTable(TableSize table_size);
+  explicit BasicUnchainedHashTable(TableSize table_size);
 
   //______________________________________________________________________________________
   // Let the sentinel entry mark the start of `tuples_`.
@@ -184,13 +185,13 @@ class UnchainedHashTable {
   // Requires: `slot_entries` is a part of `directory_` without the sentinel, `slot_tuples` is the part of `tuples_`
   // behind the tuples of all earlier slots, and it has as many elements as `for_each_tuple` visits tuples.
   template <typename ForEachTuple>
-  void build_slot_range(std::span<DirectoryEntry> slot_entries, std::span<BuildTuple> slot_tuples,
+  void build_slot_range(std::span<DirectoryEntry> slot_entries, std::span<Tuple> slot_tuples,
                         ForEachTuple for_each_tuple);
 
   //______________________________________________________________________________________
   // Build the whole table from `build_side`; the workers of `team` build one partition each at a time.
   // Requires: the table was sized for `build_side`, and the sentinel is set.
-  void build_partitions(const PartitionedBuildSide& build_side, WorkerTeam& team);
+  void build_partitions(const BasicPartitionedBuildSide<Tuple>& build_side, WorkerTeam& team);
 
   //______________________________________________________________________________________
   // Return the partition count for a build with one thread: partitions of at most 128 KiB of tuples on average.
@@ -199,7 +200,7 @@ class UnchainedHashTable {
   // cache misses, which saves more time than the additional copy of every tuple costs.
   // Source: Birler et al., Section 4 (partitions that exceed the lower-level caches slow down the copy).
   // Evidence: research/experiments/009-partition-single-threaded-build/ab.csv.
-  [[nodiscard]] static PartitionCount partition_count_for(std::span<const BuildTuple> build_tuples);
+  [[nodiscard]] static PartitionCount partition_count_for(std::span<const Tuple> build_tuples);
 
   //______________________________________________________________________________________
   // Return the entry of the slot that `hash` selects.
@@ -209,16 +210,16 @@ class UnchainedHashTable {
 
   //______________________________________________________________________________________
   // Return the tuples of the slot that `hash` selects, in `tuples_` order.
-  [[nodiscard]] std::span<const BuildTuple> get_slot_tuples(KeyHash hash) const {
+  [[nodiscard]] std::span<const Tuple> get_slot_tuples(KeyHash hash) const {
     const std::size_t slot_index = get_slot_index(hash);
     // The entry before the slot's own entry holds the range start (the sentinel `directory_[0]` for slot 0).
-    const BuildTuple* const range_start = directory_.get_elements()[slot_index].get_tuple_address();
-    const BuildTuple* const range_end = directory_.get_elements()[slot_index + 1].get_tuple_address();
-    [[maybe_unused]] const std::span<const BuildTuple> all_tuples = tuples_.get_elements();  // Read by the assert only.
+    const Tuple* const range_start = directory_.get_elements()[slot_index].get_tuple_address();
+    const Tuple* const range_end = directory_.get_elements()[slot_index + 1].get_tuple_address();
+    [[maybe_unused]] const std::span<const Tuple> all_tuples = tuples_.get_elements();  // Read by the assert only.
     assert((all_tuples.data() <= range_start && range_start <= range_end &&
             range_end <= std::to_address(all_tuples.end())) &&
            "get_slot_tuples() read a slot range that is reversed or lies outside the tuple array.");
-    return std::span<const BuildTuple>{range_start, range_end};
+    return std::span<const Tuple>{range_start, range_end};
   }
 
   //______________________________________________________________________________________
@@ -237,7 +238,7 @@ class UnchainedHashTable {
     }
 
     // Different keys can share a slot, so every tuple of the range is compared.
-    for (const BuildTuple& slot_tuple : get_slot_tuples(hash)) {
+    for (const Tuple& slot_tuple : get_slot_tuples(hash)) {
       if (slot_tuple.key == key) {
         on_match(slot_tuple.payload);
       }
@@ -249,23 +250,23 @@ class UnchainedHashTable {
   // Construct the table from all tuples of the build side, so that it can be probed afterward.
   // The table copies the tuples; `build_tuples` may be destroyed afterward.
   // Requires: `build_tuples.size() <= 2^32 / 1.125`, so that the directory has at most `2^32` slots.
-  explicit UnchainedHashTable(std::span<const BuildTuple> build_tuples);
+  explicit BasicUnchainedHashTable(std::span<const Tuple> build_tuples);
 
   //______________________________________________________________________________________
   // Construct the table from `build_side`; the workers of `team` build one partition each at a time (Section 3.3).
   // The table copies the tuples; `build_side` may be destroyed afterward.
   // Requires: `build_side` holds at most `2^32 / 1.125` tuples.
-  UnchainedHashTable(const PartitionedBuildSide& build_side, WorkerTeam& team);
+  BasicUnchainedHashTable(const BasicPartitionedBuildSide<Tuple>& build_side, WorkerTeam& team);
 
-  ~UnchainedHashTable() = default;  // DESTRUCTOR
+  ~BasicUnchainedHashTable() = default;  // DESTRUCTOR
 
   // A copied directory would still point into the tuple array of the original table.
-  UnchainedHashTable(const UnchainedHashTable&) = delete;             // COPY-CONSTRUCTOR
-  UnchainedHashTable& operator=(const UnchainedHashTable&) = delete;  // COPY-ASSIGNMENT
+  BasicUnchainedHashTable(const BasicUnchainedHashTable&) = delete;             // COPY-CONSTRUCTOR
+  BasicUnchainedHashTable& operator=(const BasicUnchainedHashTable&) = delete;  // COPY-ASSIGNMENT
 
   // A moved-from table may only be destroyed or assigned to.
-  UnchainedHashTable(UnchainedHashTable&&) noexcept = default;             // MOVE-CONSTRUCTOR
-  UnchainedHashTable& operator=(UnchainedHashTable&&) noexcept = default;  // MOVE-ASSIGNMENT
+  BasicUnchainedHashTable(BasicUnchainedHashTable&&) noexcept = default;             // MOVE-CONSTRUCTOR
+  BasicUnchainedHashTable& operator=(BasicUnchainedHashTable&&) noexcept = default;  // MOVE-ASSIGNMENT
 
   //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.
@@ -289,6 +290,9 @@ class UnchainedHashTable {
   // Return the number of directory slots, a power of two.
   [[nodiscard]] std::size_t get_slot_count() const;
 };
+
+// The table with the 32-byte tuples of the paper.
+using UnchainedHashTable = BasicUnchainedHashTable<BuildTuple>;
 
 }  // namespace dse
 

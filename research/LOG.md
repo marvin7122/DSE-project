@@ -104,3 +104,9 @@ instead of 0.5 %. `experiments/019-probe-noise/`.
 
 build_parallel8_large -10.7 %, all others "same", although the four small builds are 0.4 to 1.7 % slower.
 `experiments/021-streaming-switch/`.
+
+## E015 linking instead of copying large tuples (2026-12-14): kept, tables generic over the tuple size
+
+All KPIs same. Linking builds faster at every size (256 bytes: -63 % with 1 thread, -29 % with 8), copying probes faster
+at every size (16 matches: about 4 times). With one match per probe, the copy pays off from 0.3 probes per build tuple
+at 32 bytes and from 9.2 at 256 bytes. `experiments/015-large-tuples/`.

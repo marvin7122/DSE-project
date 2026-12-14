@@ -27,7 +27,8 @@ namespace dse {
 // array type. The two tables then differ only in how the tuples of a bucket are found: by following one link per tuple
 // here, by scanning one contiguous range in `UnchainedHashTable`. A chain needs no partitioning: several threads can
 // link tuples into the same bucket with two atomic instructions.
-class ChainedHashTable {
+template <typename Tuple>
+class BasicChainedHashTable {
  private:
   // Represents one build tuple with its link; defined below, because it contains a `ChainLink`.
   struct ChainEntry;
@@ -66,7 +67,7 @@ class ChainedHashTable {
 
   // Represents one build tuple together with the rest of its chain: 32 bytes of tuple plus an 8-byte link.
   struct ChainEntry {
-    BuildTuple tuple{};     // The build tuple.
+    Tuple tuple{};          // The build tuple.
     ChainLink next_link{};  // The next tuple of the same bucket, or the end of the chain.
   };
 
@@ -170,7 +171,7 @@ class ChainedHashTable {
   //______________________________________________________________________________________
   // Construct a table with room for `tuple_count` tuples. Neither array is written yet, so that the threads that build
   // the table are the first ones to access its memory.
-  explicit ChainedHashTable(std::size_t tuple_count);
+  explicit BasicChainedHashTable(std::size_t tuple_count);
 
   //______________________________________________________________________________________
   // Call `on_match` with the payload of every tuple stored under `key`. `kUseFilter = false` skips the Bloom filter
@@ -202,22 +203,22 @@ class ChainedHashTable {
   // Construct the table from all tuples of the build side with the calling thread alone.
   // The table copies the tuples; `build_tuples` may be destroyed afterward.
   // Requires: `build_tuples.size() <= 2^32`, so that bucket bits and tag bits do not overlap.
-  explicit ChainedHashTable(std::span<const BuildTuple> build_tuples);
+  explicit BasicChainedHashTable(std::span<const Tuple> build_tuples);
 
   //______________________________________________________________________________________
   // Construct the table from all tuples of the build side; the workers of `team` share the work.
   // Requires: `build_tuples.size() <= 2^32`, as above.
-  ChainedHashTable(std::span<const BuildTuple> build_tuples, WorkerTeam& team);
+  BasicChainedHashTable(std::span<const Tuple> build_tuples, WorkerTeam& team);
 
-  ~ChainedHashTable() = default;  // DESTRUCTOR
+  ~BasicChainedHashTable() = default;  // DESTRUCTOR
 
   // The links of a copied table would still point into the entries of the original table.
-  ChainedHashTable(const ChainedHashTable&) = delete;             // COPY-CONSTRUCTOR
-  ChainedHashTable& operator=(const ChainedHashTable&) = delete;  // COPY-ASSIGNMENT
+  BasicChainedHashTable(const BasicChainedHashTable&) = delete;             // COPY-CONSTRUCTOR
+  BasicChainedHashTable& operator=(const BasicChainedHashTable&) = delete;  // COPY-ASSIGNMENT
 
   // A moved-from table may only be destroyed or assigned to.
-  ChainedHashTable(ChainedHashTable&&) noexcept = default;             // MOVE-CONSTRUCTOR
-  ChainedHashTable& operator=(ChainedHashTable&&) noexcept = default;  // MOVE-ASSIGNMENT
+  BasicChainedHashTable(BasicChainedHashTable&&) noexcept = default;             // MOVE-CONSTRUCTOR
+  BasicChainedHashTable& operator=(BasicChainedHashTable&&) noexcept = default;  // MOVE-ASSIGNMENT
 
   //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.
@@ -236,6 +237,9 @@ class ChainedHashTable {
   // Return whether the Bloom filter of the bucket of `key` lets `key` pass: `false` proves that `key` has no match.
   [[nodiscard]] bool could_contain(JoinKey key) const;
 };
+
+// The table with the 32-byte tuples of the paper.
+using ChainedHashTable = BasicChainedHashTable<BuildTuple>;
 
 }  // namespace dse
 

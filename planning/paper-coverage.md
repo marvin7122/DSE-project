@@ -19,5 +19,5 @@ Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of 
 | Open addressing (Robin Hood) as a second competitor | 4, Fig. 16 | done for the microbenchmarks, experiment 013; the paper does not describe its variant |
 | Software write-combine buffers | abstract, 3.3.1 | done: the paper gets their effect from the small chunks, not from separate buffers |
 | `hash32` for 32-bit keys | 3.2, Fig. 8 | done as a function, experiment 014; the tables use 64-bit keys |
-| Linking instead of copying large tuples | 3.4, Fig. 11 | open |
+| Linking instead of copying large tuples | 3.4, Fig. 11 | done, experiment 015; the caller chooses the table, nothing switches by itself |
 | Umbra, TPC-H, TPC-DS, JOB, LDBC, CE | 4, Fig. 13 to 16 | out of scope: needs a full database system |
