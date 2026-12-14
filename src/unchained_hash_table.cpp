@@ -1,15 +1,17 @@
 #include "unchained_hash_table.h"
 
 #include <algorithm>  // std::max, std::ranges::fill
-#include <bit>        // std::bit_ceil, std::countr_zero
+#include <bit>        // std::bit_ceil, std::countr_zero, std::has_single_bit
+#include <numeric>    // std::exclusive_scan
 
 namespace dse {
 
 //______________________________________________________________________________________
-std::size_t UnchainedHashTable::slot_count_for(std::size_t tuple_count) {
+std::size_t UnchainedHashTable::slot_count_for(std::size_t tuple_count, PartitionCount partition_count) {
   // `1.125 * tuple_count`, rounded up, in integer arithmetic: `tuple_count + ceil(tuple_count / 8)`.
   const std::size_t scaled_tuple_count = tuple_count + ((tuple_count + 7) / 8);
-  const std::size_t slot_count = std::bit_ceil(std::max(scaled_tuple_count, std::size_t{2}));
+  const std::size_t slot_count =
+      std::bit_ceil(std::max({scaled_tuple_count, partition_count.get_count(), std::size_t{2}}));
 
   assert(slot_count <= (std::size_t{1} << 32U) &&
          "slot_count_for() got so many tuples that the slot bits would overlap the Bloom tag bits 21 to 31.");
@@ -17,61 +19,104 @@ std::size_t UnchainedHashTable::slot_count_for(std::size_t tuple_count) {
 }
 
 //______________________________________________________________________________________
-UnchainedHashTable::UnchainedHashTable(std::span<const BuildTuple> build_tuples)
-    : slot_shift_{64U - static_cast<unsigned>(std::countr_zero(slot_count_for(build_tuples.size())))},
-      directory_(slot_count_for(build_tuples.size()) + 1),
-      tuples_{build_tuples.size()} {
-  std::ranges::fill(directory_.get_elements(), DirectoryEntry{});
-  build(build_tuples);
+UnchainedHashTable::TableSize UnchainedHashTable::size_for(std::size_t tuple_count, PartitionCount partition_count) {
+  return TableSize{.tuple_count = tuple_count, .slot_count = slot_count_for(tuple_count, partition_count)};
 }
 
 //______________________________________________________________________________________
-void UnchainedHashTable::build(std::span<const BuildTuple> build_tuples) {
-  const std::span<DirectoryEntry> directory = directory_.get_elements();
-  const std::span<BuildTuple> all_tuples = tuples_.get_elements();
-  assert(all_tuples.size() == build_tuples.size() && "build() needs one storage element per build tuple.");
+UnchainedHashTable::UnchainedHashTable(TableSize table_size)
+    : slot_shift_{64U - static_cast<unsigned>(std::countr_zero(table_size.slot_count))},
+      directory_(table_size.slot_count + 1),
+      tuples_{table_size.tuple_count} {
+  assert((std::has_single_bit(table_size.slot_count) && table_size.slot_count >= 2) &&
+         "The slot count must be a power of two, at least 2.");
+}
 
-  // The build is a counting sort by slot index (Figure 10, single-threaded): count the tuples per slot, turn the
-  // counts into range starts with an exclusive prefix sum, then copy every tuple to the current start of its slot's
-  // range and advance that start. The hash is computed twice instead of stored, which keeps the input at the 32-byte
-  // tuple; the parallel build will store it next to the tuple, as the paper does.
+//______________________________________________________________________________________
+void UnchainedHashTable::set_sentinel() {
+  DirectoryEntry sentinel{};
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the directory layout stores addresses as integers.
+  sentinel.set_tuple_address(reinterpret_cast<std::uint64_t>(tuples_.get_elements().data()));
+  directory_.get_elements().front() = sentinel;
+}
+
+//______________________________________________________________________________________
+template <typename ForEachTuple>
+void UnchainedHashTable::build_slot_range(std::span<DirectoryEntry> slot_entries, std::span<BuildTuple> slot_tuples,
+                                          ForEachTuple for_each_tuple) {
+  const std::span<DirectoryEntry> directory = directory_.get_elements();
+
+  // The build is a counting sort by slot index (function `postProcessBuild` in Figure 10): count the tuples per slot,
+  // turn the counts into range starts with an exclusive prefix sum, then copy every tuple to the current start of its
+  // slot's range and advance that start. The paper reads a hash that is stored in the tuple. Here the hash is computed
+  // again, which takes two `crc32` instructions and one multiplication and keeps the tuple at 32 bytes.
 
   // Phase 1: count the bytes of every slot's tuples in the upper bits of its entry, and add every tuple's tag to its
   // slot's filter.
-  for (const BuildTuple& build_tuple : build_tuples) {
+  std::ranges::fill(slot_entries, DirectoryEntry{});
+  for_each_tuple([this, directory](const BuildTuple& build_tuple) {
     const KeyHash hash = compute_key_hash(build_tuple.key);
-    DirectoryEntry& slot_entry = directory[get_slot_index(hash) + 1];
-    slot_entry.count_tuple(kBloomTagTable.get_tag(hash));
-  }
+    directory[get_slot_index(hash) + 1].count_tuple(kBloomTagTable.get_tag(hash));
+  });
 
-  // Phase 2: replace every byte count by the address where the slot's range starts, which is the start of the tuple
-  // array plus all byte counts before the slot. The sentinel `directory_[0]` receives the start of the array.
+  // Phase 2: replace every byte count by the address where the slot's range starts, which is the start of
+  // `slot_tuples` plus all byte counts before the slot.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the directory layout stores addresses as integers.
-  const auto tuple_array_address = reinterpret_cast<std::uint64_t>(all_tuples.data());
-  directory.front().set_tuple_address(tuple_array_address);
-  std::uint64_t next_range_address = tuple_array_address;
-  for (DirectoryEntry& slot_entry : directory.subspan(1)) {
+  const auto first_tuple_address = reinterpret_cast<std::uint64_t>(slot_tuples.data());
+  std::uint64_t next_range_address = first_tuple_address;
+  for (DirectoryEntry& slot_entry : slot_entries) {
     const std::uint64_t slot_byte_count = slot_entry.get_counted_byte_count();
     slot_entry.set_tuple_address(next_range_address);
     next_range_address += slot_byte_count;
   }
-  assert(next_range_address - tuple_array_address == build_tuples.size_bytes() &&
-         "The slot byte counts of build() do not add up to the size of the build side.");
+  assert(next_range_address - first_tuple_address == slot_tuples.size_bytes() &&
+         "The slot byte counts of build_slot_range() do not add up to the size of its tuples.");
 
   // Phase 3: copy every tuple to the current start of its slot's range, then advance that start by one. Once all
   // tuples of a slot are copied, its address has moved from the start to the end of its range, which is
   // the meaning that probes expect.
-  for (const BuildTuple& build_tuple : build_tuples) {
-    const KeyHash hash = compute_key_hash(build_tuple.key);
-    DirectoryEntry& slot_entry = directory[get_slot_index(hash) + 1];
+  for_each_tuple([this, directory](const BuildTuple& build_tuple) {
+    DirectoryEntry& slot_entry = directory[get_slot_index(compute_key_hash(build_tuple.key)) + 1];
     *slot_entry.get_tuple_address() = build_tuple;
     slot_entry.advance_past_tuple();
-  }
+  });
 
-  assert(directory.front().get_tuple_address() == all_tuples.data() &&
-         "The sentinel entry must mark the start of `tuples_`.");
-  assert(directory.back().get_tuple_address() == std::to_address(all_tuples.end()) &&
-         "The last slot must end at the last tuple.");
+  assert(slot_entries.back().get_tuple_address() == std::to_address(slot_tuples.end()) &&
+         "The last slot of a range must end at the last tuple of the range.");
+}
+
+//______________________________________________________________________________________
+UnchainedHashTable::UnchainedHashTable(std::span<const BuildTuple> build_tuples)
+    : UnchainedHashTable(size_for(build_tuples.size(), PartitionCount::round_up(1))) {
+  set_sentinel();
+  build_slot_range(directory_.get_elements().subspan(1), tuples_.get_elements(), [build_tuples](auto visit_tuple) {
+    for (const BuildTuple& build_tuple : build_tuples) {
+      visit_tuple(build_tuple);
+    }
+  });
+}
+
+//______________________________________________________________________________________
+UnchainedHashTable::UnchainedHashTable(const PartitionedBuildSide& build_side, WorkerTeam& team)
+    : UnchainedHashTable(size_for(build_side.count_tuples(), build_side.get_partition_count())) {
+  set_sentinel();
+
+  // A partition's tuples start behind the tuples of all earlier partitions (`prevCount` in Figure 10).
+  const std::vector<std::size_t> tuple_counts = build_side.count_tuples_per_partition();
+  std::vector<std::size_t> first_tuple_indices(tuple_counts.size());
+  std::exclusive_scan(tuple_counts.begin(), tuple_counts.end(), first_tuple_indices.begin(), std::size_t{0});
+  const std::size_t slots_per_partition = count_directory_slots() / tuple_counts.size();
+
+  team.run_jobs(tuple_counts.size(), [&](std::size_t /*worker_index*/, std::size_t partition_index) {
+    // The partition index and the slot index are both the highest hash bits, so the slots of a partition are adjacent.
+    const std::span<DirectoryEntry> slot_entries =
+        directory_.get_elements().subspan(1 + (partition_index * slots_per_partition), slots_per_partition);
+    const std::span<BuildTuple> slot_tuples =
+        tuples_.get_elements().subspan(first_tuple_indices[partition_index], tuple_counts[partition_index]);
+    build_slot_range(slot_entries, slot_tuples, [&build_side, partition_index](auto visit_tuple) {
+      build_side.for_each_tuple(partition_index, visit_tuple);
+    });
+  });
 }
 
 //______________________________________________________________________________________

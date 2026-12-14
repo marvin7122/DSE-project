@@ -8,10 +8,13 @@
 #include <span>     // std::span
 #include <vector>   // std::vector
 
-#include "bloom_tag.h"            // dse::BloomTag, dse::kBloomTagTable
-#include "join_tuple.h"           // dse::BuildTuple, dse::JoinKey, dse::Payload
-#include "key_hash.h"             // dse::KeyHash, dse::compute_key_hash
-#include "uninitialized_array.h"  // dse::UninitializedArray
+#include "bloom_tag.h"               // dse::BloomTag, dse::kBloomTagTable
+#include "join_tuple.h"              // dse::BuildTuple, dse::JoinKey, dse::Payload
+#include "key_hash.h"                // dse::KeyHash, dse::compute_key_hash
+#include "partition_count.h"         // dse::PartitionCount
+#include "partitioned_build_side.h"  // dse::PartitionedBuildSide
+#include "uninitialized_array.h"     // dse::UninitializedArray
+#include "worker_team.h"             // dse::WorkerTeam
 
 namespace dse {
 
@@ -122,6 +125,12 @@ class UnchainedHashTable {
     void set_tuple_address(std::uint64_t tuple_address) { pack_upper_bits(tuple_address); }
   };
 
+  // Represents the sizes of the two arrays of a table. Only `size_for` creates it.
+  struct TableSize {
+    std::size_t tuple_count{};  // The number of build tuples.
+    std::size_t slot_count{};   // The number of directory slots without the sentinel; a power of two, at least 2.
+  };
+
   // The number of high hash bits that are shifted out to obtain the slot index: `64 - log2(slot count)`.
   // At least 32, so that the slot bits never overlap the tag bits 21 to 31 (see `BloomTagTable::get_tag`).
   unsigned slot_shift_;
@@ -141,9 +150,10 @@ class UnchainedHashTable {
 
   //______________________________________________________________________________________
   // Return the slot count for `tuple_count` tuples: `2^ceil(log2(1.125 * tuple_count))`, at least 2, so that the
-  // expected load factor is about 0.65 (Figure 7).
+  // expected load factor is about 0.65 (Figure 7). It is at least the partition count, so that every partition covers
+  // whole slots.
   // Requires: the slot count is at most `2^32`, so that slot bits and tag bits do not overlap.
-  [[nodiscard]] static std::size_t slot_count_for(std::size_t tuple_count);
+  [[nodiscard]] static std::size_t slot_count_for(std::size_t tuple_count, PartitionCount partition_count);
 
   //______________________________________________________________________________________
   // Return the slot index of `hash`: its `64 - slot_shift_` highest bits.
@@ -154,9 +164,28 @@ class UnchainedHashTable {
   [[nodiscard]] std::size_t count_directory_slots() const { return directory_.get_elements().size() - 1; }
 
   //______________________________________________________________________________________
-  // Copy `build_tuples` into `tuples_` ordered by slot and fill `directory_`, so that every slot knows its range.
-  // Requires: `directory_` holds `slot count + 1` default entries and `tuples_` holds `build_tuples.size()` elements.
-  void build(std::span<const BuildTuple> build_tuples);
+  // Return the sizes of a table for `tuple_count` tuples.
+  [[nodiscard]] static TableSize size_for(std::size_t tuple_count, PartitionCount partition_count);
+
+  //______________________________________________________________________________________
+  // Construct a table of `table_size`. Neither array is written yet, so that the thread that builds a range of slots is
+  // the first one to access its memory.
+  explicit UnchainedHashTable(TableSize table_size);
+
+  //______________________________________________________________________________________
+  // Let the sentinel entry mark the start of `tuples_`.
+  void set_sentinel();
+
+  //______________________________________________________________________________________
+  // Build the directory entries in `slot_entries` and copy their tuples into `slot_tuples`, ordered by slot. Different
+  // ranges of slots share no memory, so that several threads can build one range each without synchronization.
+  //
+  // `for_each_tuple(visit)` calls `visit` with every build tuple of these slots, in the same order on every call.
+  // Requires: `slot_entries` is a part of `directory_` without the sentinel, `slot_tuples` is the part of `tuples_`
+  // behind the tuples of all earlier slots, and it has as many elements as `for_each_tuple` visits tuples.
+  template <typename ForEachTuple>
+  void build_slot_range(std::span<DirectoryEntry> slot_entries, std::span<BuildTuple> slot_tuples,
+                        ForEachTuple for_each_tuple);
 
   //______________________________________________________________________________________
   // Return the entry of the slot that `hash` selects.
@@ -207,6 +236,12 @@ class UnchainedHashTable {
   // The table copies the tuples; `build_tuples` may be destroyed afterward.
   // Requires: `build_tuples.size() <= 2^32 / 1.125`, so that the directory has at most `2^32` slots.
   explicit UnchainedHashTable(std::span<const BuildTuple> build_tuples);
+
+  //______________________________________________________________________________________
+  // Construct the table from `build_side`; the workers of `team` build one partition each at a time (Section 3.3).
+  // The table copies the tuples; `build_side` may be destroyed afterward.
+  // Requires: `build_side` holds at most `2^32 / 1.125` tuples.
+  UnchainedHashTable(const PartitionedBuildSide& build_side, WorkerTeam& team);
 
   ~UnchainedHashTable() = default;  // DESTRUCTOR
 
