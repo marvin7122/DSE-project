@@ -82,3 +82,9 @@ least 7 %. `experiments/018-decision-rule-false-positives/`.
 
 0.37 against 0.55 ns per hash. With dense keys, 1.02 % of the absent keys pass the Bloom filter instead of 0.64 %.
 `experiments/014-hash32/`.
+
+## E017 streaming stores in the tuple collection (2026-12-14): rejected
+
+All build KPIs worse (build_parallel8 +22 %, build_reused +48 %), because the partitioned tuples leave the L3 cache. With
+7'207'200 tuples the build is 14 % faster and reads 47 bytes less per tuple, so a switch by size is a new item (E021).
+`experiments/017-streaming-collection/`.

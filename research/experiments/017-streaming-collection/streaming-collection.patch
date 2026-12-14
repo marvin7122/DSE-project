@@ -1,0 +1,192 @@
+diff --git a/src/partitioned_build_side.cpp b/src/partitioned_build_side.cpp
+index df7a14a..2fb8ad2 100644
+--- a/src/partitioned_build_side.cpp
++++ b/src/partitioned_build_side.cpp
+@@ -30,6 +30,16 @@ void TupleCollector::add_small_chunk(Partition& partition) {
+   partition.free_tuples = new_chunk.tuples;
+ }
+ 
++//______________________________________________________________________________________
++void TupleCollector::write_waiting_tuples() {
++  for (Partition& partition : partitions_) {
++    if (has_waiting_tuple(partition)) {
++      get_waiting_place(partition) = partition.waiting_tuple;
++    }
++  }
++  finish_streaming_stores();
++}
++
+ //______________________________________________________________________________________
+ TupleCollector::TupleCollector(PartitionCount partition_count)
+     : partition_count_{partition_count}, partitions_(partition_count.get_count()) {}
+@@ -48,6 +58,8 @@ void PartitionedBuildSide::collect_in_parallel(std::span<const BuildTuple> build
+       collector.collect(tuple);
+     }
+   });
++  // The end of this step synchronizes the workers, so that each one can read the tuples of the others.
++  team.run_on_every_worker([this](std::size_t worker_index) { collectors_[worker_index].finish_collecting(); });
+ }
+ 
+ //______________________________________________________________________________________
+diff --git a/src/partitioned_build_side.h b/src/partitioned_build_side.h
+index ebfdbf1..9db3a76 100644
+--- a/src/partitioned_build_side.h
++++ b/src/partitioned_build_side.h
+@@ -1,6 +1,7 @@
+ #ifndef DSE_PARTITIONED_BUILD_SIDE_H
+ #define DSE_PARTITIONED_BUILD_SIDE_H
+ 
++#include <array>       // std::array
+ #include <cassert>     // assert
+ #include <cstddef>     // std::size_t
+ #include <functional>  // std::ref, std::reference_wrapper
+@@ -11,6 +12,7 @@
+ #include "join_tuple.h"           // dse::BuildTuple
+ #include "key_hash.h"             // dse::compute_key_hash
+ #include "partition_count.h"      // dse::PartitionCount
++#include "streaming_store.h"      // dse::stream_tuple, dse::kTuplesPerCacheLine
+ #include "uninitialized_array.h"  // dse::UninitializedArray
+ #include "worker_team.h"          // dse::WorkerTeam
+ 
+@@ -52,8 +54,14 @@ class alignas(64) TupleCollector {
+   };
+ 
+   // Represents the tuples of one partition.
+-  struct Partition {
+-    std::span<BuildTuple> free_tuples{};    // The part of the last chunk that is not written yet.
++  //
++  // Optimization E017: the first tuple of a cache line waits in `waiting_tuple` until the second one arrives. Both
++  // are then written to the chunk with non-temporal stores, so that the processor does not read the line from memory
++  // before it overwrites it. Source: Balkesen et al., ICDE 2013 (write-combine buffers); Intel Optimization Reference
++  // Manual. Evidence: research/experiments/017-streaming-collection/ab.csv.
++  struct alignas(64) Partition {
++    BuildTuple waiting_tuple{};           // The first tuple of a half-filled cache line; meaningless if there is none.
++    std::span<BuildTuple> free_tuples{};  // The part of the last chunk that is not written yet.
+     std::optional<ChunkList> chunk_list{};  // Absent as long as the partition has no tuple.
+   };
+ 
+@@ -72,16 +80,50 @@ class alignas(64) TupleCollector {
+   void add_small_chunk(Partition& partition);
+ 
+   //______________________________________________________________________________________
+-  // Write `tuple` behind the last tuple of its partition.
++  // Add `tuple` behind the last tuple of its partition, in the chunk or as its waiting tuple.
+   void append(const BuildTuple& tuple) {
+     Partition& partition = partitions_[partition_count_.get_partition_index(compute_key_hash(tuple.key))];
+     if (partition.free_tuples.empty()) {
+       add_small_chunk(partition);
+     }
+-    partition.free_tuples.front() = tuple;
++    // The last cache line of a chunk holds one tuple and the link to the next chunk, so it is written directly.
++    if (partition.free_tuples.size() == 1) {
++      partition.free_tuples.front() = tuple;
++      partition.free_tuples = {};
++      return;
++    }
++    if (has_waiting_tuple(partition)) {
++      stream_tuple(partition.waiting_tuple, get_waiting_place(partition));
++      stream_tuple(tuple, partition.free_tuples.front());
++    } else {
++      partition.waiting_tuple = tuple;
++    }
+     partition.free_tuples = partition.free_tuples.subspan(1);
+   }
+ 
++  //______________________________________________________________________________________
++  // Return whether the first tuple of a cache line waits for the second one.
++  //
++  // Chunks start at a cache line and hold an odd number of tuples, so a line is half filled if and only if the number
++  // of free tuples is even. A full chunk and a partition without a chunk have no free tuple and no half-filled line.
++  [[nodiscard]] static bool has_waiting_tuple(const Partition& partition) {
++    static_assert(kTuplesPerSmallChunk % 2 == 1 && kTuplesPerCacheLine == 2);
++    return !partition.free_tuples.empty() && partition.free_tuples.size() % 2 == 0;
++  }
++
++  //______________________________________________________________________________________
++  // Return the place in the last chunk of `partition` where its waiting tuple belongs.
++  // Requires: `has_waiting_tuple(partition)`.
++  [[nodiscard]] static BuildTuple& get_waiting_place(Partition& partition) {
++    assert(has_waiting_tuple(partition) && partition.chunk_list.has_value() &&
++           "get_waiting_place() got a partition without a waiting tuple.");
++    return partition.chunk_list->last_chunk.get().tuples[kTuplesPerSmallChunk - partition.free_tuples.size() - 1];
++  }
++
++  //______________________________________________________________________________________
++  // Write every waiting tuple to its chunk.
++  void write_waiting_tuples();
++
+   //______________________________________________________________________________________
+   // Return the partition with index `partition_index`.
+   // Requires: `partition_index` is below the partition count.
+@@ -97,8 +139,14 @@ class alignas(64) TupleCollector {
+ 
+   //______________________________________________________________________________________
+   // Add a copy of `tuple` (function `consume` in Figure 9).
++  // The tuple can be read only after the next call of `finish_collecting`.
+   void collect(const BuildTuple& tuple) { append(tuple); }
+ 
++  //______________________________________________________________________________________
++  // Make all collected tuples readable, also for other threads that synchronize with this one afterward.
++  // Requires: the calling thread is the one that collected the tuples.
++  void finish_collecting() { write_waiting_tuples(); }
++
+   //______________________________________________________________________________________
+   // Return the number of collected tuples of partition `partition_index`.
+   // Requires: `partition_index` is below the partition count.
+@@ -113,7 +161,7 @@ class alignas(64) TupleCollector {
+ 
+   //______________________________________________________________________________________
+   // Call `visit_tuple` with every collected tuple of partition `partition_index`, in the order of collection.
+-  // Requires: `partition_index` is below the partition count.
++  // Requires: `partition_index` is below the partition count, and `finish_collecting` was called after the last tuple.
+   template <typename VisitTuple>
+   void for_each_tuple(std::size_t partition_index, VisitTuple visit_tuple) const {
+     const Partition& partition = view_partition(partition_index);
+diff --git a/src/streaming_store.h b/src/streaming_store.h
+new file mode 100644
+index 0000000..b0d1a6b
+--- /dev/null
++++ b/src/streaming_store.h
+@@ -0,0 +1,42 @@
++#ifndef DSE_STREAMING_STORE_H
++#define DSE_STREAMING_STORE_H
++
++#include <emmintrin.h>  // _mm_loadu_si128, _mm_stream_si128, _mm_sfence
++
++#include <cassert>  // assert
++#include <cstddef>  // offsetof, std::size_t
++#include <cstdint>  // std::uintptr_t
++
++#include "join_tuple.h"  // dse::BuildTuple
++
++namespace dse {
++
++// The number of build tuples in one cache line of 64 bytes.
++inline constexpr std::size_t kTuplesPerCacheLine = 64 / sizeof(BuildTuple);
++
++//______________________________________________________________________________________
++// Copy `source` to `target` with non-temporal stores: the processor writes to memory without reading the cache line
++// first and without keeping it in the cache. This pays off only if the caller writes the whole line without a break.
++//
++// Another thread may read `target` only after the writing thread has called `finish_streaming_stores` and the two
++// threads have synchronized, because non-temporal stores are not ordered with other stores. Requires: the address of
++// `target` is a multiple of 16 bytes.
++inline void stream_tuple(const BuildTuple& source, BuildTuple& target) {
++  static_assert(offsetof(BuildTuple, carried_columns) == 16, "The two halves of a tuple must be 16 bytes each.");
++  // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast): the intrinsics take the address as a vector pointer.
++  assert(reinterpret_cast<std::uintptr_t>(&target) % 16 == 0 &&
++         "stream_tuple() got a target whose address is not a multiple of 16 bytes.");
++  const __m128i first_half = _mm_loadu_si128(reinterpret_cast<const __m128i*>(&source));
++  const __m128i second_half = _mm_loadu_si128(reinterpret_cast<const __m128i*>(&source.carried_columns));
++  _mm_stream_si128(reinterpret_cast<__m128i*>(&target), first_half);
++  _mm_stream_si128(reinterpret_cast<__m128i*>(&target.carried_columns), second_half);
++  // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
++}
++
++//______________________________________________________________________________________
++// Make all streaming stores of the calling thread visible before its later stores.
++inline void finish_streaming_stores() { _mm_sfence(); }
++
++}  // namespace dse
++
++#endif  // DSE_STREAMING_STORE_H
