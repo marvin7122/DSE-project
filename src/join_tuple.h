@@ -2,7 +2,7 @@
 #define DSE_JOIN_TUPLE_H
 
 #include <array>    // std::array
-#include <cstdint>  // std::uint64_t
+#include <cstdint>  // std::uint32_t, std::uint64_t
 
 namespace dse {
 
@@ -12,6 +12,15 @@ struct JoinKey {
 
   // Compare two keys by value.
   friend bool operator==(const JoinKey&, const JoinKey&) = default;
+};
+
+// Represents a join attribute of 32 bits, such as an `INTEGER` column. A type of its own, so that the compiler selects
+// the cheaper hash function for it (see `compute_key_hash`).
+struct NarrowJoinKey {
+  std::uint32_t bits{};  // The key value; every 32-bit pattern is a legal key.
+
+  // Compare two keys by value.
+  friend bool operator==(const NarrowJoinKey&, const NarrowJoinKey&) = default;
 };
 
 // Represents the data carried along with a join key, for example a row number.

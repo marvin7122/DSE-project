@@ -1,19 +1,36 @@
 # Short commands for the CMake build. CMake (`CMakeLists.txt`, `CMakePresets.json`) is the build; this file only
 # names the common steps.
 #
-#   make            = make check: include hints, auto-format, Debug build with sanitizers, all tests
+# Gates:
+#   make daily    fast gate, run before every push and in CI on every push:
+#                 include hints, formatting check (no changes), Debug build with sanitizers, all tests
+#   make weekly   thorough gate, run Sundays and before milestones:
+#                 daily + clang-tidy + Release + Profile builds
+#
+# Helpers:
+#   make            = make daily
+#   make check      alias of daily (kept for habit)
 #   make release    Release build for measurements, binaries in build/release/
 #   make profile    -O2 + debug info + frame pointers, binaries in build/profile/ (for perf)
 #   make test       Debug build + all tests
+#   make format     auto-format in place (helper, NOT part of any gate)
 #   make format-check   formatting check without changes (for hooks and CI)
 #   make lint       clang-tidy over src/, tests/ and bench/
+#   make setup-hooks    use tools/githooks/ as the repo's hooks (pre-commit, pre-push)
 #   make clean      delete build/
 CPP_FILES := $(wildcard src/*.cpp src/*.h tests/*.cpp tests/*.h bench/*.cpp bench/*.h)
 
-all: check
+all: daily
 
-check: check-includes format test
-	@echo "check passed: includes, format, debug build, tests"
+# Kept for habit: the old `make check` auto-formatted in place, so it could never run in CI.
+# It is now this alias; use `make format` when files really need reformatting.
+check: daily
+
+daily: check-includes format-check test
+	@echo "daily passed: includes, format-check, debug build, tests"
+
+weekly: daily lint release profile
+	@echo "weekly passed: daily, lint, release build, profile build"
 
 debug:
 	cmake --preset debug
@@ -52,4 +69,8 @@ lint: debug
 clean:
 	rm -rf build
 
-.PHONY: all check debug release profile test check-includes format format-check lint clean
+setup-hooks:
+	git config core.hooksPath tools/githooks
+	@echo "hooks active: tools/githooks (pre-commit: format-check, pre-push: daily)"
+
+.PHONY: all check daily weekly debug release profile test check-includes format format-check lint setup-hooks clean

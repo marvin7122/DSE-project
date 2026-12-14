@@ -2,7 +2,7 @@
 
 #include <gmock/gmock.h>  // EXPECT_THAT, matchers
 #include <gtest/gtest.h>  // TEST
-#include <nmmintrin.h>    // _mm_crc32_u64
+#include <nmmintrin.h>    // _mm_crc32_u32, _mm_crc32_u64
 
 #include <algorithm>      // std::ranges::minmax
 #include <cstddef>        // std::size_t
@@ -17,6 +17,7 @@ namespace {
 using dse::compute_key_hash;
 using dse::JoinKey;
 using dse::KeyHash;
+using dse::NarrowJoinKey;
 using ::testing::AllOf;
 using ::testing::Ge;
 using ::testing::Le;
@@ -68,6 +69,41 @@ TEST(KeyHash, upperDigestIsDeterminedByLowerDigest) {
     const std::uint64_t digest_difference = _mm_crc32_u64(kLowerSeed, key) ^ _mm_crc32_u64(kUpperSeed, key);
     ASSERT_EQ(digest_difference, expected_difference) << "key " << key;
   }
+}
+
+//______________________________________________________________________________________
+// Intent: the hash of a 32-bit key is the formula of Figure 8, `crc * ((k << 32) + 1)`: the lower half is the CRC
+// digest, the upper half the digest times `k`.
+TEST(NarrowKeyHash, matchesTheFormulaOfThePaper) {
+  constexpr std::uint32_t kSeed = 0x243F'6A88U;  // The seed of `compute_key_hash(NarrowJoinKey)`.
+  constexpr std::uint32_t kMixingConstant = 0x8648'DBDBU;
+  for (const std::uint32_t key : {0U, 1U, 12'345U, 0xFFFF'FFFFU}) {
+    const std::uint32_t digest = _mm_crc32_u32(kSeed, key);
+    const KeyHash hash = compute_key_hash(NarrowJoinKey{key});
+    EXPECT_EQ(static_cast<std::uint32_t>(hash.bits), digest) << "key " << key;
+    EXPECT_EQ(static_cast<std::uint32_t>(hash.bits >> 32U), digest * kMixingConstant) << "key " << key;
+  }
+}
+
+//______________________________________________________________________________________
+// Intent: dense 32-bit keys receive pairwise distinct hashes and spread evenly over the highest bits: every one of
+// 1024 buckets receives within 10 % of the mean count.
+TEST(NarrowKeyHash, denseKeysReceiveDistinctAndEvenlySpreadHashes) {
+  constexpr std::size_t kBucketCount = 1024;
+  constexpr std::size_t kKeyCount = std::size_t{1} << 22U;
+  std::vector<std::size_t> bucket_counts(kBucketCount, 0);  // `bucket_counts[b]` = keys whose 10 high bits are `b`.
+  std::unordered_set<std::uint64_t> seen_hashes{};
+  for (const std::size_t key : std::views::iota(std::size_t{0}, kKeyCount)) {
+    const KeyHash hash = compute_key_hash(NarrowJoinKey{static_cast<std::uint32_t>(key)});
+    seen_hashes.insert(hash.bits);
+    ++bucket_counts[hash.bits >> 54U];
+  }
+  EXPECT_EQ(seen_hashes.size(), kKeyCount);
+
+  constexpr std::size_t kMeanCount = kKeyCount / kBucketCount;  // 4096.
+  const auto [smallest_count, largest_count] = std::ranges::minmax(bucket_counts);
+  EXPECT_THAT(smallest_count, Ge(kMeanCount * 9 / 10));
+  EXPECT_THAT(largest_count, Le(kMeanCount * 11 / 10));
 }
 
 }  // namespace

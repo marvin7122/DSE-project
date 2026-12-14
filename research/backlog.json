@@ -10,7 +10,7 @@
     {"id": "E012", "kind": "question", "title": "What limits the parallel construction beyond 8 threads: memory bandwidth, or the second L3 cache?", "state": "answered", "artifact": "research/experiments/012-parallel-build-limit"},
     {"id": "E013", "kind": "feature", "title": "Robin Hood open addressing as second competitor (Section 4, Figure 16)", "state": "kept", "artifact": "research/experiments/013-robin-hood-table"},
     {"id": "E018", "kind": "harness", "title": "How often does the decision rule report a difference between identical binaries? (E013)", "state": "answered", "artifact": "research/experiments/018-decision-rule-false-positives"},
-    {"id": "E014", "kind": "feature", "title": "hash32 for 32-bit keys (Section 3.2, Figure 8)", "state": "open", "artifact": null},
+    {"id": "E014", "kind": "feature", "title": "hash32 for 32-bit keys (Section 3.2, Figure 8)", "state": "kept", "artifact": "research/experiments/014-hash32"},
     {"id": "E015", "kind": "feature", "title": "Link large tuples instead of copying them (Section 3.4, Figure 11)", "state": "open", "artifact": null},
     {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "open", "artifact": null},
     {"id": "E017", "kind": "perf", "title": "Non-temporal stores through write-combining buffers in the tuple collection (E012: each write first reads its cache line)", "state": "open", "artifact": null}

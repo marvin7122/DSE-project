@@ -1,11 +1,11 @@
 #ifndef DSE_KEY_HASH_H
 #define DSE_KEY_HASH_H
 
-#include <nmmintrin.h>  // _mm_crc32_u64 (SSE4.2)
+#include <nmmintrin.h>  // _mm_crc32_u32, _mm_crc32_u64 (SSE4.2)
 
 #include <cstdint>  // std::uint32_t, std::uint64_t
 
-#include "join_tuple.h"  // dse::JoinKey
+#include "join_tuple.h"  // dse::JoinKey, dse::NarrowJoinKey
 
 namespace dse {
 
@@ -45,6 +45,23 @@ inline KeyHash compute_key_hash(JoinKey key) {
   const std::uint64_t upper_digest = _mm_crc32_u64(kUpperSeed, key.bits);
   const std::uint64_t combined_digests = lower_digest | (upper_digest << 32U);
   return KeyHash{combined_digests * kMixingConstant};
+}
+
+//______________________________________________________________________________________
+// Compute the hash of a 32-bit key with the `hash32` function of Birler et al. (Figure 8), which needs one `crc32`
+// instruction instead of two.
+//
+// Idea: the multiplier is `k * 2^32 + 1`, so the lower half of the product is the digest itself, which selects the
+// Bloom filter tag, and the upper half is the digest times `k`, which selects the slot. For a fixed seed, `crc32` is a
+// bijection on 32-bit keys, so different keys always receive different hashes.
+inline KeyHash compute_key_hash(NarrowJoinKey key) {
+  constexpr std::uint64_t kMixingConstant = 0x8648'DBDBULL;  // The constant `k` of the paper for 32-bit keys.
+  constexpr std::uint64_t kMultiplier = (kMixingConstant << 32U) + 1;
+  // The paper does not state its seed; this is the lower seed of the 64-bit hash.
+  constexpr std::uint32_t kSeed = 0x243F'6A88U;
+
+  const std::uint64_t digest = _mm_crc32_u32(kSeed, key.bits);
+  return KeyHash{digest * kMultiplier};
 }
 
 }  // namespace dse

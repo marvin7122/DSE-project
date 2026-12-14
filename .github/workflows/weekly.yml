@@ -1,0 +1,19 @@
+# Thorough gate: lint plus Release and Profile builds. Runs Sunday morning and on demand.
+name: weekly
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang-format clang-tidy libgtest-dev libgmock-dev
+      - name: Weekly gate
+        run: make weekly

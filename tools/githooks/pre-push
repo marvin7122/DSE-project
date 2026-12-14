@@ -1,0 +1,4 @@
+#!/bin/sh
+# Full fast gate: Debug build with sanitizers plus all tests. The slow weekly gate (lint,
+# Release and Profile builds) runs in scheduled CI and before milestones: `make weekly`.
+exec make daily

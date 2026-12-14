@@ -77,3 +77,8 @@ a false positive, see E018. `experiments/013-robin-hood-table/`.
 200 runs of one binary, as 20 comparisons with itself: 4 of 160 verdicts were not "same", the largest at 3.2 %, after a
 3.7 % one in E013. The threshold rises from 2 to 4 %. All kept experiments still pass, because each has a change of at
 least 7 %. `experiments/018-decision-rule-false-positives/`.
+
+## E014 `hash32` for 32-bit keys (2026-12-14): kept as a function, not used by the tables
+
+0.37 against 0.55 ns per hash. With dense keys, 1.02 % of the absent keys pass the Bloom filter instead of 0.64 %.
+`experiments/014-hash32/`.

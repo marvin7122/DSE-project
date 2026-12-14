@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fast gate: formatting and include hints, no build. The full daily gate runs on pre-push and in CI.
+exec make format-check check-includes
