@@ -22,6 +22,7 @@
     {"id": "E025", "kind": "harness", "title": "Accept every reliable improvement, without a minimum size (decision of the project owner)", "state": "answered", "artifact": "research/experiments/025-rule-for-small-gains"},
     {"id": "E026", "kind": "perf", "title": "Measure the prefetching of E008 again with 9 rounds and the rule of E025", "state": "kept", "artifact": "research/experiments/026-prefetch-again"},
     {"id": "E027", "kind": "perf", "title": "Switch to streaming stores earlier: sweep the limit of E021 (E023: switching later costs 8.5 %)", "state": "answered", "artifact": "research/experiments/027-streaming-limit"},
-    {"id": "E024", "kind": "question", "title": "Run all figure benchmarks again with the final state and update the figures of 010 (protocol: at the end)", "state": "open", "artifact": null}
+    {"id": "E024", "kind": "question", "title": "Run all figure benchmarks again with the final state and update the figures of 010 (protocol: at the end)", "state": "answered", "artifact": "research/experiments/024-final-figures"},
+    {"id": "E028", "kind": "perf", "title": "Large builds with 1 and 2 threads are 5 to 15 % slower than in E011 (E024): add a KPI for them, then test streaming stores only from 4 workers on", "state": "open", "artifact": null}
   ]
 }

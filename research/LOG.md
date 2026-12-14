@@ -141,3 +141,8 @@ single-threaded build had no partitions then. `experiments/026-prefetch-again/`.
 
 An earlier switch makes the large build 2.4 to 5.3 % faster, but every earlier limit makes a smaller build at least 9 %
 slower. `experiments/027-streaming-limit/`.
+
+## E024 figures with the final code (2026-12-14): answered
+
+Unchained build with 7'207'200 tuples and 8 threads: 7.56 to 8.77 GB/s (+16 %) since E011. Large builds with 1 and 2 threads
+got 5 to 15 % slower, which no KPI covers; next item E028. `experiments/024-final-figures/`.
