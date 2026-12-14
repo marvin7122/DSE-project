@@ -76,4 +76,6 @@ Every kept optimization carries, at the code it changes:
 
     // Optimization E<NNN>: <what it does and why>.
     // Source: <paper section, manual, or article>.
-    // Evidence: research/experiments/<NNN-slug>/ab.csv (<KPI>: <before> -> <after>).
+    // Evidence: research/experiments/<NNN-slug>/ab.csv.
+
+The comment names the file but no numbers: a number added after the measurement would change the measured code.

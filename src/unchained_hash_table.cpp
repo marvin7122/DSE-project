@@ -20,13 +20,14 @@ std::size_t UnchainedHashTable::slot_count_for(std::size_t tuple_count) {
 UnchainedHashTable::UnchainedHashTable(std::span<const BuildTuple> build_tuples)
     : slot_shift_{64U - static_cast<unsigned>(std::countr_zero(slot_count_for(build_tuples.size())))},
       directory_(slot_count_for(build_tuples.size()) + 1),
-      tuples_{} {
+      tuples_{build_tuples.size()} {
   build(build_tuples);
 }
 
 //______________________________________________________________________________________
 void UnchainedHashTable::build(std::span<const BuildTuple> build_tuples) {
-  assert(tuples_.empty() && "build() was called on a table that already holds tuples; the table is built once.");
+  const std::span<BuildTuple> all_tuples = tuples_.get_elements();
+  assert(all_tuples.size() == build_tuples.size() && "build() needs one storage element per build tuple.");
 
   // The build is a counting sort by slot index (Figure 10, single-threaded): count the tuples per slot, turn the
   // counts into range starts with an exclusive prefix sum, then copy every tuple to the current start of its slot's
@@ -43,9 +44,8 @@ void UnchainedHashTable::build(std::span<const BuildTuple> build_tuples) {
 
   // Phase 2: replace every byte count by the address where the slot's range starts, which is the start of the tuple
   // array plus all byte counts before the slot. The sentinel `directory_[0]` receives the start of the array.
-  tuples_.resize(build_tuples.size());
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the directory layout stores addresses as integers.
-  const auto tuple_array_address = reinterpret_cast<std::uint64_t>(tuples_.data());
+  const auto tuple_array_address = reinterpret_cast<std::uint64_t>(all_tuples.data());
   directory_.front().set_tuple_address(tuple_array_address);
   std::uint64_t next_range_address = tuple_array_address;
   for (DirectoryEntry& slot_entry : std::span<DirectoryEntry>{directory_}.subspan(1)) {
@@ -66,9 +66,9 @@ void UnchainedHashTable::build(std::span<const BuildTuple> build_tuples) {
     slot_entry.advance_past_tuple();
   }
 
-  assert(directory_.front().get_tuple_address() == tuples_.data() &&
+  assert(directory_.front().get_tuple_address() == all_tuples.data() &&
          "The sentinel entry must mark the start of `tuples_`.");
-  assert(directory_.back().get_tuple_address() == std::to_address(tuples_.end()) &&
+  assert(directory_.back().get_tuple_address() == std::to_address(all_tuples.end()) &&
          "The last slot must end at the last tuple.");
 }
 

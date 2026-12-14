@@ -8,9 +8,10 @@
 #include <span>     // std::span
 #include <vector>   // std::vector
 
-#include "bloom_tag.h"   // dse::BloomTag, dse::kBloomTagTable
-#include "join_tuple.h"  // dse::BuildTuple, dse::JoinKey, dse::Payload
-#include "key_hash.h"    // dse::KeyHash, dse::compute_key_hash
+#include "bloom_tag.h"            // dse::BloomTag, dse::kBloomTagTable
+#include "join_tuple.h"           // dse::BuildTuple, dse::JoinKey, dse::Payload
+#include "key_hash.h"             // dse::KeyHash, dse::compute_key_hash
+#include "uninitialized_array.h"  // dse::UninitializedArray
 
 namespace dse {
 
@@ -31,7 +32,7 @@ namespace dse {
 // Evidence: research/experiments/002-directory-addresses/ab.csv (probe_hit_m1_ns: 16.01 -> 14.34).
 //
 // The addresses point into `tuples_`, so the table cannot be copied; a move keeps them valid, because a moved
-// `std::vector` hands over its array.
+// array hands over its storage.
 class UnchainedHashTable {
  private:
   // Represents one directory entry: the end address of the tuple range of one slot in the upper 48 bits, and the
@@ -132,7 +133,11 @@ class UnchainedHashTable {
 
   // All build tuples, ordered by slot; the tuples of slot `s` occupy the addresses
   // `[directory_[s].get_tuple_address(), directory_[s + 1].get_tuple_address())`.
-  std::vector<BuildTuple> tuples_;
+  //
+  // Optimization E003: the storage is not zeroed first, because `build()` writes every tuple exactly once.
+  // Source: Birler et al., Section 3.5 (the first access to fresh memory should be a write).
+  // Evidence: research/experiments/003-uninitialized-tuple-storage/ab.csv.
+  UninitializedArray<BuildTuple> tuples_;
 
   //______________________________________________________________________________________
   // Return the slot count for `tuple_count` tuples: `2^ceil(log2(1.125 * tuple_count))`, at least 2, so that the
@@ -150,7 +155,7 @@ class UnchainedHashTable {
 
   //______________________________________________________________________________________
   // Copy `build_tuples` into `tuples_` ordered by slot and fill `directory_`, so that every slot knows its range.
-  // Requires: `directory_` holds `slot count + 1` default entries and `tuples_` is empty.
+  // Requires: `directory_` holds `slot count + 1` default entries and `tuples_` holds `build_tuples.size()` elements.
   void build(std::span<const BuildTuple> build_tuples);
 
   //______________________________________________________________________________________
@@ -164,7 +169,9 @@ class UnchainedHashTable {
     // The entry before the slot's own entry holds the range start (the sentinel `directory_[0]` for slot 0).
     const BuildTuple* const range_start = directory_[slot_index].get_tuple_address();
     const BuildTuple* const range_end = directory_[slot_index + 1].get_tuple_address();
-    assert((tuples_.data() <= range_start && range_start <= range_end && range_end <= std::to_address(tuples_.end())) &&
+    [[maybe_unused]] const std::span<const BuildTuple> all_tuples = tuples_.get_elements();  // Read by the assert only.
+    assert((all_tuples.data() <= range_start && range_start <= range_end &&
+            range_end <= std::to_address(all_tuples.end())) &&
            "get_slot_tuples() read a slot range that is reversed or lies outside the tuple array.");
     return std::span<const BuildTuple>{range_start, range_end};
   }
