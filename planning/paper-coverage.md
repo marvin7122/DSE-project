@@ -1,0 +1,22 @@
+# What the paper describes and what exists here
+
+Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of the open rows is the proposed work order.
+
+| Part of the paper | Section, figure | State |
+|-------------------|-----------------|-------|
+| Directory plus adjacency array, sentinel entry | 3.1, 3.3.3, Fig. 2 and 4 | done |
+| Addresses in the directory | 3.1, Fig. 4 | done, experiment 002 (laptop only) |
+| Bloom filter tags with lookup table | 3.2, Fig. 6 and 7 | done |
+| `hash64` | 3.2, Fig. 8 | done; the paper does not state its seeds |
+| Count, prefix sum, copy | 3.3.2, 3.3.3, Fig. 10 | done for one thread and one partition |
+| Figures 3, 5 and 7 | 4 | benchmarks exist, no plots yet |
+| Hash partitioning of the build side | 3.3.1, Fig. 9 | open |
+| Three-level bump allocator | 3.3.1, Fig. 9 | open |
+| Parallel build over partitions | 3.3, Fig. 10 | open |
+| Chained table with atomic build, the competitor | 3.4, Fig. 11 | open |
+| Build throughput by thread count | 4, Fig. 12 | open |
+| Memory allocation: write before read, huge pages | 3.3.1, 3.5 | open |
+| Open addressing (Robin Hood) as a second competitor | 4, Fig. 16 | open |
+| `hash32` for 32-bit keys | 3.2, Fig. 8 | open |
+| Linking instead of copying large tuples | 3.4, Fig. 11 | open |
+| Umbra, TPC-H, TPC-DS, JOB, LDBC, CE | 4, Fig. 13 to 16 | out of scope: needs a full database system |
