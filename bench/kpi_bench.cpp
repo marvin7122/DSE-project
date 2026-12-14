@@ -1,0 +1,134 @@
+// Measure the key performance indicators (KPIs) of the unchained hash table for the optimization loop in `research/`.
+//
+// One run prints one `metric,value` line per KPI. Each value is the median of `--repetitions` repetitions. The KPIs
+// cover the paths that the paper optimizes, on its table size (720'720 tuples of 32 bytes):
+//   build_ns_per_tuple    single-threaded build, nanoseconds per tuple
+//   probe_miss_ns         probe without a partner (the filter path, Figure 5 at selectivity 0)
+//   probe_half_ns         half of the probes find a partner (unpredictable filter branch)
+//   probe_hit_m1_ns       every probe finds exactly one partner (Figure 3 at multiplicity 1)
+//   probe_hit_m8_ns       every probe finds eight partners (Figure 3 at multiplicity 8)
+// The program exits with 1 if a probe returns a wrong match count, so that a broken optimization cannot report a time.
+
+#include <algorithm>    // std::ranges::sort
+#include <chrono>       // std::chrono::steady_clock
+#include <cstddef>      // std::size_t
+#include <functional>   // std::reference_wrapper
+#include <iostream>     // std::cout, std::cerr
+#include <ranges>       // std::views::iota, std::views::drop, std::ranges::to
+#include <span>         // std::span
+#include <string_view>  // std::string_view
+#include <vector>       // std::vector
+
+#include "benchmark_options.h"     // dse::BenchmarkOptions
+#include "join_tuple.h"            // dse::BuildTuple, dse::JoinKey
+#include "perf_counters.h"         // dse::PerfCounterGroup
+#include "probe_measurement.h"     // dse::measure_probes
+#include "unchained_hash_table.h"  // dse::UnchainedHashTable
+#include "workload.h"              // dse::generate_build_tuples, dse::generate_probe_keys
+
+namespace {
+
+using dse::BenchmarkOptions;
+using dse::BuildTuple;
+using dse::JoinKey;
+using dse::PerfCounterGroup;
+using dse::ProbeMeasurement;
+using dse::UnchainedHashTable;
+
+//______________________________________________________________________________________
+// Return the median wall-clock time in nanoseconds per tuple of building a table from `build_tuples`,
+// over `repetition_count` builds.
+double measure_median_build_nanoseconds_per_tuple(const std::vector<BuildTuple>& build_tuples,
+                                                  std::size_t repetition_count) {
+  std::vector<double> build_nanoseconds_per_tuple{};
+  for ([[maybe_unused]] const std::size_t repetition_index : std::views::iota(std::size_t{0}, repetition_count)) {
+    const auto start_time = std::chrono::steady_clock::now();
+    const UnchainedHashTable table{build_tuples};
+    const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
+    build_nanoseconds_per_tuple.push_back(elapsed_time.count() / static_cast<double>(build_tuples.size()));
+  }
+  std::ranges::sort(build_nanoseconds_per_tuple);
+  return build_nanoseconds_per_tuple[build_nanoseconds_per_tuple.size() / 2];
+}
+
+// Represents one probe KPI: which keys probe which table, and the match count that proves the probes correct.
+struct ProbeKpi {
+  std::string_view metric{};                               // The name in the `metric,value` output line.
+  std::reference_wrapper<const UnchainedHashTable> table;  // The probed table.
+  std::vector<JoinKey> probe_keys{};                       // The probe side.
+  double expected_matches_per_probe{};                     // The matches per probe that the workload guarantees.
+};
+
+}  // namespace
+
+//______________________________________________________________________________________
+// Print the KPIs as `metric,value` lines; return 1 if any probe count is wrong, 2 on invalid options.
+int main(int argc, char* argv[]) {
+  // `argv` is the C interface of `main`; it is converted to views once, here.
+  const auto arguments = std::span{argv, static_cast<std::size_t>(argc)} | std::views::drop(1) |
+                         std::ranges::to<std::vector<std::string_view>>();
+  const auto parsed_options = BenchmarkOptions::parse(arguments);
+  if (!parsed_options.has_value()) {
+    std::cerr << BenchmarkOptions::kUsage << '\n';
+    return 2;
+  }
+  const BenchmarkOptions& options = *parsed_options;
+  PerfCounterGroup counters{};
+  constexpr std::size_t kHighMultiplicity = 8;
+
+  // Workload with every key once; probes with 0 %, 50 % and 100 % hits.
+  const std::vector<BuildTuple> unique_build_tuples =
+      dse::generate_build_tuples({.tuple_count = options.tuple_count, .multiplicity = 1, .seed = options.seed});
+  const UnchainedHashTable unique_key_table{unique_build_tuples};
+
+  // Workload with every key eight times; every probe hits.
+  const std::vector<BuildTuple> duplicate_build_tuples = dse::generate_build_tuples(
+      {.tuple_count = options.tuple_count, .multiplicity = kHighMultiplicity, .seed = options.seed + 4});
+  const UnchainedHashTable duplicate_key_table{duplicate_build_tuples};
+
+  const std::vector<ProbeKpi> probe_kpis{
+      {.metric = "probe_miss_ns",
+       .table = unique_key_table,
+       .probe_keys = dse::generate_probe_keys({.distinct_build_key_count = options.tuple_count,
+                                               .probe_count = options.probe_count,
+                                               .hit_fraction = 0.0,
+                                               .seed = options.seed + 1}),
+       .expected_matches_per_probe = 0.0},
+      {.metric = "probe_half_ns",
+       .table = unique_key_table,
+       .probe_keys = dse::generate_probe_keys({.distinct_build_key_count = options.tuple_count,
+                                               .probe_count = options.probe_count,
+                                               .hit_fraction = 0.5,
+                                               .seed = options.seed + 2}),
+       .expected_matches_per_probe = 0.5},
+      {.metric = "probe_hit_m1_ns",
+       .table = unique_key_table,
+       .probe_keys = dse::generate_probe_keys({.distinct_build_key_count = options.tuple_count,
+                                               .probe_count = options.probe_count,
+                                               .hit_fraction = 1.0,
+                                               .seed = options.seed + 3}),
+       .expected_matches_per_probe = 1.0},
+      {.metric = "probe_hit_m8_ns",
+       .table = duplicate_key_table,
+       .probe_keys = dse::generate_probe_keys({.distinct_build_key_count = options.tuple_count / kHighMultiplicity,
+                                               .probe_count = options.probe_count,
+                                               .hit_fraction = 1.0,
+                                               .seed = options.seed + 5}),
+       .expected_matches_per_probe = static_cast<double>(kHighMultiplicity)}};
+
+  std::cout << "build_ns_per_tuple,"
+            << measure_median_build_nanoseconds_per_tuple(unique_build_tuples, options.repetition_count) << '\n';
+  for (const ProbeKpi& probe_kpi : probe_kpis) {
+    const UnchainedHashTable& table = probe_kpi.table;
+    const ProbeMeasurement measurement =
+        dse::measure_probes(probe_kpi.probe_keys, options.repetition_count, counters,
+                            [&table](JoinKey probe_key) { return table.count_matches(probe_key); });
+    if (measurement.matches_per_probe != probe_kpi.expected_matches_per_probe) {
+      std::cerr << "error: " << probe_kpi.metric << " found " << measurement.matches_per_probe
+                << " matches per probe, expected " << probe_kpi.expected_matches_per_probe << '\n';
+      return 1;
+    }
+    std::cout << probe_kpi.metric << ',' << measurement.nanoseconds_per_probe << '\n';
+  }
+  return 0;
+}

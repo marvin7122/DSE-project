@@ -1,0 +1,78 @@
+# Optimization research protocol
+
+Started 2026-12-13 on branch `autoresearch`; restarted on `main` on 2026-12-14 with the paper's table size.
+
+Goal: make the unchained hash table (Birler et al., DaMoN 2024) faster with established data structure engineering
+techniques, one documented and measured step at a time, without breaking correctness.
+
+## Loop (one experiment = one pass)
+
+1. Hypothesis. Write `experiments/NNN-<slug>/README.md` before touching code: what changes, which KPI should move
+   and by roughly how much, why (mechanism), and the source of the technique (paper, vendor manual, article).
+2. Change. One idea per experiment, smallest diff that tests it.
+3. Correctness gate. `make` (Debug + ASan/UBSan + all tests) locally; the experiment stops if anything fails.
+   `kpi_bench` additionally exits 1 on a wrong match count, so a broken candidate cannot report a time.
+4. Measure. On the server (`bench-server`, SSH host `bench-server`, reserved slot only), with `research/run_ab.sh`:
+   baseline binary A and candidate binary B run alternately, A B A B ..., 5 rounds each, pinned to one core
+   (`taskset -c 2`). Alternating cancels slow drift (thermal state, other load); pinning removes migrations.
+5. Decide with the fixed rule of `bench/ab_compare.cpp` (set before the first experiment):
+   better = median at least 2 % lower AND the slowest B run below the A median; worse = the mirror; else same.
+   Keep the change if at least one KPI is better and none is worse. Otherwise revert and log the negative result.
+6. Document. Append the outcome to `LOG.md` (newest at the bottom), store raw runs, `ab.csv`, and the
+   environment snapshot in the experiment directory, and commit (kept experiments only) with the experiment ID
+   in the message.
+7. Cite in code. Every kept optimization carries a comment at the code it changes:
+   what it does and why, `Source:` the technique's origin, and `Evidence:` the artifact path
+   `research/experiments/NNN-<slug>/ab.csv` with the measured change.
+
+## KPIs (`bench/kpi_bench.cpp`)
+
+Paper setup: 720'720 tuples of 32 bytes (Section 4; the "1" behind "720720" is a footnote mark), 4'194'304 probes,
+single thread.
+
+| KPI                 | Path it measures                                   |
+|---------------------|----------------------------------------------------|
+| build_ns_per_tuple  | single-threaded build (count, prefix sum, scatter) |
+| probe_miss_ns       | filter rejects (selectivity 0, the hot path)       |
+| probe_half_ns       | 50 % hits, unpredictable filter branch             |
+| probe_hit_m1_ns     | one match per probe                                |
+| probe_hit_m8_ns     | eight matches per probe (duplicate scan)           |
+
+The figure benchmarks (`probe_multiplicity_bench`, `probe_selectivity_bench`, `filter_false_positive_bench`) are run
+for the baseline and again at the end, not per experiment.
+
+## Rules
+
+- Correctness before speed: no measurement of a candidate that fails the gate.
+- One change per experiment; no retuning of the decision rule after seeing results.
+- Negative results are logged like positive ones.
+- Server time only inside a reserved slot (reservation sheet, see the login banner).
+
+## Evidence rule (enforced by `tools/githooks/commit-msg`)
+
+Every performance commit (subject starts with `perf`) carries a trailer
+`Perf-Evidence: research/experiments/<NNN-slug>` and stages that artifact directory. The hook rejects the commit
+unless the artifact proves the improvement by itself, without trusting any summary:
+
+1. Binding. `fingerprints.txt` holds SHA-256 fingerprints over the git blob ids of every file under `src/`,
+   `bench/`, `tests/` and the build files, computed by `research/fingerprint.sh` on the server from the trees that
+   were actually built. The candidate fingerprint must equal the staged code; the reference fingerprint must equal
+   the parent commit. A measurement of different code, or against a different baseline, cannot be attached.
+2. Improvement from raw data. The hook re-runs `ab_compare` on the raw runs `kpis_a.csv` / `kpis_b.csv`; the result
+   must equal the committed `ab.csv` and show at least one KPI "better" and none "worse" (decision rule above).
+3. Untouched harness. A perf commit may not change the measurement code (`kpi_bench`, `ab_compare`, workload
+   generator, probe measurement, options, research scripts, hooks) and may not delete or change test lines.
+   Harness changes go into separate `harness:` commits, which re-measure nothing and are reviewed on their own.
+
+Limits, stated honestly: the hook proves that the committed raw runs belong to this code and support the verdict.
+It cannot prove that the raw runs were produced by the server rather than typed in. That last step is closed by
+reproduction: `research/run_experiment.sh` on the same server with the same commits must reproduce the verdict,
+and a spot check by a human (re-running one experiment at random) is the strongest available evidence.
+
+## Citing in code
+
+Every kept optimization carries, at the code it changes:
+
+    // Optimization E<NNN>: <what it does and why>.
+    // Source: <paper section, manual, or article>.
+    // Evidence: research/experiments/<NNN-slug>/ab.csv (<KPI>: <before> -> <after>).
