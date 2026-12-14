@@ -32,7 +32,8 @@ single thread.
 
 | KPI                 | Path it measures                                   |
 |---------------------|----------------------------------------------------|
-| build_ns_per_tuple  | single-threaded build (count, prefix sum, scatter) |
+| build_fresh_ns_per_tuple  | single-threaded build (count, prefix sum, scatter) into fresh pages |
+| build_reused_ns_per_tuple | the same build into memory that the process already holds |
 | probe_miss_ns       | filter rejects (selectivity 0, the hot path)       |
 | probe_half_ns       | 50 % hits, unpredictable filter branch             |
 | probe_hit_m1_ns     | one match per probe                                |

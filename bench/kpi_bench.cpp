@@ -2,18 +2,23 @@
 //
 // One run prints one `metric,value` line per KPI. Each value is the median of `--repetitions` repetitions. The KPIs
 // cover the paths that the paper optimizes, on its table size (720'720 tuples of 32 bytes):
-//   build_ns_per_tuple    single-threaded build, nanoseconds per tuple
+//   build_fresh_ns_per_tuple   single-threaded build into memory that the kernel has not mapped yet
+//   build_reused_ns_per_tuple  the same build into memory that an earlier build has freed, as in Umbra, which keeps its
+//                              memory instead of returning it to the kernel (Section 3.5)
 //   probe_miss_ns         probe without a partner (the filter path, Figure 5 at selectivity 0)
 //   probe_half_ns         half of the probes find a partner (unpredictable filter branch)
 //   probe_hit_m1_ns       every probe finds exactly one partner (Figure 3 at multiplicity 1)
 //   probe_hit_m8_ns       every probe finds eight partners (Figure 3 at multiplicity 8)
 // The program exits with 1 if a probe returns a wrong match count, so that a broken optimization cannot report a time.
 
+#include <malloc.h>  // mallopt, M_MMAP_THRESHOLD, M_MMAP_MAX, M_TRIM_THRESHOLD
+
 #include <algorithm>    // std::ranges::sort
 #include <chrono>       // std::chrono::steady_clock
 #include <cstddef>      // std::size_t
 #include <functional>   // std::reference_wrapper
 #include <iostream>     // std::cout, std::cerr
+#include <limits>       // std::numeric_limits
 #include <ranges>       // std::views::iota, std::views::drop, std::ranges::to
 #include <span>         // std::span
 #include <string_view>  // std::string_view
@@ -34,6 +39,23 @@ using dse::JoinKey;
 using dse::PerfCounterGroup;
 using dse::ProbeMeasurement;
 using dse::UnchainedHashTable;
+
+//______________________________________________________________________________________
+// Make every large allocation from now on map fresh pages, and every release return them to the kernel.
+//
+// Without a fixed policy, glibc raises its `mmap` threshold after the first release, so early builds pay for page
+// faults and later ones do not. The median of few repetitions then depends on the repetition count.
+void use_fresh_memory_for_large_allocations() {
+  constexpr int kMmapThresholdBytes = 1 << 20;
+  mallopt(M_MMAP_THRESHOLD, kMmapThresholdBytes);
+}
+
+//______________________________________________________________________________________
+// Make every allocation from now on come from memory that the process keeps after a release.
+void keep_released_memory() {
+  mallopt(M_MMAP_MAX, 0);
+  mallopt(M_TRIM_THRESHOLD, std::numeric_limits<int>::max());
+}
 
 //______________________________________________________________________________________
 // Return the median wall-clock time in nanoseconds per tuple of building a table from `build_tuples`,
@@ -116,7 +138,13 @@ int main(int argc, char* argv[]) {
                                                .seed = options.seed + 5}),
        .expected_matches_per_probe = static_cast<double>(kHighMultiplicity)}};
 
-  std::cout << "build_ns_per_tuple,"
+  use_fresh_memory_for_large_allocations();
+  std::cout << "build_fresh_ns_per_tuple,"
+            << measure_median_build_nanoseconds_per_tuple(unique_build_tuples, options.repetition_count) << '\n';
+  keep_released_memory();
+  // One unmeasured build maps the memory that the measured builds reuse.
+  static_cast<void>(UnchainedHashTable{unique_build_tuples});
+  std::cout << "build_reused_ns_per_tuple,"
             << measure_median_build_nanoseconds_per_tuple(unique_build_tuples, options.repetition_count) << '\n';
   for (const ProbeKpi& probe_kpi : probe_kpis) {
     const UnchainedHashTable& table = probe_kpi.table;
