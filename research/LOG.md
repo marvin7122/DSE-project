@@ -29,3 +29,8 @@ Level-2 TLB misses of `kpi_bench` in user space: 76.6 to 6.0 million. `experimen
 
 Both tables with huge pages: at 16 matches per key, 18.2 ns per probe (unchained) against 92.3 ns (chained).
 `experiments/010-figures/`.
+
+## E005 partitioned parallel build (2026-12-14): kept, new feature
+
+Single-threaded KPIs same. Peak 11.6 GB/s with 8 threads and 64 partitions. Collection slows down with more threads and
+partitions. `experiments/005-parallel-build/`.
