@@ -13,3 +13,18 @@ so it may start streaming although its tuples would fit.
 
 Fixed before the measurement: if the rule calls any KPI worse, 16 KiB is rejected, and 8 KiB, the only other candidate,
 gets one A/B comparison of its own (E023). No further sizes are tried.
+
+## Result: kept
+
+`ab.csv`, 9 rounds: `build_fresh` -8.3 %, `build_reused` -5.0 %, all others "same". The sweep predicted both values.
+
+Costs:
+
+- `build_parallel8` is 3.7 % slower. That is below the threshold of 4 %, but the sweep showed 3.9 %, so the slowdown is
+  real. `build_parallel16` (-3.6 %) and `build_parallel8_large` (-3.4 %) changed by as much in the other direction.
+- Every worker reserves at least one chunk per partition that it has a tuple for: with 8 workers and 256 partitions 32 MiB
+  instead of 8 MiB, more than the 23 MB of tuples of the paper's build side.
+
+Possible cause of the slowdown, not tested: a worker switches to streaming stores by the memory of its chunks, not by its
+tuples (E021). With 720'720 tuples and 8 workers it holds 2.9 MB of tuples, but at least 4 MiB of chunks, its whole share
+of the cache. Backlog item E023. (The README above reserved that number for chunks of 8 KiB, which are not needed now.)

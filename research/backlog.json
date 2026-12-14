@@ -17,6 +17,8 @@
     {"id": "E021", "kind": "perf", "title": "Switch the collection to streaming stores once a worker has collected more than fits into the cache (E017: -14 % at 7'207'200 tuples)", "state": "kept", "artifact": "research/experiments/021-streaming-switch"},
     {"id": "E015", "kind": "feature", "title": "Link large tuples instead of copying them (Section 3.4, Figure 11); needs tables that are generic over the tuple type", "state": "kept", "artifact": "research/experiments/015-large-tuples"},
     {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "answered", "artifact": "research/experiments/016-chunk-and-partition-size"},
-    {"id": "E022", "kind": "perf", "title": "Small chunks of 16 KiB in the tuple collection (candidate of E016)", "state": "open", "artifact": "research/experiments/022-chunks-of-16-kib"}
+    {"id": "E022", "kind": "perf", "title": "Small chunks of 16 KiB in the tuple collection (candidate of E016)", "state": "kept", "artifact": "research/experiments/022-chunks-of-16-kib"},
+    {"id": "E023", "kind": "perf", "title": "Switch to streaming stores by the collected tuples instead of the chunk memory (E022: build_parallel8 is 3.7 % slower)", "state": "open", "artifact": null},
+    {"id": "E024", "kind": "question", "title": "Run all figure benchmarks again with the final state and update the figures of 010 (protocol: at the end)", "state": "open", "artifact": null}
   ]
 }

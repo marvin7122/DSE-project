@@ -31,9 +31,13 @@ namespace dse {
 template <typename Tuple>
 class alignas(64) BasicTupleCollector {
  private:
-  static constexpr std::size_t kSmallChunkBytes = 4096;          // One ordinary memory page.
-  static constexpr std::size_t kSmallChunksPerLargeChunk = 512;  // 2 MiB, one huge page.
-  // As many tuples as fit next to the link: 127 tuples of 32 bytes, 15 tuples of 256 bytes.
+  // Optimization E022: chunks of 16 KiB instead of 4 KiB, so that a partition needs new memory less often and its
+  // tuples lie in longer contiguous pieces for the two passes of the construction. Source: Birler et al., Section 3.3.1
+  // (small chunks per partition; the paper does not state their size). Evidence:
+  // research/experiments/022-chunks-of-16-kib/ab.csv.
+  static constexpr std::size_t kSmallChunkBytes = 16'384;
+  static constexpr std::size_t kSmallChunksPerLargeChunk = 128;  // 2 MiB, one huge page.
+  // As many tuples as fit next to the link: 511 tuples of 32 bytes, 63 tuples of 256 bytes.
   static constexpr std::size_t kTuplesPerSmallChunk = (kSmallChunkBytes - sizeof(void*)) / sizeof(Tuple);
   // Whether two tuples share a cache line. Larger tuples fill whole cache lines.
   static constexpr bool kTwoTuplesPerCacheLine = sizeof(Tuple) == 32;
@@ -50,7 +54,8 @@ class alignas(64) BasicTupleCollector {
     // initialized; `Partition::tuple_count_before_last_chunk` tells where the list ends.
     std::reference_wrapper<SmallChunk> next_chunk;
   };
-  static_assert(sizeof(SmallChunk) == kSmallChunkBytes, "A small chunk must fill exactly one 4 KiB page.");
+  static_assert(sizeof(SmallChunk) == kSmallChunkBytes,
+                "A small chunk must have no unused bytes behind its last cache line.");
 
   // Represents the non-empty chunk list of one partition. All chunks except for the last one are full.
   struct ChunkList {

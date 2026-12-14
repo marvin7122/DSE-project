@@ -115,3 +115,8 @@ at 32 bytes and from 9.2 at 256 bytes. `experiments/015-large-tuples/`.
 
 Partitions of 128 KiB stay. Chunks of 16 KiB instead of 4 KiB are a candidate (build_fresh -8.4 %, build_reused -5.0 %,
 build_parallel8 +3.9 % in the sweep), tested in E022. `experiments/016-chunk-and-partition-size/`.
+
+## E022 small chunks of 16 KiB (2026-12-14): kept
+
+build_fresh -8.3 %, build_reused -5.0 %, others "same". Cost: build_parallel8 is 3.7 % slower, below the threshold but
+seen twice, and the chunks take four times as much memory at least. `experiments/022-chunks-of-16-kib/`.
