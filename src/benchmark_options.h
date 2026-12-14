@@ -10,7 +10,8 @@
 namespace dse {
 
 // Represents the command-line options that every benchmark program accepts. The defaults are the setup of the paper
-// (Birler et al., Section 4: hash tables of 7'207'200 tuples), so that a run without options reproduces it.
+// (Birler et al., Section 4: hash tables of 720'720 tuples; the last digit of "7207201" in the text is a footnote
+// mark), so that a run without options reproduces it.
 struct BenchmarkOptions {
   // Represents why `parse` rejected the command line.
   enum class ParseError : std::uint8_t {
@@ -22,10 +23,10 @@ struct BenchmarkOptions {
 
   // The help text that names every flag and its default.
   static constexpr std::string_view kUsage =
-      "options: --tuples N (default 7207200)  --probes N (default 4194304)  --repetitions N (default 5)  "
+      "options: --tuples N (default 720720)  --probes N (default 4194304)  --repetitions N (default 5)  "
       "--seed N (default 42)";
 
-  std::size_t tuple_count{7'207'200};              // Build-side tuples; divisible by every multiplicity from 1 to 16.
+  std::size_t tuple_count{720'720};                // Build-side tuples; divisible by every multiplicity from 1 to 16.
   std::size_t probe_count{std::size_t{1} << 22U};  // Probe keys per measurement.
   std::size_t repetition_count{5};                 // Repetitions per measurement; the median one is reported.
   std::uint64_t seed{42};  // Seed of all random workload generators, so that runs are reproducible.

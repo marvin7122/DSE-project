@@ -16,7 +16,7 @@ using ParseError = dse::BenchmarkOptions::ParseError;
 TEST(BenchmarkOptions, defaultsArePaperSetup) {
   const auto options = BenchmarkOptions::parse({});
   ASSERT_TRUE(options.has_value());
-  EXPECT_EQ(options->tuple_count, 7'207'200);
+  EXPECT_EQ(options->tuple_count, 720'720);
   EXPECT_EQ(options->repetition_count, 5);
 }
 

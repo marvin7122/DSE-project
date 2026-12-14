@@ -24,7 +24,7 @@ std::vector<BuildTuple> generate_build_tuples(const BuildSideParameters& paramet
   assert(multiplicity >= 1 && "generate_build_tuples() got multiplicity 0; every key occurs at least once.");
   assert(tuple_count % multiplicity == 0 &&
          "generate_build_tuples() got a tuple count that is not a multiple of the multiplicity; "
-         "the paper's 7'207'200 tuples are divisible by every multiplicity from 1 to 16.");
+         "the paper's 720'720 tuples are divisible by every multiplicity from 1 to 16.");
 
   // Row `r` carries key index `r / multiplicity`, so every key index occurs exactly `multiplicity` times.
   std::vector<BuildTuple> build_tuples{};
