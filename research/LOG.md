@@ -99,3 +99,8 @@ instead of 0.5 %. `experiments/019-probe-noise/`.
 
 `build_parallel8_large_ns_per_tuple`, 7'207'200 tuples: 4.20 to 4.24 ns in 100 runs, no false verdict in the resampling.
 `experiments/020-large-build-kpi/`.
+
+## E021 streaming stores beyond the cache size (2026-12-14): kept
+
+build_parallel8_large -10.7 %, all others "same", although the four small builds are 0.4 to 1.7 % slower.
+`experiments/021-streaming-switch/`.

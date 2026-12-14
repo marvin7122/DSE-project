@@ -117,6 +117,21 @@ INSTANTIATE_TEST_SUITE_P(shapes, ParallelBuild,
                                            BuildShape{150'000, 16, 1}));
 
 //______________________________________________________________________________________
+// Intent: no tuple is lost or duplicated when the collection switches to streaming stores, which happens once a worker
+// has collected 32 MiB alone, or 4 MiB as one of eight workers. The build side has 48 MB.
+TEST(ParallelBuildStreaming, keepsEveryTupleOfALargeBuildSide) {
+  constexpr std::size_t kTupleCount = 1'500'000;
+  const std::vector<BuildTuple> build_tuples =
+      generate_tuples({.tuple_count = kTupleCount, .distinct_key_count = kTupleCount});
+  for (const std::size_t worker_count : {std::size_t{1}, std::size_t{8}}) {
+    WorkerTeam team{worker_count};
+    const PartitionedBuildSide build_side{build_tuples, PartitionCount::round_up(64), team};
+    ASSERT_EQ(build_side.count_tuples(), kTupleCount) << worker_count << " workers";
+    EXPECT_THAT(count_visits_per_row(build_side), Each(1)) << worker_count << " workers";
+  }
+}
+
+//______________________________________________________________________________________
 // Intent: with a single key (maximal skew), one partition holds all tuples and the others are empty.
 TEST(ParallelBuildSkew, keepsAllDuplicatesOfOneKey) {
   constexpr std::size_t kTupleCount = 20'000;

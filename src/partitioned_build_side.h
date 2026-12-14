@@ -1,8 +1,10 @@
 #ifndef DSE_PARTITIONED_BUILD_SIDE_H
 #define DSE_PARTITIONED_BUILD_SIDE_H
 
+#include <array>       // std::array
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint8_t
 #include <functional>  // std::ref, std::reference_wrapper
 #include <optional>    // std::optional
 #include <span>        // std::span
@@ -11,6 +13,7 @@
 #include "join_tuple.h"           // dse::BuildTuple
 #include "key_hash.h"             // dse::compute_key_hash
 #include "partition_count.h"      // dse::PartitionCount
+#include "streaming_store.h"      // dse::stream_tuple, dse::finish_streaming_stores, dse::kTuplesPerCacheLine
 #include "uninitialized_array.h"  // dse::UninitializedArray
 #include "worker_team.h"          // dse::WorkerTeam
 
@@ -51,16 +54,39 @@ class alignas(64) TupleCollector {
     std::size_t tuple_count_before_last_chunk{0};    // The number of tuples in all full chunks before the last one.
   };
 
+  // Represents how the tuples of a small chunk are written. It never changes within a chunk.
+  //
+  // Optimization E021: a build side that exceeds the L3 cache goes to memory anyway. From there on, the two tuples of a
+  // cache line are written together with non-temporal stores, so that the processor does not read the line from memory
+  // before it overwrites it. Smaller build sides stay in the cache, where the construction finds them.
+  // Source: Balkesen et al., ICDE 2013 (write-combine buffers); Intel Optimization Reference Manual.
+  // Evidence: research/experiments/021-streaming-switch/ab.csv.
+  enum class WriteMode : std::uint8_t {
+    kCached,     // Every tuple is written at once with ordinary stores.
+    kStreaming,  // The first tuple of a cache line waits in `waiting_tuples_` for the second one.
+  };
+
   // Represents the tuples of one partition.
   struct Partition {
-    std::span<BuildTuple> free_tuples{};    // The part of the last chunk that is not written yet.
-    std::optional<ChunkList> chunk_list{};  // Absent as long as the partition has no tuple.
+    std::span<BuildTuple> free_tuples{};       // The part of the last chunk that is not written yet.
+    WriteMode write_mode{WriteMode::kCached};  // How the last chunk is written.
+    std::optional<ChunkList> chunk_list{};     // Absent as long as the partition has no tuple.
   };
 
   PartitionCount partition_count_;                              // Selects the partition of a tuple.
   std::vector<UninitializedArray<SmallChunk>> large_chunks_{};  // Own the memory of all small chunks.
   std::span<SmallChunk> free_small_chunks_{};                   // The part of the last large chunk not handed out yet.
   std::vector<Partition> partitions_;                           // Indexed by the partition index.
+  // `waiting_tuples_[p]` = the first tuple of the half-filled cache line of partition `p`; meaningless unless
+  // `has_waiting_tuple(partitions_[p])`.
+  std::vector<BuildTuple> waiting_tuples_;
+  std::size_t cached_large_chunk_count_;  // The number of large chunks that are written with ordinary stores.
+
+  //______________________________________________________________________________________
+  // Return how many large chunks one of `worker_count` workers may fill before the tuples of all workers exceed the L3
+  // cache.
+  // Requires: `worker_count` is at least 1.
+  [[nodiscard]] static std::size_t cached_large_chunk_count_for(std::size_t worker_count);
 
   //______________________________________________________________________________________
   // Return the next unused small chunk; allocate a large chunk if the last one is used up.
@@ -72,13 +98,48 @@ class alignas(64) TupleCollector {
   void add_small_chunk(Partition& partition);
 
   //______________________________________________________________________________________
-  // Write `tuple` behind the last tuple of its partition.
+  // Return whether the first tuple of a cache line of `partition` waits for the second one.
+  //
+  // Chunks start at a cache line and hold an odd number of tuples, so a line is half filled if and only if the number
+  // of free tuples is even. A full chunk has no half-filled line.
+  [[nodiscard]] static bool has_waiting_tuple(const Partition& partition) {
+    static_assert(kTuplesPerSmallChunk % 2 == 1 && kTuplesPerCacheLine == 2);
+    return partition.write_mode == WriteMode::kStreaming && !partition.free_tuples.empty() &&
+           partition.free_tuples.size() % 2 == 0;
+  }
+
+  //______________________________________________________________________________________
+  // Return the place in the last chunk of `partition` where its waiting tuple belongs.
+  // Requires: `has_waiting_tuple(partition)`.
+  [[nodiscard]] static BuildTuple& get_waiting_place(Partition& partition) {
+    assert(has_waiting_tuple(partition) && partition.chunk_list.has_value() &&
+           "get_waiting_place() got a partition without a waiting tuple.");
+    return partition.chunk_list->last_chunk.get().tuples[kTuplesPerSmallChunk - partition.free_tuples.size() - 1];
+  }
+
+  //______________________________________________________________________________________
+  // Put `tuple` into the first free place of the last chunk of partition `partition_index`, or let it wait if it is the
+  // first one of its cache line. The free places stay unchanged.
+  // Requires: the last chunk has a free place and the write mode `kStreaming`.
+  void stream_or_wait(const BuildTuple& tuple, std::size_t partition_index);
+
+  //______________________________________________________________________________________
+  // Write every waiting tuple to its chunk.
+  void write_waiting_tuples();
+
+  //______________________________________________________________________________________
+  // Add `tuple` behind the last tuple of its partition.
   void append(const BuildTuple& tuple) {
-    Partition& partition = partitions_[partition_count_.get_partition_index(compute_key_hash(tuple.key))];
+    const std::size_t partition_index = partition_count_.get_partition_index(compute_key_hash(tuple.key));
+    Partition& partition = partitions_[partition_index];
     if (partition.free_tuples.empty()) {
       add_small_chunk(partition);
     }
-    partition.free_tuples.front() = tuple;
+    if (partition.write_mode == WriteMode::kCached) {
+      partition.free_tuples.front() = tuple;
+    } else {
+      stream_or_wait(tuple, partition_index);
+    }
     partition.free_tuples = partition.free_tuples.subspan(1);
   }
 
@@ -92,12 +153,20 @@ class alignas(64) TupleCollector {
 
  public:
   //______________________________________________________________________________________
-  // Construct a collector without tuples that separates its tuples into `partition_count` partitions.
-  explicit TupleCollector(PartitionCount partition_count);
+  // Construct a collector without tuples that separates its tuples into `partition_count` partitions, for one of
+  // `worker_count` workers that collect at the same time and share the L3 cache.
+  // Requires: `worker_count` is at least 1.
+  TupleCollector(PartitionCount partition_count, std::size_t worker_count);
 
   //______________________________________________________________________________________
   // Add a copy of `tuple` (function `consume` in Figure 9).
+  // The tuple can be read only after the next call of `finish_collecting`.
   void collect(const BuildTuple& tuple) { append(tuple); }
+
+  //______________________________________________________________________________________
+  // Make all collected tuples readable, also for other threads that synchronize with this one afterward.
+  // Requires: the calling thread is the one that collected the tuples.
+  void finish_collecting() { write_waiting_tuples(); }
 
   //______________________________________________________________________________________
   // Return the number of collected tuples of partition `partition_index`.
@@ -113,7 +182,7 @@ class alignas(64) TupleCollector {
 
   //______________________________________________________________________________________
   // Call `visit_tuple` with every collected tuple of partition `partition_index`, in the order of collection.
-  // Requires: `partition_index` is below the partition count.
+  // Requires: `partition_index` is below the partition count, and `finish_collecting` was called after the last tuple.
   template <typename VisitTuple>
   void for_each_tuple(std::size_t partition_index, VisitTuple visit_tuple) const {
     const Partition& partition = view_partition(partition_index);

@@ -2,7 +2,7 @@
 
 #include <algorithm>   // std::min, std::ranges::fold_left
 #include <functional>  // std::plus
-#include <ranges>      // std::views::iota
+#include <ranges>      // std::views::iota, std::views::zip
 
 namespace dse {
 
@@ -28,11 +28,51 @@ void TupleCollector::add_small_chunk(Partition& partition) {
     partition.chunk_list = ChunkList{.first_chunk = new_chunk, .last_chunk = new_chunk};
   }
   partition.free_tuples = new_chunk.tuples;
+  partition.write_mode = large_chunks_.size() > cached_large_chunk_count_ ? WriteMode::kStreaming : WriteMode::kCached;
 }
 
 //______________________________________________________________________________________
-TupleCollector::TupleCollector(PartitionCount partition_count)
-    : partition_count_{partition_count}, partitions_(partition_count.get_count()) {}
+void TupleCollector::stream_or_wait(const BuildTuple& tuple, std::size_t partition_index) {
+  Partition& partition = partitions_[partition_index];
+  assert(partition.write_mode == WriteMode::kStreaming && !partition.free_tuples.empty() &&
+         "stream_or_wait() needs a chunk in streaming mode with a free place.");
+  if (has_waiting_tuple(partition)) {
+    stream_tuple(waiting_tuples_[partition_index], get_waiting_place(partition));
+    stream_tuple(tuple, partition.free_tuples.front());
+  } else if (partition.free_tuples.size() == 1) {
+    // The last cache line of a chunk holds one tuple and the link to the next chunk, so no second tuple will come.
+    partition.free_tuples.front() = tuple;
+  } else {
+    waiting_tuples_[partition_index] = tuple;
+  }
+}
+
+//______________________________________________________________________________________
+void TupleCollector::write_waiting_tuples() {
+  for (auto&& [partition, waiting_tuple] : std::views::zip(partitions_, waiting_tuples_)) {
+    if (has_waiting_tuple(partition)) {
+      get_waiting_place(partition) = waiting_tuple;
+    }
+  }
+  finish_streaming_stores();
+}
+
+//______________________________________________________________________________________
+std::size_t TupleCollector::cached_large_chunk_count_for(std::size_t worker_count) {
+  assert(worker_count >= 1 && "cached_large_chunk_count_for() needs at least one worker to share the cache.");
+  // The L3 cache of the benchmark server (Ryzen 9 7950X): 32 MiB for 8 cores; workers 8 to 15 have a second one.
+  constexpr std::size_t kLevel3CacheBytes = std::size_t{32} << 20U;
+  constexpr std::size_t kCoresPerLevel3Cache = 8;
+  constexpr std::size_t kLargeChunkBytes = kSmallChunksPerLargeChunk * sizeof(SmallChunk);
+  return kLevel3CacheBytes / kLargeChunkBytes / std::min(worker_count, kCoresPerLevel3Cache);
+}
+
+//______________________________________________________________________________________
+TupleCollector::TupleCollector(PartitionCount partition_count, std::size_t worker_count)
+    : partition_count_{partition_count},
+      partitions_(partition_count.get_count()),
+      waiting_tuples_(partition_count.get_count()),
+      cached_large_chunk_count_{cached_large_chunk_count_for(worker_count)} {}
 
 //______________________________________________________________________________________
 void PartitionedBuildSide::collect_in_parallel(std::span<const BuildTuple> build_tuples, WorkerTeam& team) {
@@ -48,6 +88,8 @@ void PartitionedBuildSide::collect_in_parallel(std::span<const BuildTuple> build
       collector.collect(tuple);
     }
   });
+  // The end of this step synchronizes the workers, so that each one can read the tuples of the others.
+  team.run_on_every_worker([this](std::size_t worker_index) { collectors_[worker_index].finish_collecting(); });
 }
 
 //______________________________________________________________________________________
@@ -57,7 +99,7 @@ PartitionedBuildSide::PartitionedBuildSide(std::span<const BuildTuple> build_tup
   // In place, one by one: the fill constructor of `std::vector` would copy a collector, which owns memory.
   collectors_.reserve(team.get_worker_count());
   for ([[maybe_unused]] const std::size_t worker_index : std::views::iota(std::size_t{0}, team.get_worker_count())) {
-    collectors_.emplace_back(partition_count);
+    collectors_.emplace_back(partition_count, team.get_worker_count());
   }
   collect_in_parallel(build_tuples, team);
 }
