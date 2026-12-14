@@ -14,3 +14,18 @@ Directory entries hold tuple positions. A/A noise is below 2 % for every KPI. `e
 ## E002 tuple addresses in the directory (2026-12-14): kept
 
 probe_hit_m1 -10.4 %, probe_hit_m8 -7.6 %, probe_half -4.9 %, others same. `experiments/002-directory-addresses/`.
+
+## E003 tuple storage without zero-initialization (2026-12-14): kept
+
+build_fresh -6.9 %, build_reused -7.4 %, probes same. The first run showed the opposite, because the build KPI mixed
+fresh and reused memory; the harness was fixed first. `experiments/003-uninitialized-tuple-storage/`.
+
+## E004 huge pages for the directory and the tuples (2026-12-14): kept
+
+probe_hit_m8 -50 %, probe_hit_m1 -29 %, probe_half -20 %, probe_miss -9 %, build_fresh -33 %, build_reused -6 %.
+Level-2 TLB misses of `kpi_bench` in user space: 76.6 to 6.0 million. `experiments/004-huge-pages/`.
+
+## Figures after E004 (2026-12-14)
+
+Both tables with huge pages: at 16 matches per key, 18.2 ns per probe (unchained) against 92.3 ns (chained).
+`experiments/010-figures/`.

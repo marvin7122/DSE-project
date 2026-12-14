@@ -15,7 +15,7 @@ Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of 
 | Parallel build over partitions | 3.3, Fig. 10 | open |
 | Chained table with atomic build, the competitor | 3.4, Fig. 11 | open |
 | Build throughput by thread count | 4, Fig. 12 | open |
-| Memory allocation: write before read, huge pages | 3.3.1, 3.5 | open |
+| Memory allocation: write before read, huge pages | 3.3.1, 3.5 | done for one thread, experiments 003 and 004 |
 | Open addressing (Robin Hood) as a second competitor | 4, Fig. 16 | open |
 | `hash32` for 32-bit keys | 3.2, Fig. 8 | open |
 | Linking instead of copying large tuples | 3.4, Fig. 11 | open |

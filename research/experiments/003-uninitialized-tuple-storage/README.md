@@ -11,7 +11,7 @@ Change: `tuples_` becomes `UninitializedArray<BuildTuple>` (new `src/uninitializ
 Source: Birler et al., DaMoN 2024, Section 3.5: the first access to a fresh page should be a write. C++20 implicit
 object creation (P0593R6) makes it legal to write `BuildTuple` objects into `operator new` storage.
 
-Result: kept. Both build KPIs are 5 to 6 % faster, the probe KPIs stay the same (`ab.csv`).
+Result: kept. Both build KPIs are about 7 % faster, the probe KPIs stay the same (`ab.csv`).
 
 The first run of this experiment reported a build 38 % slower. The cause was the benchmark, not the change: the
 median of five builds mixed builds into fresh pages with builds into reused memory. The harness now measures the two
