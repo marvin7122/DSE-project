@@ -53,3 +53,9 @@ All KPIs same; code reverted, patch kept. `experiments/008-prefetch-partition-ta
 ## E009 partition the single-threaded build (2026-12-14): kept
 
 build_reused -37 %, build_fresh -31 %, others same. `experiments/009-partition-single-threaded-build/`.
+
+## E011 build throughput by table size (2026-12-14): answered
+
+Figure 12 depends on the table size, which the paper does not state. With 7'207'200 tuples the unchained build is faster
+(7.5 against 5.8 GB/s at 8 threads) and peaks at 8 threads, as in the paper; with 720'720 tuples the chained build is
+faster. `experiments/011-build-throughput-by-size/`.
