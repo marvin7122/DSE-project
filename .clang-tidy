@@ -1,0 +1,29 @@
+# The house clang-tidy profile (`cpp-dev-tools/configs/clang-tidy`) without the checks that contradict this project.
+# The pre-commit gate and `make lint` both use this file.
+#
+# Removed here:
+#   pro-bounds-avoid-unchecked-container-access, pro-bounds-constant-array-index
+#     They demand `.at()`. The probe loop is the code under measurement, and a range check per access would distort the
+#     result. Debug assertions and AddressSanitizer check the accesses in the tests instead.
+#   bugprone-random-generator-seed
+#     Workloads and tests use fixed seeds on purpose, so that a run can be reproduced.
+Checks: >
+  bugprone-*,
+  cppcoreguidelines-*,
+  google-*,
+  performance-*,
+  readability-*,
+  misc-const-correctness,
+  -google-readability-todo,
+  -readability-redundant-member-init,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -readability-named-parameter,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -bugprone-random-generator-seed
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*'
+# `compile_commands.json` describes the GCC build; clang does not know this GCC option.
+RemovedArgs: ['-fanalyzer']

@@ -9,7 +9,7 @@ file(GLOB DSE_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*_test
 
 if(DSE_TEST_SOURCES)
   add_executable(dse_tests ${DSE_TEST_SOURCES})
-  target_link_libraries(dse_tests PRIVATE dse_hash dse_compile_options GTest::gtest GTest::gtest_main)
+  target_link_libraries(dse_tests PRIVATE dse_hash dse_compile_options GTest::gtest GTest::gmock GTest::gtest_main)
   # Register every `TEST(...)` as its own CTest test, so `ctest` lists and reruns single tests.
   gtest_discover_tests(dse_tests)
 endif()

@@ -15,6 +15,9 @@ project(dse_unchained_hash LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# The project uses no C++20 modules. Without the scan, `compile_commands.json` stays free of GCC-only module flags that
+# clang-tidy rejects.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # Write `compile_commands.json` for clangd and clang-tidy.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -28,8 +31,10 @@ add_library(dse_compile_options INTERFACE)
 target_compile_options(dse_compile_options INTERFACE
   -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wnull-dereference -Wold-style-cast
   -Woverloaded-virtual -Wnon-virtual-dtor -Weffc++ -Werror
-  # The static analyzer is slow and only finds bugs, so only the Debug build runs it.
-  $<$<CONFIG:Debug>:-fanalyzer>
+  # The static analyzer is slow and only finds bugs, so only the Debug build runs it. GCC 14 (the benchmark server)
+  # reports a false leak inside the libstdc++ hash containers (`_Hash_node_base` allocation), so the analyzer runs
+  # only from GCC 16 on, the version on which the code was verified clean.
+  $<$<AND:$<CONFIG:Debug>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,16>>:-fanalyzer>
   $<IF:$<BOOL:${DSE_NATIVE}>,-march=native,-msse4.2>
   # Frame pointers let `perf` reconstruct call stacks cheaply.
   $<$<CONFIG:Debug,RelWithDebInfo>:-fno-omit-frame-pointer>
