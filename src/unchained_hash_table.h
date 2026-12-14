@@ -129,7 +129,7 @@ class UnchainedHashTable {
   // `directory_[s + 1]` = the entry of slot `s`; its address is the end of the slot's range in `tuples_`.
   // `directory_[0]` is a sentinel whose address is always the start of `tuples_`: it is the range end of the imaginary
   // slot `-1`, so that slot 0 reads its range start like every other slot, without a branch (Section 3.3.3).
-  std::vector<DirectoryEntry> directory_;
+  UninitializedArray<DirectoryEntry> directory_;
 
   // All build tuples, ordered by slot; the tuples of slot `s` occupy the addresses
   // `[directory_[s].get_tuple_address(), directory_[s + 1].get_tuple_address())`.
@@ -151,7 +151,7 @@ class UnchainedHashTable {
 
   //______________________________________________________________________________________
   // Return the number of slots: the directory holds one entry per slot plus the sentinel.
-  [[nodiscard]] std::size_t count_directory_slots() const { return directory_.size() - 1; }
+  [[nodiscard]] std::size_t count_directory_slots() const { return directory_.get_elements().size() - 1; }
 
   //______________________________________________________________________________________
   // Copy `build_tuples` into `tuples_` ordered by slot and fill `directory_`, so that every slot knows its range.
@@ -160,15 +160,17 @@ class UnchainedHashTable {
 
   //______________________________________________________________________________________
   // Return the entry of the slot that `hash` selects.
-  [[nodiscard]] DirectoryEntry get_slot_entry(KeyHash hash) const { return directory_[get_slot_index(hash) + 1]; }
+  [[nodiscard]] DirectoryEntry get_slot_entry(KeyHash hash) const {
+    return directory_.get_elements()[get_slot_index(hash) + 1];
+  }
 
   //______________________________________________________________________________________
   // Return the tuples of the slot that `hash` selects, in `tuples_` order.
   [[nodiscard]] std::span<const BuildTuple> get_slot_tuples(KeyHash hash) const {
     const std::size_t slot_index = get_slot_index(hash);
     // The entry before the slot's own entry holds the range start (the sentinel `directory_[0]` for slot 0).
-    const BuildTuple* const range_start = directory_[slot_index].get_tuple_address();
-    const BuildTuple* const range_end = directory_[slot_index + 1].get_tuple_address();
+    const BuildTuple* const range_start = directory_.get_elements()[slot_index].get_tuple_address();
+    const BuildTuple* const range_end = directory_.get_elements()[slot_index + 1].get_tuple_address();
     [[maybe_unused]] const std::span<const BuildTuple> all_tuples = tuples_.get_elements();  // Read by the assert only.
     assert((all_tuples.data() <= range_start && range_start <= range_end &&
             range_end <= std::to_address(all_tuples.end())) &&

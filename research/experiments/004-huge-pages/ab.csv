@@ -1,0 +1,7 @@
+metric,median_a,median_b,change_percent,runs_a,runs_b,verdict
+build_fresh_ns_per_tuple,21.398,14.384,-32.780,5,5,better
+build_reused_ns_per_tuple,13.902,13.110,-5.698,5,5,better
+probe_half_ns,11.977,9.575,-20.057,5,5,better
+probe_hit_m1_ns,14.437,10.269,-28.871,5,5,better
+probe_hit_m8_ns,22.817,11.457,-49.788,5,5,better
+probe_miss_ns,2.445,2.215,-9.381,5,5,better
