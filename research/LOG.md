@@ -34,3 +34,8 @@ Both tables with huge pages: at 16 matches per key, 18.2 ns per probe (unchained
 
 Single-threaded KPIs same. Peak 11.6 GB/s with 8 threads and 64 partitions. Collection slows down with more threads and
 partitions. `experiments/005-parallel-build/`.
+
+## E006 linked chunks in the tuple collection (2026-12-14): kept
+
+build_parallel16 -58 %, build_parallel8 -26 %, others same. Peak throughput 11.6 to 13.0 GB/s.
+`experiments/006-linked-chunks/`.

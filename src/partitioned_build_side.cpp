@@ -7,13 +7,27 @@
 namespace dse {
 
 //______________________________________________________________________________________
-std::span<BuildTuple> TupleCollector::take_small_chunk() {
-  if (free_large_chunk_tuples_.empty()) {
-    free_large_chunk_tuples_ = large_chunks_.emplace_back(kTuplesPerLargeChunk).get_elements();
+TupleCollector::SmallChunk& TupleCollector::take_small_chunk() {
+  if (free_small_chunks_.empty()) {
+    free_small_chunks_ = large_chunks_.emplace_back(kSmallChunksPerLargeChunk).get_elements();
   }
-  const std::span<BuildTuple> small_chunk = free_large_chunk_tuples_.first(kTuplesPerSmallChunk);
-  free_large_chunk_tuples_ = free_large_chunk_tuples_.subspan(kTuplesPerSmallChunk);
+  SmallChunk& small_chunk = free_small_chunks_.front();
+  free_small_chunks_ = free_small_chunks_.subspan(1);
   return small_chunk;
+}
+
+//______________________________________________________________________________________
+void TupleCollector::add_small_chunk(Partition& partition) {
+  assert(partition.free_tuples.empty() && "add_small_chunk() got a partition whose last chunk is not full.");
+  SmallChunk& new_chunk = take_small_chunk();
+  if (partition.chunk_list.has_value()) {
+    partition.chunk_list->last_chunk.get().next_chunk = new_chunk;
+    partition.chunk_list->last_chunk = new_chunk;
+    partition.chunk_list->tuple_count_before_last_chunk += kTuplesPerSmallChunk;
+  } else {
+    partition.chunk_list = ChunkList{.first_chunk = new_chunk, .last_chunk = new_chunk};
+  }
+  partition.free_tuples = new_chunk.tuples;
 }
 
 //______________________________________________________________________________________

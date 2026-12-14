@@ -11,7 +11,7 @@ Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of 
 | Count, prefix sum, copy | 3.3.2, 3.3.3, Fig. 10 | done |
 | Figures 3, 5 and 7 | 4 | benchmarks exist, no plots yet |
 | Hash partitioning of the build side | 3.3.1, Fig. 9 | done, experiment 005 |
-| Three-level bump allocator | 3.3.1, Fig. 9 | done, experiment 005; does not scale beyond 8 threads yet |
+| Three-level bump allocator | 3.3.1, Fig. 9 | done, experiments 005 and 006 |
 | Parallel build over partitions | 3.3, Fig. 10 | done, experiment 005 |
 | Chained table with atomic build, the competitor | 3.4, Fig. 11 | open |
 | Build throughput by thread count | 4, Fig. 12 | done for the unchained table; the chained table is open |

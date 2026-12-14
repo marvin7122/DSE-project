@@ -1,10 +1,12 @@
 #ifndef DSE_PARTITIONED_BUILD_SIDE_H
 #define DSE_PARTITIONED_BUILD_SIDE_H
 
-#include <cassert>  // assert
-#include <cstddef>  // std::size_t
-#include <span>     // std::span
-#include <vector>   // std::vector
+#include <cassert>     // assert
+#include <cstddef>     // std::size_t
+#include <functional>  // std::ref, std::reference_wrapper
+#include <optional>    // std::optional
+#include <span>        // std::span
+#include <vector>      // std::vector
 
 #include "join_tuple.h"           // dse::BuildTuple
 #include "key_hash.h"             // dse::compute_key_hash
@@ -25,32 +27,56 @@ namespace dse {
 // Aligned to a cache line, so that the collectors of two workers never share one.
 class alignas(64) TupleCollector {
  private:
-  static constexpr std::size_t kTuplesPerSmallChunk = 128;  // 4 KiB, the unit that one partition receives.
-  static constexpr std::size_t kTuplesPerLargeChunk = std::size_t{1} << 16U;  // 2 MiB, one huge page.
-  static_assert(kTuplesPerLargeChunk % kTuplesPerSmallChunk == 0, "Small chunks must fill a large chunk exactly.");
+  static constexpr std::size_t kTuplesPerSmallChunk = 127;       // Leaves room for the link in 4 KiB.
+  static constexpr std::size_t kSmallChunksPerLargeChunk = 512;  // 2 MiB, one huge page.
 
-  // Represents the tuples of one partition: a list of small chunks, all full except for the last one.
+  // Represents the unit of memory that one partition receives: tuples, and the link to the next chunk of the partition.
+  //
+  // Optimization E006: the chunks of a partition form a linked list inside the chunks, so that a partition grows
+  // without a call to the global allocator, whose lock the workers would otherwise compete for.
+  // Source: Birler et al., Section 3.3.1 ("The bump allocators store their memory chunks in a linked list").
+  // Evidence: research/experiments/006-linked-chunks/ab.csv.
+  struct alignas(64) SmallChunk {
+    std::array<BuildTuple, kTuplesPerSmallChunk> tuples;  // Filled from the front.
+    // The next chunk of the same partition. The last chunk of a partition has no next chunk, and its link is not
+    // initialized; `Partition::tuple_count_before_last_chunk` tells where the list ends.
+    std::reference_wrapper<SmallChunk> next_chunk;
+  };
+  static_assert(sizeof(SmallChunk) == 4096, "A small chunk must fill exactly one 4 KiB page.");
+
+  // Represents the non-empty chunk list of one partition. All chunks except for the last one are full.
+  struct ChunkList {
+    std::reference_wrapper<SmallChunk> first_chunk;  // Where an iteration starts.
+    std::reference_wrapper<SmallChunk> last_chunk;   // Where the next tuple goes.
+    std::size_t tuple_count_before_last_chunk{0};    // The number of tuples in all full chunks before the last one.
+  };
+
+  // Represents the tuples of one partition.
   struct Partition {
-    std::span<BuildTuple> free_tuples{};                // The part of the last small chunk that is not written yet.
-    std::vector<std::span<BuildTuple>> small_chunks{};  // All small chunks of the partition, oldest first.
+    std::span<BuildTuple> free_tuples{};    // The part of the last chunk that is not written yet.
+    std::optional<ChunkList> chunk_list{};  // Absent as long as the partition has no tuple.
   };
 
   PartitionCount partition_count_;                              // Selects the partition of a tuple.
-  std::vector<UninitializedArray<BuildTuple>> large_chunks_{};  // Own the memory of all small chunks.
-  std::span<BuildTuple> free_large_chunk_tuples_{};             // The part of the last large chunk not cut yet.
+  std::vector<UninitializedArray<SmallChunk>> large_chunks_{};  // Own the memory of all small chunks.
+  std::span<SmallChunk> free_small_chunks_{};                   // The part of the last large chunk not handed out yet.
   std::vector<Partition> partitions_;                           // Indexed by the partition index.
 
   //______________________________________________________________________________________
   // Return the next unused small chunk; allocate a large chunk if the last one is used up.
-  [[nodiscard]] std::span<BuildTuple> take_small_chunk();
+  [[nodiscard]] SmallChunk& take_small_chunk();
+
+  //______________________________________________________________________________________
+  // Append an unused small chunk to the chunk list of `partition`.
+  // Requires: the last chunk of `partition` is full, or `partition` has no chunk.
+  void add_small_chunk(Partition& partition);
 
   //______________________________________________________________________________________
   // Write `tuple` behind the last tuple of its partition.
   void append(const BuildTuple& tuple) {
     Partition& partition = partitions_[partition_count_.get_partition_index(compute_key_hash(tuple.key))];
     if (partition.free_tuples.empty()) {
-      partition.free_tuples = take_small_chunk();
-      partition.small_chunks.push_back(partition.free_tuples);
+      add_small_chunk(partition);
     }
     partition.free_tuples.front() = tuple;
     partition.free_tuples = partition.free_tuples.subspan(1);
@@ -79,7 +105,10 @@ class alignas(64) TupleCollector {
   [[nodiscard]] std::size_t get_tuple_count(std::size_t partition_index) const {
     // Figure 9 counts every tuple; the chunk list already determines the number.
     const Partition& partition = view_partition(partition_index);
-    return (partition.small_chunks.size() * kTuplesPerSmallChunk) - partition.free_tuples.size();
+    if (!partition.chunk_list.has_value()) {
+      return 0;
+    }
+    return partition.chunk_list->tuple_count_before_last_chunk + kTuplesPerSmallChunk - partition.free_tuples.size();
   }
 
   //______________________________________________________________________________________
@@ -87,16 +116,21 @@ class alignas(64) TupleCollector {
   // Requires: `partition_index` is below the partition count.
   template <typename VisitTuple>
   void for_each_tuple(std::size_t partition_index, VisitTuple visit_tuple) const {
-    std::size_t remaining_tuple_count = get_tuple_count(partition_index);
-    for (const std::span<const BuildTuple> small_chunk : view_partition(partition_index).small_chunks) {
-      // Only the last small chunk may be partly filled.
-      const std::size_t written_tuple_count = std::min(remaining_tuple_count, small_chunk.size());
-      for (const BuildTuple& tuple : small_chunk.first(written_tuple_count)) {
-        visit_tuple(tuple);
-      }
-      remaining_tuple_count -= written_tuple_count;
+    const Partition& partition = view_partition(partition_index);
+    if (!partition.chunk_list.has_value()) {
+      return;
     }
-    assert(remaining_tuple_count == 0 && "The small chunks hold fewer tuples than the partition counted.");
+    std::reference_wrapper<const SmallChunk> chunk = partition.chunk_list->first_chunk;
+    std::size_t remaining_tuple_count = get_tuple_count(partition_index);
+    // Only the last chunk may be partly filled, and only its link must not be read.
+    while (remaining_tuple_count > kTuplesPerSmallChunk) {
+      std::ranges::for_each(chunk.get().tuples, std::ref(visit_tuple));
+      remaining_tuple_count -= kTuplesPerSmallChunk;
+      chunk = chunk.get().next_chunk;
+    }
+    assert(&chunk.get() == &partition.chunk_list->last_chunk.get() &&
+           "The chunk list of a partition holds more or fewer full chunks than its tuple count says.");
+    std::ranges::for_each(std::span{chunk.get().tuples}.first(remaining_tuple_count), std::ref(visit_tuple));
   }
 };
 
