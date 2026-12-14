@@ -3,9 +3,9 @@
 // Input: two files with one `metric,value` line per KPI per run, as `kpi_bench` prints them, all runs of one side
 // concatenated. Output: per metric the median of A, the median of B, the relative change, and a verdict.
 //
-// Decision rule (fixed before any experiment, see `research/PROTOCOL.md`): a metric counts as
-//   "better"  if median(B) is at least 2 % below median(A) AND the slowest B run is faster than the median A run,
-//   "worse"   if median(B) is at least 2 % above median(A) AND the fastest B run is slower than the median A run,
+// Decision rule (see `research/PROTOCOL.md`; the threshold was 2 % up to experiment 013): a metric counts as
+//   "better"  if median(B) is at least 4 % below median(A) AND the slowest B run is faster than the median A run,
+//   "worse"   if median(B) is at least 4 % above median(A) AND the fastest B run is slower than the median A run,
 //   "same"    otherwise (the difference is within the run-to-run noise of the machine).
 // Lower is better for every KPI (all are times).
 
@@ -15,6 +15,7 @@
 #include <iomanip>      // std::setprecision
 #include <iostream>     // std::cout, std::cerr
 #include <map>          // std::map
+#include <ranges>       // std::views::drop, std::ranges::to
 #include <span>         // std::span
 #include <string>       // std::string, std::getline, std::stod
 #include <string_view>  // std::string_view
@@ -51,20 +52,23 @@ double get_median(std::vector<double> values) {
 //______________________________________________________________________________________
 // Print one comparison line per metric; return 2 on wrong usage.
 int main(int argc, char* argv[]) {
-  if (argc != 3) {
+  // `argv` is the C interface of `main`; it is converted to views once, here.
+  const auto file_names = std::span{argv, static_cast<std::size_t>(argc)} | std::views::drop(1) |
+                          std::ranges::to<std::vector<std::string>>();
+  if (file_names.size() != 2) {
     std::cerr << "usage: ab_compare <baseline-kpis.csv> <candidate-kpis.csv>\n";
     return 2;
   }
-  // `argv` is the C interface of `main`; it is converted to a view once, here.
-  const std::span arguments{argv, static_cast<std::size_t>(argc)};
-  std::ifstream baseline_file{arguments[1]};
-  std::ifstream candidate_file{arguments[2]};
+  std::ifstream baseline_file{file_names.front()};
+  std::ifstream candidate_file{file_names.back()};
   RunsByMetric baseline_runs{};
   RunsByMetric candidate_runs{};
   read_runs(baseline_file, baseline_runs);
   read_runs(candidate_file, candidate_runs);
 
-  constexpr double kSignificantChange = 0.02;  // 2 %: below this, a change is treated as noise.
+  // Below 4 %, a change is treated as noise: comparisons of a binary with itself reached 3.7 %.
+  // Evidence: research/experiments/018-decision-rule-false-positives.
+  constexpr double kSignificantChange = 0.04;
   std::cout << "metric,median_a,median_b,change_percent,runs_a,runs_b,verdict\n" << std::fixed << std::setprecision(3);
   for (const auto& [metric, baseline_values] : baseline_runs) {
     if (!candidate_runs.contains(metric)) {

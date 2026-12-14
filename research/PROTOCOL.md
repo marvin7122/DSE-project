@@ -15,8 +15,9 @@ techniques, one documented and measured step at a time, without breaking correct
 4. Measure. On the server (`bench-server`, SSH host `bench-server`, reserved slot only), with `research/run_ab.sh`:
    baseline binary A and candidate binary B run alternately, A B A B ..., 5 rounds each, pinned to one core
    (`taskset -c 2`). Alternating cancels slow drift (thermal state, other load); pinning removes migrations.
-5. Decide with the fixed rule of `bench/ab_compare.cpp` (set before the first experiment):
-   better = median at least 2 % lower AND the slowest B run below the A median; worse = the mirror; else same.
+5. Decide with the fixed rule of `bench/ab_compare.cpp`:
+   better = median at least 4 % lower AND the slowest B run below the A median; worse = the mirror; else same.
+   Up to E013 the threshold was 2 %; E018 raised it, because the rule reported differences between identical binaries.
    Keep the change if at least one KPI is better and none is worse. Otherwise revert and log the negative result.
 6. Document. Append the outcome to `LOG.md` (newest at the bottom), store raw runs, `ab.csv`, and the
    environment snapshot in the experiment directory, and commit (kept experiments only) with the experiment ID

@@ -71,3 +71,9 @@ bytes per tuple can. `experiments/012-parallel-build-limit/`.
 Unchained against Robin Hood: 2.3 against 20.0 ns per probe without matches, 10.2 against 21.6 ns with one match, 18.3
 against 67.4 ns with 16 matches. Both `kpi_bench` binaries are identical, but the decision rule called one KPI better:
 a false positive, see E018. `experiments/013-robin-hood-table/`.
+
+## E018 false positives of the decision rule (2026-12-14): answered, rule changed
+
+200 runs of one binary, as 20 comparisons with itself: 4 of 160 verdicts were not "same", the largest at 3.2 %, after a
+3.7 % one in E013. The threshold rises from 2 to 4 %. All kept experiments still pass, because each has a change of at
+least 7 %. `experiments/018-decision-rule-false-positives/`.

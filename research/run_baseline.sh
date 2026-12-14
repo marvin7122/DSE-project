@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Measure the baseline (experiment 000) on the benchmark server: an A/A comparison of kpi_bench against itself,
-# which shows the run-to-run noise that the 2 % decision rule has to exceed, then the paper's figure benchmarks.
+# which shows the run-to-run noise that the decision rule has to exceed, then the paper's figure benchmarks.
 #
 # usage: research/run_baseline.sh <source-dir-on-server> <result-dir>
 set -euo pipefail
