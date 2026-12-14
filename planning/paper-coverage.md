@@ -17,6 +17,7 @@ Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of 
 | Build throughput by thread count | 4, Fig. 12 | done; the shape of the paper appears with 7'207'200 tuples, see experiment 011 |
 | Memory allocation: write before read, huge pages | 3.3.1, 3.5 | done for one thread, experiments 003 and 004 |
 | Open addressing (Robin Hood) as a second competitor | 4, Fig. 16 | done for the microbenchmarks, experiment 013; the paper does not describe its variant |
+| Software write-combine buffers | abstract, 1 | open, backlog item E017 |
 | `hash32` for 32-bit keys | 3.2, Fig. 8 | done as a function, experiment 014; the tables use 64-bit keys |
 | Linking instead of copying large tuples | 3.4, Fig. 11 | open |
 | Umbra, TPC-H, TPC-DS, JOB, LDBC, CE | 4, Fig. 13 to 16 | out of scope: needs a full database system |
