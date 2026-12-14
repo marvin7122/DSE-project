@@ -79,10 +79,7 @@ int main(int argc, char* argv[]) {
 
     // Chained: built by inserting the tuples one by one, sized for the final tuple count.
     const auto chained_build_start_time = std::chrono::steady_clock::now();
-    ChainedHashTable chained_table{options.tuple_count};
-    for (const BuildTuple& build_tuple : build_tuples) {
-      chained_table.insert(build_tuple);
-    }
+    const ChainedHashTable chained_table{build_tuples};
     const double chained_build_nanoseconds =
         get_nanoseconds_per_tuple_since(chained_build_start_time, options.tuple_count);
     const ProbeMeasurement chained_measurement =

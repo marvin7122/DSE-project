@@ -59,10 +59,7 @@ int main(int argc, char* argv[]) {
   // The tables do not depend on the hit fraction, so both are built once.
   const std::vector<BuildTuple> build_tuples =
       dse::generate_build_tuples({.tuple_count = options.tuple_count, .multiplicity = 1, .seed = options.seed});
-  ChainedHashTable chained_table{options.tuple_count};
-  for (const BuildTuple& build_tuple : build_tuples) {
-    chained_table.insert(build_tuple);
-  }
+  const ChainedHashTable chained_table{build_tuples};
   const UnchainedHashTable unchained_table{build_tuples};
 
   std::cout << "hit_fraction,table," << dse::kProbeMeasurementCsvHeader << '\n';

@@ -9,10 +9,12 @@
 #include <unordered_map>  // std::unordered_multimap
 #include <vector>         // std::vector
 
-#include "chained_hash_table.h"
+#include "chained_hash_table.h"  // dse::ChainedHashTable
+#include "join_tuple.h"          // dse::BuildTuple, dse::JoinKey, dse::Payload
 
 namespace {
 
+using dse::BuildTuple;
 using dse::ChainedHashTable;
 using dse::JoinKey;
 using dse::Payload;
@@ -45,17 +47,19 @@ int main() {
   for (const std::size_t tuple_count :
        {std::size_t{1} << 10, std::size_t{1} << 14, std::size_t{1} << 18, std::size_t{1} << 22}) {
     std::mt19937_64 random_generator{1};  // Fixed seed, so that every run measures the same keys.
-    ChainedHashTable chained_table{tuple_count};
     std::unordered_multimap<std::uint64_t, std::uint64_t> multimap{};
     multimap.reserve(tuple_count);
 
     // Build both tables with the same random keys. Consecutive keys would spread over the buckets without collisions.
     std::vector<std::uint64_t> build_keys(tuple_count);
+    std::vector<BuildTuple> build_tuples{};
+    build_tuples.reserve(tuple_count);
     for (std::uint64_t& key : build_keys) {
       key = random_generator();
-      chained_table.insert(JoinKey{key}, Payload{key});
+      build_tuples.push_back(BuildTuple{.key = JoinKey{key}, .payload = Payload{key}});
       multimap.emplace(key, key);
     }
+    const ChainedHashTable chained_table{build_tuples};
 
     // Draw the probe keys before the measurement; every probe key is present in the tables.
     std::vector<std::uint64_t> probe_keys(kProbeCount);

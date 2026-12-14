@@ -39,3 +39,9 @@ partitions. `experiments/005-parallel-build/`.
 
 build_parallel16 -58 %, build_parallel8 -26 %, others same. Peak throughput 11.6 to 13.0 GB/s.
 `experiments/006-linked-chunks/`.
+
+## E007 chained table with an atomic build (2026-12-14): kept, new competitor
+
+Unchained KPIs same. The stronger competitor probes 16 matches in 75.3 ns (was 92.3), so the unchained table is 4.0
+times as fast, not 5.1 times. Figure 12 is not reproduced: the chained build reaches 17.3 GB/s with 8 threads, the
+unchained build 12.9 GB/s. `experiments/007-atomic-chained-build/`.

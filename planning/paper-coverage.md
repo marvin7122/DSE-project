@@ -13,8 +13,8 @@ Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of 
 | Hash partitioning of the build side | 3.3.1, Fig. 9 | done, experiment 005 |
 | Three-level bump allocator | 3.3.1, Fig. 9 | done, experiments 005 and 006 |
 | Parallel build over partitions | 3.3, Fig. 10 | done, experiment 005 |
-| Chained table with atomic build, the competitor | 3.4, Fig. 11 | open |
-| Build throughput by thread count | 4, Fig. 12 | done for the unchained table; the chained table is open |
+| Chained table with atomic build, the competitor | 3.4, Fig. 11 | done, experiment 007 |
+| Build throughput by thread count | 4, Fig. 12 | done; differs from the paper, see experiment 007 |
 | Memory allocation: write before read, huge pages | 3.3.1, 3.5 | done for one thread, experiments 003 and 004 |
 | Open addressing (Robin Hood) as a second competitor | 4, Fig. 16 | open |
 | `hash32` for 32-bit keys | 3.2, Fig. 8 | open |

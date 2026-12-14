@@ -5,8 +5,9 @@ all other KPIs stay the same.
 
 Mechanism: each partition of each worker kept its chunks in a `std::vector`, which calls the global allocator whenever
 it grows. `perf record` on `build_throughput_bench` after E005 showed that about 70 % of all samples lie in the
-kernel, and that 94 % of those come from the lock of `malloc`, reached through `operator new` in the collection, and `strace` counted 78'000 `futex` calls. The
-number of these calls grows with workers times partitions, which matches the slowdown of E005.
+kernel, and that 94 % of those come from the lock of `malloc`, reached through `operator new` in the collection, and
+`strace` counted 78'000 `futex` calls. The number of these calls grows with workers times partitions, which matches
+the slowdown of E005.
 
 Change: a small chunk holds 127 tuples and the link to the next chunk of its partition, as in the paper.
 

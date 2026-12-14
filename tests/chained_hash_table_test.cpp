@@ -22,20 +22,8 @@ using ::testing::UnorderedElementsAreArray;
 //______________________________________________________________________________________
 // Intent: a lookup in an empty table finds no payload.
 TEST(ChainedHashTable, emptyTableHasNoMatches) {
-  const ChainedHashTable table{16};
+  const ChainedHashTable table{std::vector<BuildTuple>{}};
   EXPECT_THAT(table.lookup(JoinKey{42}), IsEmpty());
-}
-
-//______________________________________________________________________________________
-// Intent: a table keeps every tuple when it receives more tuples than it was sized for.
-TEST(ChainedHashTable, keepsAllTuplesBeyondExpectedCount) {
-  ChainedHashTable table{0};
-  for (const std::size_t row_number : std::views::iota(std::size_t{0}, std::size_t{100})) {
-    table.insert(JoinKey{row_number}, Payload{row_number});
-  }
-  for (const std::size_t key : std::views::iota(std::size_t{0}, std::size_t{100})) {
-    EXPECT_THAT(table.lookup(JoinKey{key}), UnorderedElementsAreArray({Payload{key}})) << "key " << key;
-  }
 }
 
 //______________________________________________________________________________________
@@ -45,15 +33,16 @@ TEST(ChainedHashTable, matchesStandardMultimap) {
   // Keys come from a range smaller than the tuple count, so that duplicates and long chains occur.
   constexpr std::uint64_t kDistinctKeyCount = 2'000;
 
-  ChainedHashTable table{kTupleCount};
+  std::vector<BuildTuple> build_tuples{};
   std::unordered_multimap<std::uint64_t, std::uint64_t> expected_tuples{};
   std::mt19937_64 random_generator{1};  // Fixed seed, so that a failure can be reproduced.
 
   for (const std::size_t row_number : std::views::iota(std::size_t{0}, kTupleCount)) {
     const std::uint64_t key = random_generator() % kDistinctKeyCount;
-    table.insert(JoinKey{key}, Payload{row_number});
+    build_tuples.push_back(BuildTuple{.key = JoinKey{key}, .payload = Payload{row_number}});
     expected_tuples.emplace(key, row_number);
   }
+  const ChainedHashTable table{build_tuples};
 
   // Twice the key range, so that half of the lookups miss.
   for (const std::size_t key : std::views::iota(std::size_t{0}, 2 * kDistinctKeyCount)) {
@@ -71,8 +60,9 @@ TEST(ChainedHashTable, matchesStandardMultimap) {
 //______________________________________________________________________________________
 // Intent: a whole 32-byte tuple goes in, and its payload comes out under its key.
 TEST(ChainedHashTable, storesWholeBuildTuples) {
-  ChainedHashTable table{4};
-  table.insert(BuildTuple{.key = JoinKey{1}, .payload = Payload{10}, .carried_columns = {11, 12}});
+  const std::vector<BuildTuple> build_tuples{
+      BuildTuple{.key = JoinKey{1}, .payload = Payload{10}, .carried_columns = {11, 12}}};
+  const ChainedHashTable table{build_tuples};
   EXPECT_THAT(table.lookup(JoinKey{1}), UnorderedElementsAreArray({Payload{10}}));
 }
 
@@ -81,18 +71,16 @@ TEST(ChainedHashTable, storesWholeBuildTuples) {
 // rejects keys in empty buckets.
 TEST(ChainedHashTable, filterPassesEveryInsertedKey) {
   constexpr std::size_t kTupleCount = 100'000;
-  ChainedHashTable table{kTupleCount};
-  std::vector<JoinKey> inserted_keys{};
+  std::vector<BuildTuple> build_tuples(kTupleCount);
   std::mt19937_64 random_generator{2};
-  for (const std::size_t row_number : std::views::iota(std::size_t{0}, std::size_t{kTupleCount})) {
-    const JoinKey key{random_generator()};
-    table.insert(key, Payload{row_number});
-    inserted_keys.push_back(key);
+  for (BuildTuple& build_tuple : build_tuples) {
+    build_tuple.key = JoinKey{random_generator()};
   }
-  for (const JoinKey inserted_key : inserted_keys) {
-    ASSERT_TRUE(table.could_contain(inserted_key)) << "key " << inserted_key.bits;
+  const ChainedHashTable table{build_tuples};
+  for (const BuildTuple& build_tuple : build_tuples) {
+    ASSERT_TRUE(table.could_contain(build_tuple.key)) << "key " << build_tuple.key.bits;
   }
-  EXPECT_FALSE(ChainedHashTable{16}.could_contain(JoinKey{42}));
+  EXPECT_FALSE(ChainedHashTable{std::vector<BuildTuple>{}}.could_contain(JoinKey{42}));
 }
 
 }  // namespace

@@ -8,6 +8,7 @@
 #include <ranges>   // std::views::iota
 #include <vector>   // std::vector
 
+#include "chained_hash_table.h"      // dse::ChainedHashTable
 #include "join_tuple.h"              // dse::BuildTuple, dse::JoinKey, dse::Payload
 #include "key_hash.h"                // dse::compute_key_hash
 #include "partition_count.h"         // dse::PartitionCount
@@ -18,6 +19,7 @@
 namespace {
 
 using dse::BuildTuple;
+using dse::ChainedHashTable;
 using dse::JoinKey;
 using dse::PartitionCount;
 using dse::PartitionedBuildSide;
@@ -84,7 +86,8 @@ TEST_P(ParallelBuild, collectsEveryTupleIntoItsPartition) {
 }
 
 //______________________________________________________________________________________
-// Intent: the parallel build returns the same matches as the single-threaded build, for present and absent keys.
+// Intent: the parallel builds of both tables return the same matches as the single-threaded build, for present and
+// absent keys.
 TEST_P(ParallelBuild, findsTheSameMatchesAsTheSequentialBuild) {
   constexpr std::uint64_t kDistinctKeyCount = 1000;
   const auto [tuple_count, requested_partition_count, worker_count] = GetParam();
@@ -93,11 +96,15 @@ TEST_P(ParallelBuild, findsTheSameMatchesAsTheSequentialBuild) {
   WorkerTeam team{worker_count};
   const PartitionedBuildSide build_side{build_tuples, PartitionCount::round_up(requested_partition_count), team};
   const UnchainedHashTable parallel_table{build_side, team};
+  const ChainedHashTable parallel_chained_table{build_tuples, team};
   const UnchainedHashTable sequential_table{build_tuples};
 
   // Twice the key range, so that half of the lookups miss.
   for (const std::size_t key : std::views::iota(std::size_t{0}, 2 * kDistinctKeyCount)) {
     EXPECT_THAT(parallel_table.lookup(JoinKey{key}), UnorderedElementsAreArray(sequential_table.lookup(JoinKey{key})))
+        << "key " << key;
+    EXPECT_THAT(parallel_chained_table.lookup(JoinKey{key}),
+                UnorderedElementsAreArray(sequential_table.lookup(JoinKey{key})))
         << "key " << key;
   }
 }
@@ -118,6 +125,8 @@ TEST(ParallelBuildSkew, keepsAllDuplicatesOfOneKey) {
   const PartitionedBuildSide build_side{build_tuples, PartitionCount::round_up(32), team};
   const UnchainedHashTable table{build_side, team};
   EXPECT_EQ(table.count_matches(JoinKey{0}), kTupleCount);
+  // All workers link into the same bucket here, the case with the most contention.
+  EXPECT_EQ((ChainedHashTable{build_tuples, team}.count_matches(JoinKey{0})), kTupleCount);
   EXPECT_EQ(table.count_matches(JoinKey{1}), 0);
 }
 
