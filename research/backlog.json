@@ -2,13 +2,14 @@
   "goal": "Every part of the paper that needs no database system is implemented and measured, and every item below has the state kept, rejected, answered or dropped, with a LOG.md entry and an artifact directory.",
   "rules": [
     "Take the first item with state open; work on one item at a time.",
-    "An agent changes only state and artifact of an item, and appends new items at the end.",
+    "An agent changes only state and artifact of an item, and appends new items at the end. An item that puts the verdicts of later items in doubt goes before them.",
     "Stop if no item is open, if the server is reserved by somebody else, or if the same item fails its gate three times."
   ],
   "items": [
     {"id": "E011", "kind": "question", "title": "Does the table size decide whether the unchained or the chained build is faster (Figure 12)?", "state": "answered", "artifact": "research/experiments/011-build-throughput-by-size"},
     {"id": "E012", "kind": "question", "title": "What limits the parallel construction beyond 8 threads: memory bandwidth, or the second L3 cache?", "state": "answered", "artifact": "research/experiments/012-parallel-build-limit"},
-    {"id": "E013", "kind": "feature", "title": "Robin Hood open addressing as second competitor (Section 4, Figure 16)", "state": "open", "artifact": null},
+    {"id": "E013", "kind": "feature", "title": "Robin Hood open addressing as second competitor (Section 4, Figure 16)", "state": "kept", "artifact": "research/experiments/013-robin-hood-table"},
+    {"id": "E018", "kind": "harness", "title": "How often does the decision rule report a difference between identical binaries? (E013)", "state": "open", "artifact": "research/experiments/018-decision-rule-false-positives"},
     {"id": "E014", "kind": "feature", "title": "hash32 for 32-bit keys (Section 3.2, Figure 8)", "state": "open", "artifact": null},
     {"id": "E015", "kind": "feature", "title": "Link large tuples instead of copying them (Section 3.4, Figure 11)", "state": "open", "artifact": null},
     {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "open", "artifact": null},

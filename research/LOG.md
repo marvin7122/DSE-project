@@ -65,3 +65,9 @@ faster. `experiments/011-build-throughput-by-size/`.
 7'207'200 tuples: the memory bandwidth; 8 threads move 54 GB/s, as many as a plain copy. 720'720 tuples: 8 threads on
 two L3 caches take 15 % longer than on one, and the memory is close to its limit as well. More threads cannot help, fewer
 bytes per tuple can. `experiments/012-parallel-build-limit/`.
+
+## E013 Robin Hood table (2026-12-14): kept, second competitor
+
+Unchained against Robin Hood: 2.3 against 20.0 ns per probe without matches, 10.2 against 21.6 ns with one match, 18.3
+against 67.4 ns with 16 matches. Both `kpi_bench` binaries are identical, but the decision rule called one KPI better:
+a false positive, see E018. `experiments/013-robin-hood-table/`.

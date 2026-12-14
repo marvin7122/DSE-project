@@ -1,6 +1,6 @@
 // Reproduce Figure 5 of Birler et al.: the time per probe as the share of probes that find a join partner (the
 // selectivity, here `hit_fraction`) grows from 0 to 1, for the chained and the unchained table, each with and
-// without its Bloom filter.
+// without its Bloom filter. The Robin Hood table, which has no filter, is an addition to the figure.
 //
 // Every build key occurs once (multiplicity 1). A probe without a partner still reads its directory slot; with the
 // filter, the unchained table usually stops there, while without the filter, it also reads the tuples of the slot
@@ -17,13 +17,14 @@
 #include <string_view>  // std::string_view
 #include <vector>       // std::vector
 
-#include "benchmark_options.h"     // dse::BenchmarkOptions
-#include "chained_hash_table.h"    // dse::ChainedHashTable
-#include "join_tuple.h"            // dse::BuildTuple, dse::JoinKey
-#include "perf_counters.h"         // dse::PerfCounterGroup
-#include "probe_measurement.h"     // dse::measure_probes, dse::write_csv_fields
-#include "unchained_hash_table.h"  // dse::UnchainedHashTable
-#include "workload.h"              // dse::generate_build_tuples, dse::generate_probe_keys
+#include "benchmark_options.h"      // dse::BenchmarkOptions
+#include "chained_hash_table.h"     // dse::ChainedHashTable
+#include "join_tuple.h"             // dse::BuildTuple, dse::JoinKey
+#include "perf_counters.h"          // dse::PerfCounterGroup
+#include "probe_measurement.h"      // dse::measure_probes, dse::write_csv_fields
+#include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
+#include "unchained_hash_table.h"   // dse::UnchainedHashTable
+#include "workload.h"               // dse::generate_build_tuples, dse::generate_probe_keys
 
 namespace {
 
@@ -33,6 +34,7 @@ using dse::ChainedHashTable;
 using dse::JoinKey;
 using dse::PerfCounterGroup;
 using dse::ProbeMeasurement;
+using dse::RobinHoodHashTable;
 using dse::UnchainedHashTable;
 
 }  // namespace
@@ -61,6 +63,7 @@ int main(int argc, char* argv[]) {
       dse::generate_build_tuples({.tuple_count = options.tuple_count, .multiplicity = 1, .seed = options.seed});
   const ChainedHashTable chained_table{build_tuples};
   const UnchainedHashTable unchained_table{build_tuples};
+  const RobinHoodHashTable robin_hood_table{build_tuples};
 
   std::cout << "hit_fraction,table," << dse::kProbeMeasurementCsvHeader << '\n';
   for (const std::size_t hit_tenths : std::views::iota(std::size_t{0}, std::size_t{11})) {
@@ -83,6 +86,10 @@ int main(int argc, char* argv[]) {
         probe_keys, options.repetition_count, counters,
         [&unchained_table](JoinKey probe_key) { return unchained_table.count_matches_without_filter(probe_key); });
 
+    const ProbeMeasurement robin_hood_measurement = dse::measure_probes(
+        probe_keys, options.repetition_count, counters,
+        [&robin_hood_table](JoinKey probe_key) { return robin_hood_table.count_matches(probe_key); });
+
     std::cout << hit_fraction << ",chained,";
     dse::write_csv_fields(std::cout, chained_measurement);
     std::cout << '\n' << hit_fraction << ",chained_without_filter,";
@@ -91,13 +98,16 @@ int main(int argc, char* argv[]) {
     dse::write_csv_fields(std::cout, unchained_measurement);
     std::cout << '\n' << hit_fraction << ",unchained_without_filter,";
     dse::write_csv_fields(std::cout, unfiltered_unchained_measurement);
+    std::cout << '\n' << hit_fraction << ",robin_hood,";
+    dse::write_csv_fields(std::cout, robin_hood_measurement);
     std::cout << '\n' << std::flush;  // So that a long run shows its progress.
 
-    // All four variants must find the same partners; a difference is a bug, not a measurement.
+    // All five variants must find the same partners; a difference is a bug, not a measurement.
     const double expected_matches_per_probe = chained_measurement.matches_per_probe;
     if (unfiltered_chained_measurement.matches_per_probe != expected_matches_per_probe ||
         unchained_measurement.matches_per_probe != expected_matches_per_probe ||
-        unfiltered_unchained_measurement.matches_per_probe != expected_matches_per_probe) {
+        unfiltered_unchained_measurement.matches_per_probe != expected_matches_per_probe ||
+        robin_hood_measurement.matches_per_probe != expected_matches_per_probe) {
       std::cerr << "error: the tables disagree at hit fraction " << hit_fraction << '\n';
       return 1;
     }

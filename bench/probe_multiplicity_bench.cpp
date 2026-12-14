@@ -1,5 +1,6 @@
 // Reproduce Figure 3 of Birler et al.: the time per probe as the number of build tuples per key (the multiplicity)
-// grows from 1 to 16, for the chained and the unchained hash table.
+// grows from 1 to 16, for the chained, the unchained and the Robin Hood hash table.
+// The paper shows only the first two in this figure.
 //
 // Every probe finds a partner, so a probe with multiplicity `m` produces `m` matches. The chained table reaches each
 // match through a dependent load of the next link, which is a cache miss once the table exceeds the caches; the
@@ -16,13 +17,14 @@
 #include <string_view>  // std::string_view
 #include <vector>       // std::vector
 
-#include "benchmark_options.h"     // dse::BenchmarkOptions
-#include "chained_hash_table.h"    // dse::ChainedHashTable
-#include "join_tuple.h"            // dse::BuildTuple, dse::JoinKey
-#include "perf_counters.h"         // dse::PerfCounterGroup
-#include "probe_measurement.h"     // dse::measure_probes, dse::write_csv_fields
-#include "unchained_hash_table.h"  // dse::UnchainedHashTable
-#include "workload.h"              // dse::generate_build_tuples, dse::generate_probe_keys
+#include "benchmark_options.h"      // dse::BenchmarkOptions
+#include "chained_hash_table.h"     // dse::ChainedHashTable
+#include "join_tuple.h"             // dse::BuildTuple, dse::JoinKey
+#include "perf_counters.h"          // dse::PerfCounterGroup
+#include "probe_measurement.h"      // dse::measure_probes, dse::write_csv_fields
+#include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
+#include "unchained_hash_table.h"   // dse::UnchainedHashTable
+#include "workload.h"               // dse::generate_build_tuples, dse::generate_probe_keys
 
 namespace {
 
@@ -32,6 +34,7 @@ using dse::ChainedHashTable;
 using dse::JoinKey;
 using dse::PerfCounterGroup;
 using dse::ProbeMeasurement;
+using dse::RobinHoodHashTable;
 using dse::UnchainedHashTable;
 
 //______________________________________________________________________________________
@@ -95,13 +98,25 @@ int main(int argc, char* argv[]) {
         dse::measure_probes(probe_keys, options.repetition_count, counters,
                             [&unchained_table](JoinKey probe_key) { return unchained_table.count_matches(probe_key); });
 
+    // Robin Hood: built by inserting the tuples one by one into slots for the final tuple count.
+    const auto robin_hood_build_start_time = std::chrono::steady_clock::now();
+    const RobinHoodHashTable robin_hood_table{build_tuples};
+    const double robin_hood_build_nanoseconds =
+        get_nanoseconds_per_tuple_since(robin_hood_build_start_time, options.tuple_count);
+    const ProbeMeasurement robin_hood_measurement = dse::measure_probes(
+        probe_keys, options.repetition_count, counters,
+        [&robin_hood_table](JoinKey probe_key) { return robin_hood_table.count_matches(probe_key); });
+
     std::cout << multiplicity << ",chained," << chained_build_nanoseconds << ',';
     dse::write_csv_fields(std::cout, chained_measurement);
     std::cout << '\n' << multiplicity << ",unchained," << unchained_build_nanoseconds << ',';
     dse::write_csv_fields(std::cout, unchained_measurement);
+    std::cout << '\n' << multiplicity << ",robin_hood," << robin_hood_build_nanoseconds << ',';
+    dse::write_csv_fields(std::cout, robin_hood_measurement);
     std::cout << '\n' << std::flush;  // So that a long run shows its progress.
 
-    if (chained_measurement.matches_per_probe != unchained_measurement.matches_per_probe) {
+    if (chained_measurement.matches_per_probe != unchained_measurement.matches_per_probe ||
+        robin_hood_measurement.matches_per_probe != unchained_measurement.matches_per_probe) {
       std::cerr << "error: the tables disagree at multiplicity " << multiplicity << '\n';
       return 1;
     }
