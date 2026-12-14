@@ -16,6 +16,7 @@
     {"id": "E020", "kind": "harness", "title": "Add a KPI for a parallel build that exceeds the L3 cache (7'207'200 tuples)", "state": "answered", "artifact": "research/experiments/020-large-build-kpi"},
     {"id": "E021", "kind": "perf", "title": "Switch the collection to streaming stores once a worker has collected more than fits into the cache (E017: -14 % at 7'207'200 tuples)", "state": "kept", "artifact": "research/experiments/021-streaming-switch"},
     {"id": "E015", "kind": "feature", "title": "Link large tuples instead of copying them (Section 3.4, Figure 11); needs tables that are generic over the tuple type", "state": "kept", "artifact": "research/experiments/015-large-tuples"},
-    {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "open", "artifact": null}
+    {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "answered", "artifact": "research/experiments/016-chunk-and-partition-size"},
+    {"id": "E022", "kind": "perf", "title": "Small chunks of 16 KiB in the tuple collection (candidate of E016)", "state": "open", "artifact": "research/experiments/022-chunks-of-16-kib"}
   ]
 }

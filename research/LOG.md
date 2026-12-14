@@ -110,3 +110,8 @@ build_parallel8_large -10.7 %, all others "same", although the four small builds
 All KPIs same. Linking builds faster at every size (256 bytes: -63 % with 1 thread, -29 % with 8), copying probes faster
 at every size (16 matches: about 4 times). With one match per probe, the copy pays off from 0.3 probes per build tuple
 at 32 bytes and from 9.2 at 256 bytes. `experiments/015-large-tuples/`.
+
+## E016 sweep of chunk and partition size (2026-12-14): answered
+
+Partitions of 128 KiB stay. Chunks of 16 KiB instead of 4 KiB are a candidate (build_fresh -8.4 %, build_reused -5.0 %,
+build_parallel8 +3.9 % in the sweep), tested in E022. `experiments/016-chunk-and-partition-size/`.

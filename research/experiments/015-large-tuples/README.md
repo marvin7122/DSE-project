@@ -51,5 +51,5 @@ once the matching probes per build tuple exceed:
 With 16 matches per probe, 0.2 probes per build tuple are enough at 256 bytes. This supports the advice of the paper: above
 one cache line, linking can be worth it, if few probes find a match and keys have few duplicates.
 
-Limits: the unchained probe of 32-byte tuples varied between 9.7 and 11.7 ns over the three runs. The benchmark has no
-probes without a match, which cost the same in both tables apart from the Bloom filter hits.
+Limits: the unchained probe of 32-byte tuples varied between 9.7 and 11.7 ns over the three runs. Probes without a match
+were not measured for the larger sizes.
