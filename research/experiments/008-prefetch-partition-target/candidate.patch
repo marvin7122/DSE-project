@@ -1,0 +1,47 @@
+diff --git a/src/unchained_hash_table.cpp b/src/unchained_hash_table.cpp
+index cee6362..4bbf219 100644
+--- a/src/unchained_hash_table.cpp
++++ b/src/unchained_hash_table.cpp
+@@ -3,9 +3,30 @@
+ #include <algorithm>  // std::max, std::ranges::fill
+ #include <bit>        // std::bit_ceil, std::countr_zero, std::has_single_bit
+ #include <numeric>    // std::exclusive_scan
++#include <ranges>     // std::views::stride
+ 
+ namespace dse {
+ 
++namespace {
++
++//______________________________________________________________________________________
++// Ask the processor to load the cache lines of `tuples` for writing. Does nothing if `tuples` is too large for the L2
++// cache, because the first lines would be evicted again before they are used.
++void prefetch_for_writing(std::span<BuildTuple> tuples) {
++  constexpr std::size_t kLargestPrefetchedByteCount = std::size_t{1} << 19U;  // Half of the L2 cache of Zen 4.
++  constexpr std::size_t kTuplesPerCacheLine = 64 / sizeof(BuildTuple);
++  if (tuples.size_bytes() > kLargestPrefetchedByteCount) {
++    return;
++  }
++  for (const BuildTuple& first_tuple_of_line : tuples | std::views::stride(kTuplesPerCacheLine)) {
++    constexpr int kForWriting = 1;
++    constexpr int kIntoAllCacheLevels = 3;
++    __builtin_prefetch(&first_tuple_of_line, kForWriting, kIntoAllCacheLevels);
++  }
++}
++
++}  // namespace
++
+ //______________________________________________________________________________________
+ std::size_t UnchainedHashTable::slot_count_for(std::size_t tuple_count, PartitionCount partition_count) {
+   // `1.125 * tuple_count`, rounded up, in integer arithmetic: `tuple_count + ceil(tuple_count / 8)`.
+@@ -72,6 +93,11 @@ void UnchainedHashTable::build_slot_range(std::span<DirectoryEntry> slot_entries
+   assert(next_range_address - first_tuple_address == slot_tuples.size_bytes() &&
+          "The slot byte counts of build_slot_range() do not add up to the size of its tuples.");
+ 
++  // Optimization E008: load the target range into the cache before the copy writes to it in random order.
++  // Source: Chen et al., "Improving Hash Join Performance through Prefetching", ICDE 2004.
++  // Evidence: research/experiments/008-prefetch-partition-target/ab.csv.
++  prefetch_for_writing(slot_tuples);
++
+   // Phase 3: copy every tuple to the current start of its slot's range, then advance that start by one. Once all
+   // tuples of a slot are copied, its address has moved from the start to the end of its range, which is
+   // the meaning that probes expect.
