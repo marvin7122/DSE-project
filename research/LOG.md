@@ -136,3 +136,8 @@ cause. `experiments/023-switch-by-tuples/`.
 
 build_reused -6.1 %, build_fresh +3.2 % ("slower"), all others same. E008 could not see the gain, because the
 single-threaded build had no partitions then. `experiments/026-prefetch-again/`.
+
+## E027 sweep of the limit for streaming stores (2026-12-14): answered, 32 MiB stays
+
+An earlier switch makes the large build 2.4 to 5.3 % faster, but every earlier limit makes a smaller build at least 9 %
+slower. `experiments/027-streaming-limit/`.

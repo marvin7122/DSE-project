@@ -21,7 +21,7 @@
     {"id": "E023", "kind": "perf", "title": "Switch to streaming stores by the collected tuples instead of the chunk memory (E022: build_parallel8 is 3.7 % slower)", "state": "rejected", "artifact": "research/experiments/023-switch-by-tuples"},
     {"id": "E025", "kind": "harness", "title": "Accept every reliable improvement, without a minimum size (decision of the project owner)", "state": "answered", "artifact": "research/experiments/025-rule-for-small-gains"},
     {"id": "E026", "kind": "perf", "title": "Measure the prefetching of E008 again with 9 rounds and the rule of E025", "state": "kept", "artifact": "research/experiments/026-prefetch-again"},
-    {"id": "E027", "kind": "perf", "title": "Switch to streaming stores earlier: sweep the limit of E021 (E023: switching later costs 8.5 %)", "state": "open", "artifact": "research/experiments/027-streaming-limit"},
+    {"id": "E027", "kind": "perf", "title": "Switch to streaming stores earlier: sweep the limit of E021 (E023: switching later costs 8.5 %)", "state": "answered", "artifact": "research/experiments/027-streaming-limit"},
     {"id": "E024", "kind": "question", "title": "Run all figure benchmarks again with the final state and update the figures of 010 (protocol: at the end)", "state": "open", "artifact": null}
   ]
 }
