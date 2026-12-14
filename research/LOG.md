@@ -146,3 +146,8 @@ slower. `experiments/027-streaming-limit/`.
 
 Unchained build with 7'207'200 tuples and 8 threads: 7.56 to 8.77 GB/s (+16 %) since E011. Large builds with 1 and 2 threads
 got 5 to 15 % slower, which no KPI covers; next item E028. `experiments/024-final-figures/`.
+
+## E028 streaming stores only from 4 workers on (2026-12-14): kept
+
+`build_parallel1_large` -24.8 %, `build_parallel2_large` -14.8 %, all others "same". The new KPIs cover the loss
+that E024 saw; with fewer than 4 workers the tuples stay in ordinary stores. `experiments/028-streaming-from-4-workers/`.

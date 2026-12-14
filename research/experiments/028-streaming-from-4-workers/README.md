@@ -33,3 +33,14 @@ Expectations, written before the measurement:
 Method: correctness gate locally, then `run_experiment.sh` on `bench-server` with 9 rounds, reference = the harness
 commit, candidate = the harness commit plus the 4-worker switch. Decision rule: as in `PROTOCOL.md` (keep if at
 least one KPI is better and none is worse).
+
+## Result: kept
+
+`ab.csv`, 9 rounds: `build_parallel1_large` takes 24.8 % less time (12.66 to 9.52 ns per tuple) and
+`build_parallel2_large` 14.8 % less (7.05 to 6.00 ns per tuple). All other KPIs are "same", including
+`build_parallel8_large` (+0.1 %).
+
+1. Confirmed and stronger: the gain exceeds the 5 to 15 % loss of E024 and recovers the E011 level, because the
+   new KPIs pin the workers to the same CPUs as in Figure 12.
+2. Confirmed: 8 workers still stream, so the code path is the same.
+3. Confirmed by the rule: no other KPI moves.

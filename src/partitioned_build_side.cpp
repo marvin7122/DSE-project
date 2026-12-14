@@ -2,6 +2,7 @@
 
 #include <algorithm>   // std::min, std::ranges::fold_left
 #include <functional>  // std::plus
+#include <limits>      // std::numeric_limits
 #include <ranges>      // std::views::iota, std::views::zip
 
 namespace dse {
@@ -67,6 +68,13 @@ void BasicTupleCollector<Tuple>::write_waiting_tuples() {
 template <typename Tuple>
 std::size_t BasicTupleCollector<Tuple>::cached_large_chunk_count_for(std::size_t worker_count) {
   assert(worker_count >= 1 && "cached_large_chunk_count_for() needs at least one worker to share the cache.");
+  // Optimization E028: 1 to 3 workers keep ordinary stores even beyond the L3 cache, because the skipped
+  // read-for-ownership does not pay while the memory bandwidth is far from saturated (E024: large builds with
+  // 1 and 2 threads lost 5 to 15 % since E011, with 4 threads and more the streaming stores win). The limit is
+  // never reached, so every chunk of such a worker stays in `WriteMode::kCached`.
+  if (worker_count < 4) {
+    return std::numeric_limits<std::size_t>::max();
+  }
   // The L3 cache of the benchmark server (Ryzen 9 7950X): 32 MiB for 8 cores; workers 8 to 15 have a second one.
   constexpr std::size_t kLevel3CacheBytes = std::size_t{32} << 20U;
   constexpr std::size_t kCoresPerLevel3Cache = 8;
