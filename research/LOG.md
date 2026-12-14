@@ -120,3 +120,9 @@ build_parallel8 +3.9 % in the sweep), tested in E022. `experiments/016-chunk-and
 
 build_fresh -8.3 %, build_reused -5.0 %, others "same". Cost: build_parallel8 is 3.7 % slower, below the threshold but
 seen twice, and the chunks take four times as much memory at least. `experiments/022-chunks-of-16-kib/`.
+
+## E025 rule for small gains (2026-12-14): rule changed
+
+Every reliable improvement counts, no matter how small: B has to win 74 of 81 pairs of runs. Slowdowns below 4 % are
+reported as "slower" and do not forbid a change. Identical programs pass in about 1 of 100 experiments.
+`experiments/025-rule-for-small-gains/`.

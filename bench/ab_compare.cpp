@@ -3,13 +3,17 @@
 // Input: two files with one `metric,value` line per KPI per run, as `kpi_bench` prints them, all runs of one side
 // concatenated. Output: per metric the median of A, the median of B, the relative change, and a verdict.
 //
-// Decision rule (see `research/PROTOCOL.md`; the threshold was 2 % up to experiment 013): a metric counts as
-//   "better"  if median(B) is at least 4 % below median(A) AND the slowest B run is faster than the median A run,
-//   "worse"   if median(B) is at least 4 % above median(A) AND the fastest B run is slower than the median A run,
+// Decision rule (see `research/PROTOCOL.md`): every run of B is compared with every run of A. B is reliably faster if
+// it loses at most 7 of 81 such pairs and its median is lower, reliably slower in the mirrored case. A metric counts as
+//   "better"  if B is reliably faster, no matter by how little,
+//   "worse"   if B is reliably slower and its median is at least 4 % higher,
+//   "slower"  if B is reliably slower by less than 4 %, which is reported but does not forbid the change,
 //   "same"    otherwise (the difference is within the run-to-run noise of the machine).
+// The limit of 7 pairs holds for 9 runs per side, the number of the protocol: it is the one-sided rank-sum test at a
+// level of 0.1 %. Evidence: research/experiments/025-rule-for-small-gains.
 // Lower is better for every KPI (all are times).
 
-#include <algorithm>    // std::ranges::sort, std::ranges::min, std::ranges::max
+#include <algorithm>    // std::ranges::sort, std::ranges::count_if
 #include <cstddef>      // std::size_t
 #include <fstream>      // std::ifstream
 #include <iomanip>      // std::setprecision
@@ -47,6 +51,34 @@ double get_median(std::vector<double> values) {
   return values[values.size() / 2];
 }
 
+//______________________________________________________________________________________
+// Return whether the runs `fast_values` are reliably faster than the runs `slow_values`: they are the slower one, or
+// equal, in at most 7 of 81 pairs.
+bool is_reliably_faster(std::span<const double> fast_values, std::span<const double> slow_values) {
+  constexpr std::size_t kLostPairLimit = 7;
+  constexpr std::size_t kPairCount = 81;  // 9 runs on each side.
+  std::size_t lost_pair_count = 0;
+  for (const double fast_value : fast_values) {
+    lost_pair_count += static_cast<std::size_t>(
+        std::ranges::count_if(slow_values, [fast_value](double slow_value) { return fast_value >= slow_value; }));
+  }
+  return lost_pair_count * kPairCount <= kLostPairLimit * fast_values.size() * slow_values.size();
+}
+
+//______________________________________________________________________________________
+// Return the verdict of the decision rule on the runs of one metric.
+std::string_view decide(std::span<const double> baseline_values, std::span<const double> candidate_values,
+                        double relative_change) {
+  constexpr double kForbiddenSlowdown = 0.04;  // 4 %: from here on, a slowdown forbids the change.
+  if (relative_change < 0 && is_reliably_faster(candidate_values, baseline_values)) {
+    return "better";
+  }
+  if (relative_change > 0 && is_reliably_faster(baseline_values, candidate_values)) {
+    return relative_change >= kForbiddenSlowdown ? "worse" : "slower";
+  }
+  return "same";
+}
+
 }  // namespace
 
 //______________________________________________________________________________________
@@ -66,9 +98,6 @@ int main(int argc, char* argv[]) {
   read_runs(baseline_file, baseline_runs);
   read_runs(candidate_file, candidate_runs);
 
-  // Below 4 %, a change is treated as noise: comparisons of a binary with itself reached 3.7 %.
-  // Evidence: research/experiments/018-decision-rule-false-positives.
-  constexpr double kSignificantChange = 0.04;
   std::cout << "metric,median_a,median_b,change_percent,runs_a,runs_b,verdict\n" << std::fixed << std::setprecision(3);
   for (const auto& [metric, baseline_values] : baseline_runs) {
     if (!candidate_runs.contains(metric)) {
@@ -80,12 +109,7 @@ int main(int argc, char* argv[]) {
     const double candidate_median = get_median(candidate_values);
     const double relative_change = (candidate_median - baseline_median) / baseline_median;
 
-    std::string_view verdict = "same";
-    if (relative_change <= -kSignificantChange && std::ranges::max(candidate_values) < baseline_median) {
-      verdict = "better";
-    } else if (relative_change >= kSignificantChange && std::ranges::min(candidate_values) > baseline_median) {
-      verdict = "worse";
-    }
+    const std::string_view verdict = decide(baseline_values, candidate_values, relative_change);
     std::cout << metric << ',' << baseline_median << ',' << candidate_median << ',' << relative_change * 100.0 << ','
               << baseline_values.size() << ',' << candidate_values.size() << ',' << verdict << '\n';
   }

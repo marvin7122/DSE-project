@@ -16,11 +16,13 @@ techniques, one documented and measured step at a time, without breaking correct
    baseline binary A and candidate binary B run alternately, A B A B ..., 9 rounds each (5 up to E017), pinned to
    one core
    (`taskset -c 2`). Alternating cancels slow drift (thermal state, other load); pinning removes migrations.
-5. Decide with the fixed rule of `bench/ab_compare.cpp`:
-   better = median at least 4 % lower AND the slowest B run below the A median; worse = the mirror; else same.
-   Up to E013 the threshold was 2 %; E018 raised it, because the rule reported differences between identical binaries.
-   With 9 rounds, fewer than 0.1 % of the verdicts are false (E019).
-   Keep the change if at least one KPI is better and none is worse. Otherwise revert and log the negative result.
+5. Decide with the fixed rule of `bench/ab_compare.cpp`. It compares every B run with every A run (81 pairs):
+   better = B wins at least 74 pairs and has the lower median, no matter by how little; slower = the mirror, by less
+   than 4 %; worse = the mirror, by 4 % or more; else same.
+   Keep the change if at least one KPI is better and none is worse. A "slower" KPI does not forbid the change, but the
+   README and the log must name it. Otherwise revert and log the negative result.
+   History: the rule needed a gain of 2 % up to E013 and of 4 % up to E022. E025 removed the minimum gain, because the
+   project accepts every real improvement. Identical programs get a false "better" in about 1 of 100 experiments.
 6. Document. Append the outcome to `LOG.md` (newest at the bottom), store raw runs, `ab.csv`, and the
    environment snapshot in the experiment directory, and commit (kept experiments only) with the experiment ID
    in the message.
