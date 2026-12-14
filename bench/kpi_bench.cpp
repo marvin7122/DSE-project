@@ -7,7 +7,9 @@
 //                              memory instead of returning it to the kernel (Section 3.5)
 //   build_parallel8_ns_per_tuple   collection into 256 partitions plus construction with 8 threads (Figure 12)
 //   build_parallel16_ns_per_tuple  the same with 16 threads, one per physical core of the benchmark server
-//   build_parallel8_large_ns_per_tuple  8 threads and ten times as many tuples, more than the L3 cache holds
+//   build_parallel1_large_ns_per_tuple  1 worker and ten times as many tuples, more than the L3 cache holds
+//   build_parallel2_large_ns_per_tuple  the same with 2 workers (E028)
+//   build_parallel8_large_ns_per_tuple  the same with 8 workers
 //   probe_miss_ns         probe without a partner (the filter path, Figure 5 at selectivity 0)
 //   probe_half_ns         half of the probes find a partner (unpredictable filter branch)
 //   probe_hit_m1_ns       every probe finds exactly one partner (Figure 3 at multiplicity 1)
@@ -208,13 +210,24 @@ int main(int argc, char* argv[]) {
 
   // A build side that exceeds the L3 cache: ten times as many tuples, and four times as many partitions, the best
   // number for this size in experiment 011. One build takes ten times as long, so fewer repetitions give a stable
-  // median.
+  // median. E028 adds the 1-worker and 2-worker variants, which E024 showed 5 to 15 % slower since E011.
   constexpr std::size_t kLargeSizeFactor = 10;
   const std::vector<BuildTuple> large_build_tuples = dse::generate_build_tuples(
       {.tuple_count = kLargeSizeFactor * options.tuple_count, .multiplicity = 1, .seed = options.seed + 6});
+  const dse::PartitionCount large_partition_count = dse::PartitionCount::round_up(1024);
+  dse::WorkerTeam team_of_1{1};
+  std::cout << "build_parallel1_large_ns_per_tuple,"
+            << measure_median_parallel_build_nanoseconds_per_tuple(large_build_tuples, large_partition_count, team_of_1,
+                                                                   2 * options.repetition_count)
+            << '\n';
+  dse::WorkerTeam team_of_2{2};
+  std::cout << "build_parallel2_large_ns_per_tuple,"
+            << measure_median_parallel_build_nanoseconds_per_tuple(large_build_tuples, large_partition_count, team_of_2,
+                                                                   2 * options.repetition_count)
+            << '\n';
   std::cout << "build_parallel8_large_ns_per_tuple,"
-            << measure_median_parallel_build_nanoseconds_per_tuple(
-                   large_build_tuples, dse::PartitionCount::round_up(1024), team_of_8, 2 * options.repetition_count)
+            << measure_median_parallel_build_nanoseconds_per_tuple(large_build_tuples, large_partition_count, team_of_8,
+                                                                   2 * options.repetition_count)
             << '\n';
   return 0;
 }
