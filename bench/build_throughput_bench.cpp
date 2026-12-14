@@ -12,27 +12,25 @@
 // The program exits with 1 if a table misses a build tuple, so that a broken build cannot report a time.
 
 #include <malloc.h>  // mallopt, M_ARENA_MAX, M_MMAP_MAX, M_TRIM_THRESHOLD
-#include <sched.h>   // sched_setaffinity, cpu_set_t
 
-#include <algorithm>     // std::ranges::sort, std::ranges::all_of
-#include <array>         // std::array
-#include <cerrno>        // errno
-#include <chrono>        // std::chrono::steady_clock
-#include <cstddef>       // std::size_t
-#include <exception>     // std::exception
-#include <iostream>      // std::cout, std::cerr, std::flush
-#include <limits>        // std::numeric_limits
-#include <ranges>        // std::views::iota, std::views::drop, std::views::stride, std::ranges::to
-#include <span>          // std::span
-#include <stdexcept>     // std::runtime_error
-#include <string_view>   // std::string_view
-#include <system_error>  // std::system_error, std::generic_category
-#include <vector>        // std::vector
+#include <algorithm>    // std::ranges::sort, std::ranges::all_of
+#include <array>        // std::array
+#include <chrono>       // std::chrono::steady_clock
+#include <cstddef>      // std::size_t
+#include <exception>    // std::exception
+#include <iostream>     // std::cout, std::cerr, std::flush
+#include <limits>       // std::numeric_limits
+#include <ranges>       // std::views::iota, std::views::drop, std::views::stride, std::ranges::to
+#include <span>         // std::span
+#include <stdexcept>    // std::runtime_error
+#include <string_view>  // std::string_view
+#include <vector>       // std::vector
 
 #include "benchmark_options.h"       // dse::BenchmarkOptions
 #include "join_tuple.h"              // dse::BuildTuple
 #include "partition_count.h"         // dse::PartitionCount
 #include "partitioned_build_side.h"  // dse::PartitionedBuildSide
+#include "thread_pinning.h"          // dse::pin_calling_thread
 #include "unchained_hash_table.h"    // dse::UnchainedHashTable
 #include "worker_team.h"             // dse::WorkerTeam
 #include "workload.h"                // dse::generate_build_tuples
@@ -59,16 +57,6 @@ void keep_released_memory() {
   mallopt(M_ARENA_MAX, 1);
   mallopt(M_MMAP_MAX, 0);
   mallopt(M_TRIM_THRESHOLD, std::numeric_limits<int>::max());
-}
-
-//______________________________________________________________________________________
-// Pin the calling thread to CPU `cpu_index`; throw if the machine has no such CPU.
-void pin_calling_thread(std::size_t cpu_index) {
-  cpu_set_t allowed_cpus{};
-  CPU_SET(cpu_index, &allowed_cpus);
-  if (sched_setaffinity(0, sizeof(allowed_cpus), &allowed_cpus) != 0) {
-    throw std::system_error{errno, std::generic_category(), "sched_setaffinity"};
-  }
 }
 
 //______________________________________________________________________________________
@@ -130,7 +118,7 @@ void print_measurements(std::ostream& output, const BenchmarkOptions& options) {
   output << "table,threads,partitions,collection_ns_per_tuple,construction_ns_per_tuple,gigabytes_per_second\n";
   for (const std::size_t worker_count : kWorkerCounts) {
     WorkerTeam team{worker_count};
-    team.run_on_every_worker(pin_calling_thread);
+    team.run_on_every_worker(dse::pin_calling_thread);
     for (const std::size_t partition_count : kPartitionCounts) {
       const BuildDurations durations =
           measure_build(build_tuples, PartitionCount::round_up(partition_count), team, options.repetition_count);

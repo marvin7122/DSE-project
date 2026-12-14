@@ -5,13 +5,15 @@
 //   build_fresh_ns_per_tuple   single-threaded build into memory that the kernel has not mapped yet
 //   build_reused_ns_per_tuple  the same build into memory that an earlier build has freed, as in Umbra, which keeps its
 //                              memory instead of returning it to the kernel (Section 3.5)
+//   build_parallel8_ns_per_tuple   collection into 256 partitions plus construction with 8 threads (Figure 12)
+//   build_parallel16_ns_per_tuple  the same with 16 threads, one per physical core of the benchmark server
 //   probe_miss_ns         probe without a partner (the filter path, Figure 5 at selectivity 0)
 //   probe_half_ns         half of the probes find a partner (unpredictable filter branch)
 //   probe_hit_m1_ns       every probe finds exactly one partner (Figure 3 at multiplicity 1)
 //   probe_hit_m8_ns       every probe finds eight partners (Figure 3 at multiplicity 8)
 // The program exits with 1 if a probe returns a wrong match count, so that a broken optimization cannot report a time.
 
-#include <malloc.h>  // mallopt, M_MMAP_THRESHOLD, M_MMAP_MAX, M_TRIM_THRESHOLD
+#include <malloc.h>  // mallopt, M_ARENA_MAX, M_MMAP_THRESHOLD, M_MMAP_MAX, M_TRIM_THRESHOLD
 
 #include <algorithm>    // std::ranges::sort
 #include <chrono>       // std::chrono::steady_clock
@@ -24,12 +26,16 @@
 #include <string_view>  // std::string_view
 #include <vector>       // std::vector
 
-#include "benchmark_options.h"     // dse::BenchmarkOptions
-#include "join_tuple.h"            // dse::BuildTuple, dse::JoinKey
-#include "perf_counters.h"         // dse::PerfCounterGroup
-#include "probe_measurement.h"     // dse::measure_probes
-#include "unchained_hash_table.h"  // dse::UnchainedHashTable
-#include "workload.h"              // dse::generate_build_tuples, dse::generate_probe_keys
+#include "benchmark_options.h"       // dse::BenchmarkOptions
+#include "join_tuple.h"              // dse::BuildTuple, dse::JoinKey
+#include "partition_count.h"         // dse::PartitionCount
+#include "partitioned_build_side.h"  // dse::PartitionedBuildSide
+#include "perf_counters.h"           // dse::PerfCounterGroup
+#include "probe_measurement.h"       // dse::measure_probes
+#include "thread_pinning.h"          // dse::pin_calling_thread
+#include "unchained_hash_table.h"    // dse::UnchainedHashTable
+#include "worker_team.h"             // dse::WorkerTeam
+#include "workload.h"                // dse::generate_build_tuples, dse::generate_probe_keys
 
 namespace {
 
@@ -68,6 +74,29 @@ double measure_median_build_nanoseconds_per_tuple(const std::vector<BuildTuple>&
     const UnchainedHashTable table{build_tuples};
     const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
     build_nanoseconds_per_tuple.push_back(elapsed_time.count() / static_cast<double>(build_tuples.size()));
+  }
+  std::ranges::sort(build_nanoseconds_per_tuple);
+  return build_nanoseconds_per_tuple[build_nanoseconds_per_tuple.size() / 2];
+}
+
+//______________________________________________________________________________________
+// Return the median wall-clock time in nanoseconds per tuple of collecting `build_tuples` into partitions and building
+// a table from them with the workers of `team`, over `repetition_count` builds. Pins worker `w` to CPU `w`.
+double measure_median_parallel_build_nanoseconds_per_tuple(const std::vector<BuildTuple>& build_tuples,
+                                                           dse::WorkerTeam& team, std::size_t repetition_count) {
+  constexpr std::size_t kPartitionCount = 256;
+  team.run_on_every_worker(dse::pin_calling_thread);
+
+  std::vector<double> build_nanoseconds_per_tuple{};
+  // The first build is not measured; it maps the memory that the measured builds reuse.
+  for (const std::size_t build_index : std::views::iota(std::size_t{0}, repetition_count + 1)) {
+    const auto start_time = std::chrono::steady_clock::now();
+    const dse::PartitionedBuildSide build_side{build_tuples, dse::PartitionCount::round_up(kPartitionCount), team};
+    const UnchainedHashTable table{build_side, team};
+    const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
+    if (build_index > 0) {
+      build_nanoseconds_per_tuple.push_back(elapsed_time.count() / static_cast<double>(build_tuples.size()));
+    }
   }
   std::ranges::sort(build_nanoseconds_per_tuple);
   return build_nanoseconds_per_tuple[build_nanoseconds_per_tuple.size() / 2];
@@ -158,5 +187,20 @@ int main(int argc, char* argv[]) {
     }
     std::cout << probe_kpi.metric << ',' << measurement.nanoseconds_per_probe << '\n';
   }
+
+  // Last, because the workers leave the CPU that the other KPIs are pinned to. A single arena lets all workers reuse
+  // the memory of earlier builds. A parallel build is short, so more repetitions are needed for a stable median.
+  mallopt(M_ARENA_MAX, 1);
+  const std::size_t parallel_repetition_count = 5 * options.repetition_count;
+  dse::WorkerTeam team_of_8{8};
+  std::cout << "build_parallel8_ns_per_tuple,"
+            << measure_median_parallel_build_nanoseconds_per_tuple(unique_build_tuples, team_of_8,
+                                                                   parallel_repetition_count)
+            << '\n';
+  dse::WorkerTeam team_of_16{16};
+  std::cout << "build_parallel16_ns_per_tuple,"
+            << measure_median_parallel_build_nanoseconds_per_tuple(unique_build_tuples, team_of_16,
+                                                                   parallel_repetition_count)
+            << '\n';
   return 0;
 }

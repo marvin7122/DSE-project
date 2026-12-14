@@ -27,13 +27,16 @@ techniques, one documented and measured step at a time, without breaking correct
 
 ## KPIs (`bench/kpi_bench.cpp`)
 
-Paper setup: 720'720 tuples of 32 bytes (Section 4; the "1" behind "720720" is a footnote mark), 4'194'304 probes,
-single thread.
+The probes and the first two builds use one thread, pinned to core 2; the parallel builds pin worker `w` to CPU `w`.
+
+Paper setup: 720'720 tuples of 32 bytes (Section 4; the "1" behind "720720" is a footnote mark), 4'194'304 probes.
 
 | KPI                 | Path it measures                                   |
 |---------------------|----------------------------------------------------|
 | build_fresh_ns_per_tuple  | single-threaded build (count, prefix sum, scatter) into fresh pages |
 | build_reused_ns_per_tuple | the same build into memory that the process already holds |
+| build_parallel8_ns_per_tuple  | collection into 256 partitions plus construction, 8 threads |
+| build_parallel16_ns_per_tuple | the same with 16 threads |
 | probe_miss_ns       | filter rejects (selectivity 0, the hot path)       |
 | probe_half_ns       | 50 % hits, unpredictable filter branch             |
 | probe_hit_m1_ns     | one match per probe                                |
