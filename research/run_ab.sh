@@ -4,7 +4,7 @@
 # usage: research/run_ab.sh <experiment-dir> <baseline-bench-dir> <candidate-bench-dir> [rounds] [kpi options...]
 #   <experiment-dir>       where raw runs, ab.csv and environment.txt are written
 #   <*-bench-dir>          a build/release/bench directory holding kpi_bench (and ab_compare in the candidate)
-#   [rounds]               A/B rounds, default 5
+#   [rounds]               A/B rounds, default 9 (experiment 019)
 #
 # Glue only: measurement is kpi_bench, comparison is ab_compare (both C++).
 set -euo pipefail
@@ -12,7 +12,7 @@ set -euo pipefail
 experiment_dir=$1
 baseline_bench_dir=$2
 candidate_bench_dir=$3
-rounds=${4:-5}
+rounds=${4:-9}
 shift $(( $# >= 4 ? 4 : 3 ))
 kpi_options=("$@")
 core=2  # One physical core, away from core 0 (interrupt handling).

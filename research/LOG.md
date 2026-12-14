@@ -88,3 +88,9 @@ least 7 %. `experiments/018-decision-rule-false-positives/`.
 All build KPIs worse (build_parallel8 +22 %, build_reused +48 %), because the partitioned tuples leave the L3 cache. With
 7'207'200 tuples the build is 14 % faster and reads 47 bytes less per tuple, so a switch by size is a new item (E021).
 `experiments/017-streaming-collection/`.
+
+## E019 noise of `probe_hit_m1` (2026-12-14): answered, 9 rounds instead of 5
+
+The time depends on something that each process draws at its start; neither the virtual address nor the binary file is the
+cause, the physical pages are the likely one. With 9 runs per side, at most 0.01 % of the verdicts of a KPI are false
+instead of 0.5 %. `experiments/019-probe-noise/`.

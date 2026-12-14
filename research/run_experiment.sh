@@ -13,7 +13,7 @@ set -euo pipefail
 candidate_dir=$1
 reference_dir=$2
 result_dir=$3
-rounds=${4:-5}
+rounds=${4:-9}
 mkdir -p "$result_dir"
 
 echo "== correctness gate (Debug, sanitizers, tests)" >&2

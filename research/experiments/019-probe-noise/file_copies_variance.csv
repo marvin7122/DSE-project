@@ -1,0 +1,9 @@
+metric,f_value,lowest_group_mean,highest_group_mean
+build_reused_ns_per_tuple,2.24,8.301,8.416
+probe_hit_m1_ns,0.83,10.020,10.126
+build_fresh_ns_per_tuple,3.18,9.943,10.069
+build_parallel16_ns_per_tuple,1.15,3.013,3.045
+probe_hit_m8_ns,0.77,11.450,11.490
+build_parallel8_ns_per_tuple,0.84,2.474,2.481
+probe_half_ns,0.93,9.424,9.516
+probe_miss_ns,1.31,2.208,2.231
