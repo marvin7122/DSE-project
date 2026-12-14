@@ -33,37 +33,43 @@ void UnchainedHashTable::build(std::span<const BuildTuple> build_tuples) {
   // range and advance that start. The hash is computed twice instead of stored, which keeps the input at the 32-byte
   // tuple; the parallel build will store it next to the tuple, as the paper does.
 
-  // Phase 1: count the tuples of every slot in the range position, and add every tuple's tag to its slot's filter.
+  // Phase 1: count the bytes of every slot's tuples in the upper bits of its entry, and add every tuple's tag to its
+  // slot's filter.
   for (const BuildTuple& build_tuple : build_tuples) {
     const KeyHash hash = compute_key_hash(build_tuple.key);
     DirectoryEntry& slot_entry = directory_[get_slot_index(hash) + 1];
-    slot_entry.increment_range_position();
-    slot_entry.add_tag(kBloomTagTable.get_tag(hash));
+    slot_entry.count_tuple(kBloomTagTable.get_tag(hash));
   }
 
-  // Phase 2: replace every count by the sum of all counts before it, which is where the slot's range starts.
-  // The sentinel `directory_[0]` is skipped and keeps range position 0.
-  std::size_t next_range_start = 0;  // = the number of tuples in all slots before the current one.
+  // Phase 2: replace every byte count by the address where the slot's range starts, which is the start of the tuple
+  // array plus all byte counts before the slot. The sentinel `directory_[0]` receives the start of the array.
+  tuples_.resize(build_tuples.size());
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the directory layout stores addresses as integers.
+  const auto tuple_array_address = reinterpret_cast<std::uint64_t>(tuples_.data());
+  directory_.front().set_tuple_address(tuple_array_address);
+  std::uint64_t next_range_address = tuple_array_address;
   for (DirectoryEntry& slot_entry : std::span<DirectoryEntry>{directory_}.subspan(1)) {
-    const std::size_t slot_tuple_count = slot_entry.get_range_position();
-    slot_entry.set_range_position(next_range_start);
-    next_range_start += slot_tuple_count;
+    const std::uint64_t slot_byte_count = slot_entry.get_counted_byte_count();
+    slot_entry.set_tuple_address(next_range_address);
+    next_range_address += slot_byte_count;
   }
-  assert(next_range_start == build_tuples.size() && "The slot counts of build() do not add up to the tuple count.");
+  assert(next_range_address - tuple_array_address == build_tuples.size_bytes() &&
+         "The slot byte counts of build() do not add up to the size of the build side.");
 
   // Phase 3: copy every tuple to the current start of its slot's range, then advance that start by one. Once all
-  // tuples of a slot are copied, its range position has moved from the start to the end of its range, which is
+  // tuples of a slot are copied, its address has moved from the start to the end of its range, which is
   // the meaning that probes expect.
-  tuples_.resize(build_tuples.size());
   for (const BuildTuple& build_tuple : build_tuples) {
     const KeyHash hash = compute_key_hash(build_tuple.key);
     DirectoryEntry& slot_entry = directory_[get_slot_index(hash) + 1];
-    tuples_[slot_entry.get_range_position()] = build_tuple;
-    slot_entry.increment_range_position();
+    *slot_entry.get_tuple_address() = build_tuple;
+    slot_entry.advance_past_tuple();
   }
 
-  assert(directory_.front().get_range_position() == 0 && "The sentinel entry must mark the start of `tuples_`.");
-  assert(directory_.back().get_range_position() == tuples_.size() && "The last slot must end at the last tuple.");
+  assert(directory_.front().get_tuple_address() == tuples_.data() &&
+         "The sentinel entry must mark the start of `tuples_`.");
+  assert(directory_.back().get_tuple_address() == std::to_address(tuples_.end()) &&
+         "The last slot must end at the last tuple.");
 }
 
 //______________________________________________________________________________________

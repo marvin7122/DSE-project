@@ -15,5 +15,6 @@ Topic: implement and evaluate the unchained hash table from Birler et al.,
 |-----------------|-----------------------------------------------------------|
 | `journal.md`    | Developer journal, newest entry on top                    |
 | `report/`       | LaTeX research report (`make` -> `report/build/main.pdf`) |
+| `research/experiments/` | Performance changes with their raw measurements     |
 | `docs/reading/` | Papers and reading-method guides                          |
 | `docs/dse-ws26.pdf` | Course intro slides                                   |

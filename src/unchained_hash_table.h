@@ -4,6 +4,7 @@
 #include <cassert>  // assert
 #include <cstddef>  // std::size_t
 #include <cstdint>  // std::uint64_t
+#include <memory>   // std::to_address
 #include <span>     // std::span
 #include <vector>   // std::vector
 
@@ -25,62 +26,75 @@ namespace dse {
 // The lower 16 bits of every directory entry hold a Bloom filter over the tuples of the slot, so that most probes
 // without a match stop after reading one directory entry (Figure 4, Figure 6).
 //
-// Deviation from the paper: a directory entry stores the range end as a position in `tuples_` rather than as a
-// pointer. A position is independent of where the allocator places the array, which keeps the table copyable and the
-// build testable; switching to pointers saves one address computation per probe and is a later, measured change.
+// As in the paper, a directory entry stores the range end as an address, so that a probe needs no address computation.
+// Source: Birler et al., Section 3.1 and Figure 4.
+// Evidence: research/experiments/002-directory-addresses (every probe hits: 55.2 -> 49.0 ns, laptop).
+//
+// The addresses point into `tuples_`, so the table cannot be copied; a move keeps them valid, because a moved
+// `std::vector` hands over its array.
 class UnchainedHashTable {
  private:
-  // Represents one directory entry: the end of the tuple range of one slot in the upper 48 bits, and the Bloom filter
-  // of the slot in the lower 16 bits.
+  // Represents one directory entry: the end address of the tuple range of one slot in the upper 48 bits, and the
+  // Bloom filter of the slot in the lower 16 bits (Section 3.1). User-space addresses on x86-64 Linux fit into 48 bits.
   //
-  // During the build, the upper 48 bits first count the tuples of the slot, then hold the start of the range, and at
-  // the end hold the end of the range (see `build()`).
+  // During the build, the upper 48 bits first hold the number of bytes that the tuples of the slot occupy, then the
+  // start address of the range, and at the end the end address of the range (see `build()`).
   class DirectoryEntry {
    private:
     static constexpr unsigned kFilterBitCount = 16;  // The number of low bits that hold the Bloom filter.
     static constexpr std::uint64_t kFilterMask = (std::uint64_t{1} << kFilterBitCount) - 1;  // Selects the filter.
-    // One past the largest range position that fits into the upper 48 bits.
-    static constexpr std::uint64_t kPositionLimit = std::uint64_t{1} << (64U - kFilterBitCount);
+    // One past the largest address or byte count that fits into the upper 48 bits.
+    static constexpr std::uint64_t kAddressLimit = std::uint64_t{1} << (64U - kFilterBitCount);
 
-    std::uint64_t packed_bits_{0};  // Range position in bits 16 to 63, Bloom filter in bits 0 to 15.
+    std::uint64_t packed_bits_{0};  // Address or byte count in bits 16 to 63, Bloom filter in bits 0 to 15.
 
     //______________________________________________________________________________________
-    // Return the range position without the filter bits.
-    [[nodiscard]] std::size_t unpack_range_position() const { return packed_bits_ >> kFilterBitCount; }
+    // Return the upper 48 bits: an address, or a byte count while the build counts tuples.
+    [[nodiscard]] std::uint64_t unpack_upper_bits() const { return packed_bits_ >> kFilterBitCount; }
 
     //______________________________________________________________________________________
     // Return the bits of `tag` that the filter lacks; 0 means that `tag` passes the filter.
     [[nodiscard]] std::uint64_t find_missing_tag_bits(BloomTag tag) const { return tag.bits & ~packed_bits_; }
 
     //______________________________________________________________________________________
-    // Add the bits of `tag` to the filter, keeping the range position.
+    // Add the bits of `tag` to the filter, keeping the upper 48 bits.
     void merge_into_filter(BloomTag tag) { packed_bits_ |= tag.bits; }
 
     //______________________________________________________________________________________
-    // Store `range_position` in the upper 48 bits, keeping the filter.
-    // Requires: `range_position` fits into 48 bits.
-    void pack_range_position(std::size_t range_position) {
-      assert(range_position < kPositionLimit && "pack_range_position() got a position that does not fit into 48 bits.");
-      packed_bits_ = (std::uint64_t{range_position} << kFilterBitCount) | (packed_bits_ & kFilterMask);
+    // Store `upper_bits` in the upper 48 bits, keeping the filter.
+    // Requires: `upper_bits` fits into 48 bits.
+    void pack_upper_bits(std::uint64_t upper_bits) {
+      assert(upper_bits < kAddressLimit && "pack_upper_bits() got an address that does not fit into 48 bits.");
+      packed_bits_ = (upper_bits << kFilterBitCount) | (packed_bits_ & kFilterMask);
     }
 
     //______________________________________________________________________________________
-    // Add one to the range position in place, which is one addition because the position occupies the highest bits.
-    // Requires: the increased position still fits into 48 bits.
-    void advance_range_position() {
-      assert(unpack_range_position() + 1 < kPositionLimit &&
-             "advance_range_position() would overflow the 48 bits that hold the range position.");
-      packed_bits_ += std::uint64_t{1} << kFilterBitCount;
+    // Add the size of one tuple to the upper 48 bits in place (Figure 10, lines 6 and 23); one addition suffices,
+    // because the upper bits cannot carry into the filter.
+    // Requires: the sum still fits into 48 bits.
+    void add_tuple_size() {
+      assert(unpack_upper_bits() + sizeof(BuildTuple) < kAddressLimit &&
+             "add_tuple_size() would overflow the 48 bits that hold the address.");
+      packed_bits_ += std::uint64_t{sizeof(BuildTuple)} << kFilterBitCount;
     }
 
    public:
     //______________________________________________________________________________________
-    // Construct an entry with range position 0 and an empty filter, so that every slot starts with no tuples.
+    // Construct an entry with byte count 0 and an empty filter, so that every slot starts with no tuples.
     DirectoryEntry() = default;
 
     //______________________________________________________________________________________
-    // Return the range position that the upper 48 bits hold.
-    [[nodiscard]] std::size_t get_range_position() const { return unpack_range_position(); }
+    // Return the number of bytes that the counted tuples of the slot occupy.
+    // Requires: the build is still counting, so that the upper 48 bits hold no address yet.
+    [[nodiscard]] std::uint64_t get_counted_byte_count() const { return unpack_upper_bits(); }
+
+    //______________________________________________________________________________________
+    // Return the address that the entry holds: the end of the slot's range once the table is built.
+    // The raw pointer is dictated by the layout, which packs the address and the filter into one 64-bit word.
+    [[nodiscard]] BuildTuple* get_tuple_address() const {
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast, performance-no-int-to-ptr): see above.
+      return reinterpret_cast<BuildTuple*>(unpack_upper_bits());
+    }
 
     //______________________________________________________________________________________
     // Return whether `tag` may belong to a tuple of this slot: every bit of `tag` is set in the filter.
@@ -91,32 +105,33 @@ class UnchainedHashTable {
     [[nodiscard]] bool could_contain(BloomTag tag) const { return find_missing_tag_bits(tag) == 0; }
 
     //______________________________________________________________________________________
-    // Add `tag` to the filter, so that the tuple that `tag` belongs to passes `could_contain`.
-    void add_tag(BloomTag tag) { merge_into_filter(tag); }
+    // Count one more tuple of this slot and add its `tag` to the filter, so that the tuple passes `could_contain`.
+    void count_tuple(BloomTag tag) {
+      add_tuple_size();
+      merge_into_filter(tag);
+    }
 
     //______________________________________________________________________________________
-    // Increase the range position by one, keeping the filter: count one more tuple, or move the range start past the
-    // tuple that was just copied.
-    // Requires: the increased position still fits into 48 bits.
-    void increment_range_position() { advance_range_position(); }
+    // Move the address past the tuple that was just copied to it, keeping the filter.
+    void advance_past_tuple() { add_tuple_size(); }
 
     //______________________________________________________________________________________
-    // Replace the range position by `range_position`, keeping the filter.
-    // Requires: `range_position` fits into 48 bits.
-    void set_range_position(std::size_t range_position) { pack_range_position(range_position); }
+    // Replace the upper 48 bits by `tuple_address`, keeping the filter.
+    // Requires: `tuple_address` fits into 48 bits.
+    void set_tuple_address(std::uint64_t tuple_address) { pack_upper_bits(tuple_address); }
   };
 
   // The number of high hash bits that are shifted out to obtain the slot index: `64 - log2(slot count)`.
   // At least 32, so that the slot bits never overlap the tag bits 21 to 31 (see `BloomTagTable::get_tag`).
   unsigned slot_shift_;
 
-  // `directory_[s + 1]` = the entry of slot `s`; its range position is the end of the slot's range in `tuples_`.
-  // `directory_[0]` is a sentinel whose range position is always 0: it is the range end of the imaginary slot `-1`,
-  // so that slot 0 reads its range start like every other slot, without a branch (Section 3.3.3).
+  // `directory_[s + 1]` = the entry of slot `s`; its address is the end of the slot's range in `tuples_`.
+  // `directory_[0]` is a sentinel whose address is always the start of `tuples_`: it is the range end of the imaginary
+  // slot `-1`, so that slot 0 reads its range start like every other slot, without a branch (Section 3.3.3).
   std::vector<DirectoryEntry> directory_;
 
-  // All build tuples, ordered by slot; the tuples of slot `s` occupy the positions
-  // `[directory_[s].get_range_position(), directory_[s + 1].get_range_position())`.
+  // All build tuples, ordered by slot; the tuples of slot `s` occupy the addresses
+  // `[directory_[s].get_tuple_address(), directory_[s + 1].get_tuple_address())`.
   std::vector<BuildTuple> tuples_;
 
   //______________________________________________________________________________________
@@ -147,11 +162,11 @@ class UnchainedHashTable {
   [[nodiscard]] std::span<const BuildTuple> get_slot_tuples(KeyHash hash) const {
     const std::size_t slot_index = get_slot_index(hash);
     // The entry before the slot's own entry holds the range start (the sentinel `directory_[0]` for slot 0).
-    const std::size_t range_start = directory_[slot_index].get_range_position();
-    const std::size_t range_end = directory_[slot_index + 1].get_range_position();
-    assert((range_start <= range_end && range_end <= tuples_.size()) &&
-           "get_slot_tuples() read a slot range that is reversed or ends behind the last tuple.");
-    return std::span<const BuildTuple>{tuples_}.subspan(range_start, range_end - range_start);
+    const BuildTuple* const range_start = directory_[slot_index].get_tuple_address();
+    const BuildTuple* const range_end = directory_[slot_index + 1].get_tuple_address();
+    assert((tuples_.data() <= range_start && range_start <= range_end && range_end <= std::to_address(tuples_.end())) &&
+           "get_slot_tuples() read a slot range that is reversed or lies outside the tuple array.");
+    return std::span<const BuildTuple>{range_start, range_end};
   }
 
   //______________________________________________________________________________________
@@ -183,6 +198,16 @@ class UnchainedHashTable {
   // The table copies the tuples; `build_tuples` may be destroyed afterward.
   // Requires: `build_tuples.size() <= 2^32 / 1.125`, so that the directory has at most `2^32` slots.
   explicit UnchainedHashTable(std::span<const BuildTuple> build_tuples);
+
+  ~UnchainedHashTable() = default;  // DESTRUCTOR
+
+  // A copied directory would still point into the tuple array of the original table.
+  UnchainedHashTable(const UnchainedHashTable&) = delete;             // COPY-CONSTRUCTOR
+  UnchainedHashTable& operator=(const UnchainedHashTable&) = delete;  // COPY-ASSIGNMENT
+
+  // A moved-from table may only be destroyed or assigned to.
+  UnchainedHashTable(UnchainedHashTable&&) noexcept = default;             // MOVE-CONSTRUCTOR
+  UnchainedHashTable& operator=(UnchainedHashTable&&) noexcept = default;  // MOVE-ASSIGNMENT
 
   //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.

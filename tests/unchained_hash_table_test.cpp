@@ -7,7 +7,9 @@
 #include <cstdint>        // std::uint64_t
 #include <random>         // std::mt19937_64
 #include <ranges>         // std::views::iota, std::ranges::subrange
+#include <type_traits>    // std::is_copy_constructible_v, std::is_copy_assignable_v
 #include <unordered_map>  // std::unordered_multimap
+#include <utility>        // std::move
 #include <vector>         // std::vector
 
 namespace {
@@ -140,6 +142,19 @@ TEST(UnchainedHashTable, filterRejectsMostAbsentKeys) {
     }
   }
   EXPECT_THAT(false_positive_count, Lt(kProbeCount / 100));
+}
+
+//______________________________________________________________________________________
+// Intent: the directory points into the tuple array, so a move must keep every address valid, and a copy, which would
+// point into the array of the original, must not compile.
+TEST(UnchainedHashTable, keepsTuplesReachableAfterMove) {
+  static_assert(!std::is_copy_constructible_v<UnchainedHashTable> && !std::is_copy_assignable_v<UnchainedHashTable>);
+  const std::vector<BuildTuple> build_tuples{BuildTuple{.key = JoinKey{1}, .payload = Payload{10}},
+                                             BuildTuple{.key = JoinKey{2}, .payload = Payload{20}}};
+  UnchainedHashTable original_table{build_tuples};
+  const UnchainedHashTable moved_table{std::move(original_table)};
+  EXPECT_THAT(moved_table.lookup(JoinKey{1}), UnorderedElementsAreArray({Payload{10}}));
+  EXPECT_THAT(moved_table.lookup(JoinKey{2}), UnorderedElementsAreArray({Payload{20}}));
 }
 
 }  // namespace
