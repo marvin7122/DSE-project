@@ -5,7 +5,7 @@ Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of 
 | Part of the paper | Section, figure | State |
 |-------------------|-----------------|-------|
 | Directory plus adjacency array, sentinel entry | 3.1, 3.3.3, Fig. 2 and 4 | done |
-| Addresses in the directory | 3.1, Fig. 4 | done, experiment 002 (laptop only) |
+| Addresses in the directory | 3.1, Fig. 4 | done, experiment 002 |
 | Bloom filter tags with lookup table | 3.2, Fig. 6 and 7 | done |
 | `hash64` | 3.2, Fig. 8 | done; the paper does not state its seeds |
 | Count, prefix sum, copy | 3.3.2, 3.3.3, Fig. 10 | done for one thread and one partition |

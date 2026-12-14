@@ -28,7 +28,7 @@ namespace dse {
 //
 // As in the paper, a directory entry stores the range end as an address, so that a probe needs no address computation.
 // Source: Birler et al., Section 3.1 and Figure 4.
-// Evidence: research/experiments/002-directory-addresses (every probe hits: 55.2 -> 49.0 ns, laptop).
+// Evidence: research/experiments/002-directory-addresses/ab.csv (probe_hit_m1_ns: 16.01 -> 14.34).
 //
 // The addresses point into `tuples_`, so the table cannot be copied; a move keeps them valid, because a moved
 // `std::vector` hands over its array.

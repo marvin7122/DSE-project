@@ -1,7 +1,6 @@
 # E002: store tuple addresses in the directory
 
-Status: measured on a laptop only. The protocol (`research/PROTOCOL.md`, branch `autoresearch`) requires a run on the
-benchmark server, so this result is preliminary and the commit is not marked `perf`.
+Status: kept, confirmed on the benchmark server.
 
 Hypothesis: probes that read the tuple range get faster; probes that the Bloom filter rejects stay the same.
 
@@ -12,13 +11,24 @@ Change: a directory entry holds the end address of its tuple range instead of a 
 
 Source: Birler et al., DaMoN 2024, Sections 3.1 and 3.3.3, Figure 4 (lines 12 and 13) and Figure 10.
 
-## Setup
+## Result on the server
 
-720'720 tuples of 32 bytes (the paper's size), one thread, 5 alternating rounds, reproducible with `compare.sh`. The
-machine has an 8 MiB L3 cache and ran with the `powersave` governor (`environment-*.txt`). The paper used a Ryzen 9
+AMD Ryzen 9 7950X, reference E000, raw runs in this directory (`ab.csv` holds the verdicts).
+
+| KPI | Before | After | Change | Verdict |
+|-----|--------|-------|--------|---------|
+| probe_miss_ns             | 2.41  | 2.45  | +1.6 %  | same |
+| probe_half_ns             | 12.60 | 11.98 | -4.9 %  | better |
+| probe_hit_m1_ns           | 16.01 | 14.34 | -10.4 % | better |
+| probe_hit_m8_ns           | 24.81 | 22.93 | -7.6 %  | better |
+| build_fresh_ns_per_tuple  | 22.98 | 22.92 | -0.2 %  | same |
+| build_reused_ns_per_tuple | 14.60 | 14.78 | +1.2 %  | same |
+
+## Earlier run on a laptop (`laptop/`)
+
+720'720 tuples of 32 bytes (the paper's size), one thread, 5 alternating rounds, reproducible with `laptop/compare.sh`. The
+machine has an 8 MiB L3 cache and ran with the `powersave` governor (`laptop/environment-*.txt`). The paper used a Ryzen 9
 5950X, so absolute times are not comparable with the paper.
-
-## Result
 
 Unchained table, median over the rounds with the range in brackets. Verdict by the protocol's rule: "better" = median
 at least 2 % lower and the slowest new run below the old median.
@@ -39,4 +49,4 @@ at least 2 % lower and the slowest new run below the old median.
 
 Cost: the table can no longer be copied, and the code needs one integer-to-pointer conversion.
 
-Decision: kept, because it speeds up matching probes and follows the paper's layout. Confirm on the server.
+Decision: kept, because it speeds up matching probes and follows the paper's layout.
