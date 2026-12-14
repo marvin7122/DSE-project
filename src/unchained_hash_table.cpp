@@ -86,21 +86,7 @@ void UnchainedHashTable::build_slot_range(std::span<DirectoryEntry> slot_entries
 }
 
 //______________________________________________________________________________________
-UnchainedHashTable::UnchainedHashTable(std::span<const BuildTuple> build_tuples)
-    : UnchainedHashTable(size_for(build_tuples.size(), PartitionCount::round_up(1))) {
-  set_sentinel();
-  build_slot_range(directory_.get_elements().subspan(1), tuples_.get_elements(), [build_tuples](auto visit_tuple) {
-    for (const BuildTuple& build_tuple : build_tuples) {
-      visit_tuple(build_tuple);
-    }
-  });
-}
-
-//______________________________________________________________________________________
-UnchainedHashTable::UnchainedHashTable(const PartitionedBuildSide& build_side, WorkerTeam& team)
-    : UnchainedHashTable(size_for(build_side.count_tuples(), build_side.get_partition_count())) {
-  set_sentinel();
-
+void UnchainedHashTable::build_partitions(const PartitionedBuildSide& build_side, WorkerTeam& team) {
   // A partition's tuples start behind the tuples of all earlier partitions (`prevCount` in Figure 10).
   const std::vector<std::size_t> tuple_counts = build_side.count_tuples_per_partition();
   std::vector<std::size_t> first_tuple_indices(tuple_counts.size());
@@ -117,6 +103,38 @@ UnchainedHashTable::UnchainedHashTable(const PartitionedBuildSide& build_side, W
       build_side.for_each_tuple(partition_index, visit_tuple);
     });
   });
+}
+
+//______________________________________________________________________________________
+PartitionCount UnchainedHashTable::partition_count_for(std::span<const BuildTuple> build_tuples) {
+  constexpr std::size_t kLargestPartitionByteCount = std::size_t{1} << 17U;
+  return PartitionCount::round_up((build_tuples.size_bytes() + kLargestPartitionByteCount - 1) /
+                                  kLargestPartitionByteCount);
+}
+
+//______________________________________________________________________________________
+UnchainedHashTable::UnchainedHashTable(std::span<const BuildTuple> build_tuples)
+    : UnchainedHashTable(size_for(build_tuples.size(), partition_count_for(build_tuples))) {
+  set_sentinel();
+
+  const PartitionCount partition_count = partition_count_for(build_tuples);
+  if (partition_count.get_count() > 1) {
+    WorkerTeam calling_thread_only{1};
+    build_partitions(PartitionedBuildSide{build_tuples, partition_count, calling_thread_only}, calling_thread_only);
+    return;
+  }
+  build_slot_range(directory_.get_elements().subspan(1), tuples_.get_elements(), [build_tuples](auto visit_tuple) {
+    for (const BuildTuple& build_tuple : build_tuples) {
+      visit_tuple(build_tuple);
+    }
+  });
+}
+
+//______________________________________________________________________________________
+UnchainedHashTable::UnchainedHashTable(const PartitionedBuildSide& build_side, WorkerTeam& team)
+    : UnchainedHashTable(size_for(build_side.count_tuples(), build_side.get_partition_count())) {
+  set_sentinel();
+  build_partitions(build_side, team);
 }
 
 //______________________________________________________________________________________

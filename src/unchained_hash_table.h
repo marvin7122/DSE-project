@@ -188,6 +188,20 @@ class UnchainedHashTable {
                         ForEachTuple for_each_tuple);
 
   //______________________________________________________________________________________
+  // Build the whole table from `build_side`; the workers of `team` build one partition each at a time.
+  // Requires: the table was sized for `build_side`, and the sentinel is set.
+  void build_partitions(const PartitionedBuildSide& build_side, WorkerTeam& team);
+
+  //______________________________________________________________________________________
+  // Return the partition count for a build with one thread: partitions of at most 128 KiB of tuples on average.
+  //
+  // Optimization E009: partitions that fit into the L2 cache together with their directory range are built with few
+  // cache misses, which saves more time than the additional copy of every tuple costs.
+  // Source: Birler et al., Section 4 (partitions that exceed the lower-level caches slow down the copy).
+  // Evidence: research/experiments/009-partition-single-threaded-build/ab.csv.
+  [[nodiscard]] static PartitionCount partition_count_for(std::span<const BuildTuple> build_tuples);
+
+  //______________________________________________________________________________________
   // Return the entry of the slot that `hash` selects.
   [[nodiscard]] DirectoryEntry get_slot_entry(KeyHash hash) const {
     return directory_.get_elements()[get_slot_index(hash) + 1];

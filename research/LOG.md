@@ -49,3 +49,7 @@ unchained build 12.9 GB/s. `experiments/007-atomic-chained-build/`.
 ## E008 prefetch the target range of a partition (2026-12-14): rejected
 
 All KPIs same; code reverted, patch kept. `experiments/008-prefetch-partition-target/`.
+
+## E009 partition the single-threaded build (2026-12-14): kept
+
+build_reused -37 %, build_fresh -31 %, others same. `experiments/009-partition-single-threaded-build/`.
