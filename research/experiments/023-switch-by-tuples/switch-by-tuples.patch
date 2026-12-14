@@ -1,0 +1,68 @@
+diff --git a/src/partitioned_build_side.cpp b/src/partitioned_build_side.cpp
+index 6976d13..9761793 100644
+--- a/src/partitioned_build_side.cpp
++++ b/src/partitioned_build_side.cpp
+@@ -26,11 +26,13 @@ void BasicTupleCollector<Tuple>::add_small_chunk(Partition& partition) {
+     partition.chunk_list->last_chunk.get().next_chunk = new_chunk;
+     partition.chunk_list->last_chunk = new_chunk;
+     partition.chunk_list->tuple_count_before_last_chunk += kTuplesPerSmallChunk;
++    ++full_small_chunk_count_;
+   } else {
+     partition.chunk_list = ChunkList{.first_chunk = new_chunk, .last_chunk = new_chunk};
+   }
+   partition.free_tuples = new_chunk.tuples;
+-  partition.write_mode = large_chunks_.size() > cached_large_chunk_count_ ? WriteMode::kStreaming : WriteMode::kCached;
++  partition.write_mode =
++      full_small_chunk_count_ > cached_small_chunk_count_ ? WriteMode::kStreaming : WriteMode::kCached;
+ }
+ 
+ //______________________________________________________________________________________
+@@ -65,13 +67,12 @@ void BasicTupleCollector<Tuple>::write_waiting_tuples() {
+ 
+ //______________________________________________________________________________________
+ template <typename Tuple>
+-std::size_t BasicTupleCollector<Tuple>::cached_large_chunk_count_for(std::size_t worker_count) {
+-  assert(worker_count >= 1 && "cached_large_chunk_count_for() needs at least one worker to share the cache.");
++std::size_t BasicTupleCollector<Tuple>::cached_small_chunk_count_for(std::size_t worker_count) {
++  assert(worker_count >= 1 && "cached_small_chunk_count_for() needs at least one worker to share the cache.");
+   // The L3 cache of the benchmark server (Ryzen 9 7950X): 32 MiB for 8 cores; workers 8 to 15 have a second one.
+   constexpr std::size_t kLevel3CacheBytes = std::size_t{32} << 20U;
+   constexpr std::size_t kCoresPerLevel3Cache = 8;
+-  constexpr std::size_t kLargeChunkBytes = kSmallChunksPerLargeChunk * sizeof(SmallChunk);
+-  return kLevel3CacheBytes / kLargeChunkBytes / std::min(worker_count, kCoresPerLevel3Cache);
++  return kLevel3CacheBytes / sizeof(SmallChunk) / std::min(worker_count, kCoresPerLevel3Cache);
+ }
+ 
+ //______________________________________________________________________________________
+@@ -80,7 +81,7 @@ BasicTupleCollector<Tuple>::BasicTupleCollector(PartitionCount partition_count,
+     : partition_count_{partition_count},
+       partitions_(partition_count.get_count()),
+       waiting_tuples_(partition_count.get_count()),
+-      cached_large_chunk_count_{cached_large_chunk_count_for(worker_count)} {}
++      cached_small_chunk_count_{cached_small_chunk_count_for(worker_count)} {}
+ 
+ //______________________________________________________________________________________
+ template <typename Tuple>
+diff --git a/src/partitioned_build_side.h b/src/partitioned_build_side.h
+index ed72101..180de0a 100644
+--- a/src/partitioned_build_side.h
++++ b/src/partitioned_build_side.h
+@@ -90,13 +90,15 @@ class alignas(64) BasicTupleCollector {
+   // `waiting_tuples_[p]` = the first tuple of the half-filled cache line of partition `p`; meaningless unless
+   // `has_waiting_tuple(partitions_[p])`.
+   std::vector<Tuple> waiting_tuples_;
+-  std::size_t cached_large_chunk_count_;  // The number of large chunks that are written with ordinary stores.
++  std::size_t full_small_chunk_count_{0};  // The number of small chunks without a free place.
++  // The number of full small chunks up to which new chunks are written with ordinary stores.
++  std::size_t cached_small_chunk_count_;
+ 
+   //______________________________________________________________________________________
+-  // Return how many large chunks one of `worker_count` workers may fill before the tuples of all workers exceed the L3
++  // Return how many small chunks one of `worker_count` workers may fill before the tuples of all workers exceed the L3
+   // cache.
+   // Requires: `worker_count` is at least 1.
+-  [[nodiscard]] static std::size_t cached_large_chunk_count_for(std::size_t worker_count);
++  [[nodiscard]] static std::size_t cached_small_chunk_count_for(std::size_t worker_count);
+ 
+   //______________________________________________________________________________________
+   // Return the next unused small chunk; allocate a large chunk if the last one is used up.

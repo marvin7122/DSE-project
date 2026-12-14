@@ -126,3 +126,8 @@ seen twice, and the chunks take four times as much memory at least. `experiments
 Every reliable improvement counts, no matter how small: B has to win 74 of 81 pairs of runs. Slowdowns below 4 % are
 reported as "slower" and do not forbid a change. Identical programs pass in about 1 of 100 experiments.
 `experiments/025-rule-for-small-gains/`.
+
+## E023 switch to streaming stores by the collected tuples (2026-12-14): rejected
+
+build_parallel8_large +8.5 %, all others same, in two runs. The slowdown of build_parallel8 in E022 has another, unknown
+cause. `experiments/023-switch-by-tuples/`.
