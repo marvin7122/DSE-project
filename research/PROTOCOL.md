@@ -25,6 +25,12 @@ techniques, one documented and measured step at a time, without breaking correct
    what it does and why, `Source:` the technique's origin, and `Evidence:` the artifact path
    `research/experiments/NNN-<slug>/ab.csv` with the measured change.
 
+## Order of work (`backlog.json`)
+
+The backlog holds the goal, the rules for choosing the next item, and the state of every item. An item counts as done
+only with a `LOG.md` entry and an artifact directory. New ideas are appended, so that an idea never interrupts the
+current item.
+
 ## KPIs (`bench/kpi_bench.cpp`)
 
 The probes and the first two builds use one thread, pinned to core 2; the parallel builds pin worker `w` to CPU `w`.
