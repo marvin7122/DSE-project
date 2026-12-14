@@ -7,10 +7,11 @@
   ],
   "items": [
     {"id": "E011", "kind": "question", "title": "Does the table size decide whether the unchained or the chained build is faster (Figure 12)?", "state": "answered", "artifact": "research/experiments/011-build-throughput-by-size"},
-    {"id": "E012", "kind": "question", "title": "What limits the parallel construction beyond 8 threads: memory bandwidth, or the second L3 cache?", "state": "open", "artifact": null},
+    {"id": "E012", "kind": "question", "title": "What limits the parallel construction beyond 8 threads: memory bandwidth, or the second L3 cache?", "state": "answered", "artifact": "research/experiments/012-parallel-build-limit"},
     {"id": "E013", "kind": "feature", "title": "Robin Hood open addressing as second competitor (Section 4, Figure 16)", "state": "open", "artifact": null},
     {"id": "E014", "kind": "feature", "title": "hash32 for 32-bit keys (Section 3.2, Figure 8)", "state": "open", "artifact": null},
     {"id": "E015", "kind": "feature", "title": "Link large tuples instead of copying them (Section 3.4, Figure 11)", "state": "open", "artifact": null},
-    {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "open", "artifact": null}
+    {"id": "E016", "kind": "perf", "title": "Chunk size and partition count heuristic of the parallel build", "state": "open", "artifact": null},
+    {"id": "E017", "kind": "perf", "title": "Non-temporal stores through write-combining buffers in the tuple collection (E012: each write first reads its cache line)", "state": "open", "artifact": null}
   ]
 }
