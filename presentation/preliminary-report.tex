@@ -17,7 +17,7 @@
   columns=fullflexible, keepspaces=true, frame=single, framerule=0.4pt,
 }
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
 \definecolor{oiBlue}{HTML}{0072B2}
 \definecolor{oiOrange}{HTML}{E69F00}
 \definecolor{oiGreen}{HTML}{009E73}
@@ -403,6 +403,80 @@ for t in bucket(slot)          // the stretch between two marks
   \end{itemize}
 \end{frame}
 
+\begin{frame}{How the unchained build works, step by step}
+  \begin{columns}
+    \begin{column}{0.55\textwidth}
+      \small
+      \begin{enumerate}
+        \item \textbf{Count.} For every build tuple, hash its key and add 1 to its slot's counter (kept in the directory entries at first): how many tuples each slot must hold.
+        \item \textbf{Prefix sum.} Add the counts up from the top: a slot's start is the total of all counts before it; start plus count gives its end and its fixed range in the tuple storage.
+        \item \textbf{Copy.} Write each tuple at its slot's start, then move that start one tuple forward. Each copied tuple also sets its 4 filter bits in the slot's entry.
+        \item \textbf{Done.} Probes can start. In parallel, each worker builds whole partitions (groups of slots), so no two workers write the same range and no lock is needed.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering\textbf{What the build produces}\\[0.5em]
+      \begin{tikzpicture}[font=\footnotesize, >=Stealth, scale=0.85, transform shape]
+        \node at (2.75,2.55) {\textbf{directory}};
+        \foreach \i/\col/\y in {0/red/1.95, 1/orange/1.30, 2/blue/0.65, 3/violet/0.0} {
+          \draw (2.0,\y-0.26) rectangle (3.5,\y+0.26);
+          \draw[fill=\col!60, draw=none] (2.05,\y-0.21) rectangle (2.22,\y+0.21);
+          \node[circle, draw, inner sep=1.2pt] (p\i) at (3.55,\y) {};
+        }
+        \node at (2.75,-0.55) {$\vdots$};
+        \node at (5.15,2.55) {\textbf{tuples}};
+        \draw[fill=red!55]    (4.35,1.95) rectangle (5.95,2.27);
+        \draw[fill=red!55]    (4.35,1.63) rectangle (5.95,1.95);
+        \draw[fill=orange!55] (4.35,1.14) rectangle (5.95,1.46);
+        \draw[fill=blue!45]   (4.35,0.49) rectangle (5.95,0.81);
+        \draw[fill=violet!40] (4.35,-0.16) rectangle (5.95,0.16);
+        \node at (5.15,-0.55) {$\vdots$};
+        \draw[->, red]    (p0) -- (3.95,1.95) -- (3.95,2.11) -- (4.35,2.11);
+        \draw[->, orange] (p1) -- (3.95,1.30) -- (4.35,1.30);
+        \draw[->, blue]   (p2) -- (3.95,0.65) -- (4.35,0.65);
+        \draw[->, violet] (p3) -- (3.95,0.0) -- (4.35,0.0);
+      \end{tikzpicture}
+
+      Counts first live in the directory entries; the prefix sum turns them into the pointers shown here, and the copy fills each coloured range.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How a probe works, step by step}
+  \begin{columns}
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{enumerate}
+        \item \textbf{Hash and split.} Hash the probe key (hardware \texttt{crc32}): higher bits select the slot, lower bits form the 4-bit filter tag.
+        \item \textbf{Load one directory entry.} The entry of that slot: pointer to the tuple range plus the 16-bit Bloom filter, in one 8-byte word.
+        \item \textbf{Test the filter in a register.} Are all 4 tag bits set in the entry's filter? If one is missing, the key is certainly absent: stop, without reading any tuple.
+        \item \textbf{Scan the range.} Otherwise follow the pointer and compare keys until the next entry's pointer: emit every tuple whose key matches.
+      \end{enumerate}
+      Worked example: lookup 2: scan Ana, Cy, Di, return Ana and Cy. Lookup 4: tag bit missing, stop at step 3.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering\textbf{The lookup path}\\[0.4em]
+      \begin{tikzpicture}[font=\footnotesize, >=Stealth]
+        \node[draw, minimum width=3.6cm, minimum height=0.62cm] (hash) at (0,3.5) {probe key $\rightarrow$ hash};
+        \node[draw, minimum width=3.6cm, minimum height=0.62cm] (entry) at (0,2.55) {directory entry: filter + pointer};
+        \draw[->] (hash) -- (entry);
+        \node[diamond, draw, aspect=2.2, inner sep=1pt, font=\small] (test) at (0,1.45) {tag bits all set?};
+        \draw[->] (entry) -- (test);
+        \node[draw, minimum width=2.5cm, minimum height=0.55cm] (stop) at (2.9,1.45) {stop: miss};
+        \draw[->] (test) -- (stop) node[above, font=\tiny] at (1.5,1.55) {no};
+        \draw[fill=oiBlue!25] (-1.8,-0.35) rectangle (-0.62,0.2);
+        \draw[fill=oiBlue!55] (-0.62,-0.35) rectangle (0.56,0.2);
+        \draw[fill=oiBlue!25] (0.56,-0.35) rectangle (1.74,0.2);
+        \node[font=\tiny] at (-1.21,-0.07) {key $\ne$};
+        \node[font=\tiny] at (-0.03,-0.07) {key $=$};
+        \node[font=\tiny] at (1.15,-0.07) {key $\ne$};
+        \draw[->] (test) -- (0,0.28) node[midway, left, font=\tiny] {yes};
+        \node[font=\small] at (0,-0.75) {emit the matching tuple(s)};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 \begin{frame}{How the three-level bump allocator works}
   \centering
   \begin{tikzpicture}[font=\small, >=Stealth,
@@ -474,13 +548,15 @@ prefix-sum(directory)  // counters become ranges
 \section{Results}
 
 \begin{frame}{Build throughput depends on the build-side size}
-  \begin{columns}
-    \begin{column}{0.58\textwidth}
-      \begin{tikzpicture}
-        \begin{axis}[width=\linewidth, height=0.58\linewidth, grid=major,
+  {\small Build only: build-side bytes divided by total build time. Higher = table built faster; this is not lookup speed. Tuple counts in the legend are the build side inserted into the table, 32 bytes per tuple.}
+  \vspace{0.3em}
+  \centering
+  \begin{minipage}{0.80\textwidth}
+    \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=0.37\linewidth, grid=major,
             grid style={gray!25}, xlabel={Threads}, ylabel={GB/s},
             xmode=log, log basis x=2, xtick={1,8,16,32}, xticklabels={1,8,16,32},
-            legend style={at={(0.5,-0.28)}, anchor=north, legend columns=2, font=\scriptsize, draw=none},
+            legend style={at={(0.5,-0.36)}, anchor=north, legend columns=2, font=\scriptsize, draw=none},
             cycle list name=dsecolors, thick]
           \addplot coordinates {(1,4.11) (2,6.95) (4,9.80) (8,12.51) (16,11.96) (32,10.90)};
           \addplot coordinates {(1,2.47) (2,4.43) (4,6.86) (8,8.77) (16,8.74) (32,8.59)};
@@ -490,25 +566,29 @@ prefix-sum(directory)  // counters become ranges
           \legend{unchained 720k (23 MB), unchained 7.2M (230 MB), unchained 72M (2.3 GB), chained 720k, chained 7.2M}
         \end{axis}
       \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.42\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item Build only: build-side bytes / total build time; higher = faster. Legend = build-side tuples inserted, 32 bytes each.
-        \item Chaining (dashed) wins only at 720k tuples, up to 8 threads. The size changes its directory: about 1 million bucket heads (8 MiB) at 720k, fitting one 32 MiB L3 cache; about 8 million heads (64 MiB) at 7.2M, so its random links mostly miss the cache. The unchained build uses partitions of at most 128 KiB that stay in L2 either way, so at 7.2M chaining stays below it throughout.
-        \item Why the bucket heads are atomic: all threads insert into the same shared heads and can hit the same bucket at once. One atomic exchange swaps the head, an atomic or adds the filter bits, so no tuple is lost. From 16 threads, the heads span both core groups and their lines cross the two L3 caches: chaining falls 17.3 to 11.0 GB/s, unchained passes it.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+  \end{minipage}
+  \vspace{0.3em}
+
+  Chaining (the two dashed lines) builds faster than unchained at 720k tuples, and slower at 7.2M. The next slide explains why.
+\end{frame}
+
+\begin{frame}{Why chaining builds faster at 720k, and slower at 7.2M}
+  \footnotesize
+  \begin{itemize}
+    \item \textbf{Chaining does less work per tuple.} Its build is: copy the tuples into an array once, then link each tuple into its bucket once. The unchained build instead collects into partitions, counts per slot, prefix-sums the ranges, and copies every tuple again into its final range: more passes over every tuple.
+    \item \textbf{At 720k, caches hide chaining's weakness.} A chained link jumps to a random bucket head, but its directory of about 1 million heads is 8 MiB and fits in one 32 MiB L3 cache, and the tuple array is 23 MiB. Measured on the server, the whole chained build causes about 1.5 last-level cache misses per tuple there. With the weakness largely hidden, the simpler build wins: 17.3 against 12.5 GB/s at 8 threads.
+    \item \textbf{At 7.2M, the same jumps leave the cache.} The directory grows to about 8 million heads, 64 MiB, past every L3 cache. The same counters give about 2.9 last-level misses per built tuple (roughly double) and over three times the cycles per tuple at almost the same instruction count: the links now wait on memory. The unchained build instead works inside partitions of at most 128 KiB in the fast L2 cache.
+    \item \textbf{Why the fall at 16 threads in the small case:} all threads insert into the same shared bucket heads, one atomic exchange per link so no tuple is lost. Once threads span both core groups, those heads cross between the two L3 caches (placement-verified): chaining drops to 11.0 GB/s.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{Lookup speed: the unchained table wins in all three cases}
-  {\small Setup: table built from 720,720 tuples of 32 bytes. One probe = look up one key, return every tuple stored under it. Lower = faster. Row order: unchained, chaining, open addressing (Robin Hood variant).}
-  \vspace{0.5em}
-  \begin{columns}
-    \begin{column}{0.52\textwidth}
-      \begin{tikzpicture}
-        \begin{axis}[ybar, width=\linewidth, height=0.50\linewidth, grid=major,
+  {\small Setup: table built from 720,720 tuples of 32 bytes. One probe = look up one key and return every tuple stored under it. Lower time = faster.}
+  \vspace{0.3em}
+  \centering
+  \begin{minipage}{0.72\textwidth}
+    \begin{tikzpicture}
+        \begin{axis}[ybar, width=\linewidth, height=0.38\linewidth, grid=major,
             grid style={gray!25}, ylabel={ns per probe}, xtick={1,2,3}, ymin=0, ymax=90, xmin=0.3, xmax=3.7,
             xlabel={how often the probe key is stored in the table},
             xticklabels={never, once, 16 times}, bar width=9pt,
@@ -519,15 +599,19 @@ prefix-sum(directory)  // counters become ranges
           \legend{Unchained, Chaining, Open addressing}
         \end{axis}
       \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{itemize}
-        \item \textbf{Never stored: 0 tuples returned.} The probe must only reject. 1.8 ns, 2.9 ns, 19.8 ns: the filter inside the directory entry rejects at once; open addressing must step through occupied slots.
-        \item \textbf{Stored once: 1 tuple returned.} 9.8 ns, 20.2 ns, 21.2 ns.
-        \item \textbf{Stored 16 times: all 16 returned.} 17.5 ns, 74.3 ns, 69.7 ns: unchained reads one stretch in order; chaining follows 16 links; open addressing steps through 16 slots.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+  \end{minipage}
+  \vspace{0.3em}
+
+  The three groups count how often the probe key is stored in the table. The unchained table (blue) is fastest in every group; the next slide reads the numbers case by case.
+\end{frame}
+
+\begin{frame}{The three lookup cases, one by one}
+  Times in nanoseconds per probe, always in the order unchained, chaining, open addressing (the Robin Hood variant from earlier).
+  \begin{itemize}
+    \item \textbf{Never stored: 0 tuples returned.} The probe only has to reject, so this case rewards saying ``no'' without reading tuples. 1.8 ns, 2.9 ns, 19.8 ns. The unchained entry's filter rejects at once; chaining reads its bucket head and finds an empty or non-matching chain; open addressing must step through occupied slots until an empty one proves the key absent.
+    \item \textbf{Stored once: 1 tuple returned.} 9.8 ns, 20.2 ns, 21.2 ns. The unchained probe follows its entry's pointer and compares the single tuple in the range; chaining follows the chain head to the same tuple; open addressing steps from the key's home slot to wherever the tuple ended up.
+    \item \textbf{Stored 16 times: all 16 tuples returned} (one key with 16 duplicates). 17.5 ns, 74.3 ns, 69.7 ns. Now collecting dominates: the unchained range holds all 16 side by side and is read in one ordered scan; chaining follows 16 links to scattered tuples; open addressing steps through 16 neighbouring slots.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{What made it faster}
