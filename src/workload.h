@@ -24,7 +24,7 @@ struct ProbeSideParameters {
   std::uint64_t seed{};                    // Seed of the random key choice and order.
 };
 
-//______________________________________________________________________________________
+//______________________________________________________________________________________________________________________
 // Return the build key with index `key_index`, so that every index names a different key.
 //
 // The key is the SplitMix64 finalizer of the index: a bijection on 64-bit words (xor-shifts and multiplications by
@@ -32,7 +32,7 @@ struct ProbeSideParameters {
 // hash function. Build keys use the indices `0` to `distinct key count - 1`; absent probe keys use larger indices.
 [[nodiscard]] JoinKey get_distinct_key(std::uint64_t key_index);
 
-//______________________________________________________________________________________
+//______________________________________________________________________________________________________________________
 // Return the build side of the paper's microbenchmarks: `tuple_count` tuples over `tuple_count / multiplicity`
 // distinct keys, each key exactly `multiplicity` times, with the row number as payload, in random order.
 //
@@ -41,7 +41,7 @@ struct ProbeSideParameters {
 // Requires: `multiplicity >= 1` and `tuple_count` is a multiple of `multiplicity`.
 [[nodiscard]] std::vector<BuildTuple> generate_build_tuples(const BuildSideParameters& parameters);
 
-//______________________________________________________________________________________
+//______________________________________________________________________________________________________________________
 // Return `probe_count` probe keys in random order, of which exactly `round(hit_fraction * probe_count)` are build
 // keys (drawn uniformly from the `distinct_build_key_count` build keys) and the rest are keys absent from the build
 // side. `hit_fraction` is the share of probes that find a join partner, the paper's "selectivity" axis of Figure 5.

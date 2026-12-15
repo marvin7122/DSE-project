@@ -1,12 +1,15 @@
 #ifndef DSE_UNCHAINED_HASH_TABLE_H
 #define DSE_UNCHAINED_HASH_TABLE_H
 
-#include <cassert>  // assert
-#include <cstddef>  // std::size_t
-#include <cstdint>  // std::uint64_t
-#include <memory>   // std::to_address
-#include <span>     // std::span
-#include <vector>   // std::vector
+#include <algorithm>  // std::min
+#include <array>      // std::array
+#include <cassert>    // assert
+#include <cstddef>    // std::size_t
+#include <cstdint>    // std::uint64_t
+#include <memory>     // std::to_address
+#include <ranges>     // std::views::iota
+#include <span>       // std::span
+#include <vector>     // std::vector
 
 #include "bloom_tag.h"               // dse::BloomTag, dse::kBloomTagTable
 #include "join_tuple.h"              // dse::BuildTuple, dse::JoinKey, dse::Payload
@@ -17,6 +20,19 @@
 #include "worker_team.h"             // dse::WorkerTeam
 
 namespace dse {
+
+// Represents how a table is built: the optimized build of this project.
+struct OptimizedBuildPolicy {
+  static constexpr bool kPrefetchCopyTarget = true;  // The prefetching kept by experiment 026.
+  static constexpr bool kStoreBuildHashes = false;   // Each build pass computes the hashes again.
+};
+
+// Represents the build exactly as Birler et al. describe it (Figure 10): the tuple carries its hash, so no pass
+// computes it again, and no prefetch loads the copy target. The paper states no prefetch for the copy.
+struct PaperBuildPolicy {
+  static constexpr bool kPrefetchCopyTarget = false;
+  static constexpr bool kStoreBuildHashes = true;
+};
 
 // Represents the unchained hash table of Birler et al. (DaMoN 2024): a join hash table that is built once from all
 // build tuples and then only probed.
@@ -36,7 +52,8 @@ namespace dse {
 //
 // The addresses point into `tuples_`, so the table cannot be copied; a move keeps them valid, because a moved
 // array hands over its storage.
-template <typename Tuple>
+template <typename Tuple, typename BuildPolicy = OptimizedBuildPolicy,
+          typename CollectionPolicy = OptimizedCollectionPolicy>
 class BasicUnchainedHashTable {
  private:
   // Represents one directory entry: the end address of the tuple range of one slot in the upper 48 bits, and the
@@ -191,7 +208,7 @@ class BasicUnchainedHashTable {
   //______________________________________________________________________________________
   // Build the whole table from `build_side`; the workers of `team` build one partition each at a time.
   // Requires: the table was sized for `build_side`, and the sentinel is set.
-  void build_partitions(const BasicPartitionedBuildSide<Tuple>& build_side, WorkerTeam& team);
+  void build_partitions(const BasicPartitionedBuildSide<Tuple, CollectionPolicy>& build_side, WorkerTeam& team);
 
   //______________________________________________________________________________________
   // Return the partition count for a build with one thread: partitions of at most 128 KiB of tuples on average.
@@ -231,14 +248,24 @@ class BasicUnchainedHashTable {
   template <bool kUseFilter, typename OnMatch>
   void for_each_match(JoinKey key, OnMatch on_match) const {
     const KeyHash hash = compute_key_hash(key);
+    // The entry of the slot is loaded once (experiment 029): it carries the filter test and the end of the
+    // range, and the entry before it carries the start, so no second load of the same entry follows.
+    const std::size_t slot_index = get_slot_index(hash);
+    const DirectoryEntry slot_entry = directory_.get_elements()[slot_index + 1];
     if constexpr (kUseFilter) {
-      if (!get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash))) {
+      if (!slot_entry.could_contain(kBloomTagTable.get_tag(hash))) {
         return;
       }
     }
 
+    const Tuple* const range_start = directory_.get_elements()[slot_index].get_tuple_address();
+    const Tuple* const range_end = slot_entry.get_tuple_address();
+    [[maybe_unused]] const std::span<const Tuple> all_tuples = tuples_.get_elements();  // Read by the assert only.
+    assert((all_tuples.data() <= range_start && range_start <= range_end &&
+            range_end <= std::to_address(all_tuples.end())) &&
+           "for_each_match() read a slot range that is reversed or lies outside the tuple array.");
     // Different keys can share a slot, so every tuple of the range is compared.
-    for (const Tuple& slot_tuple : get_slot_tuples(hash)) {
+    for (const Tuple& slot_tuple : std::span<const Tuple>{range_start, range_end}) {
       if (slot_tuple.key == key) {
         on_match(slot_tuple.payload);
       }
@@ -256,7 +283,7 @@ class BasicUnchainedHashTable {
   // Construct the table from `build_side`; the workers of `team` build one partition each at a time (Section 3.3).
   // The table copies the tuples; `build_side` may be destroyed afterward.
   // Requires: `build_side` holds at most `2^32 / 1.125` tuples.
-  BasicUnchainedHashTable(const BasicPartitionedBuildSide<Tuple>& build_side, WorkerTeam& team);
+  BasicUnchainedHashTable(const BasicPartitionedBuildSide<Tuple, CollectionPolicy>& build_side, WorkerTeam& team);
 
   ~BasicUnchainedHashTable() = default;  // DESTRUCTOR
 
@@ -274,12 +301,101 @@ class BasicUnchainedHashTable {
 
   //______________________________________________________________________________________
   // Return the number of tuples stored under `key`, without allocating memory.
-  [[nodiscard]] std::size_t count_matches(JoinKey key) const;
+  //
+  // Defined here, next to `for_each_match`, so that a caller with a probe loop (a benchmark, a query operator)
+  // can inline the probe and keep the hash seeds, the mixing constant and the tag table address in registers
+  // across probes (experiment 029), as the operator of Birler et al. does.
+  [[nodiscard]] std::size_t count_matches(JoinKey key) const {
+    // Nothing is assumed about the argument: every key is legal.
+    //
+    // The filter is tested on its own entry load, before any range is formed (experiment 029), so that the probe
+    // segment stays close to the five instructions and branch of Birler et al.: measured in the server release
+    // binary as seven instructions and a branch, with one miss iteration of the probe loop at 20 instructions
+    // instead of 26. The compiler keeps an entry-offset `lea` for the range loads and a second `andn` whose
+    // result seeds the match counter; removing those two needs hand-written assembly.
+    // Source: Birler et al., Figures 4 and 6. Evidence: research/experiments/029-five-instruction-filter/ab.csv.
+    const KeyHash hash = compute_key_hash(key);
+    if (!directory_.get_elements()[get_slot_index(hash) + 1].could_contain(kBloomTagTable.get_tag(hash))) {
+      return 0;
+    }
+    std::size_t matching_tuple_count = 0;
+    for (const Tuple& slot_tuple : get_slot_tuples(hash)) {
+      if (slot_tuple.key == key) {
+        ++matching_tuple_count;
+      }
+    }
+    return matching_tuple_count;
+  }
+
+  //______________________________________________________________________________________
+  // Return the match counts of every key in `probe_keys`, in input order, probed as a pipeline: first every hash is
+  // computed and its directory entry prefetched, then every surviving key's tuple range is prefetched, and only
+  // then are the ranges scanned. A later stage therefore never waits on memory that an earlier stage requested.
+  // Source: Birler et al., abstract and Section 3.2 ("pipelined probes"); the batching is the form this project
+  // gives it, because the paper shows no probe pipeline code.
+  [[nodiscard]] std::vector<std::size_t> count_matches_batched(std::span<const JoinKey> probe_keys) const {
+    std::vector<std::size_t> match_counts(probe_keys.size(), std::size_t{0});
+    // One block runs through all three stages before the next block starts, so a prefetch of stage 1 is used in
+    // stage 2 while its cache line is still on the way, instead of after millions of later prefetches evicted it.
+    constexpr std::size_t kPipelineBlockSize = 64;
+    // `hashes[i]` = the hash of the i-th key of the current block; `range_is_candidate[i]` = its filter verdict.
+    std::array<KeyHash, kPipelineBlockSize> hashes{};
+    std::array<bool, kPipelineBlockSize> range_is_candidate{};
+
+    for (const std::size_t block_start :
+         std::views::iota(std::size_t{0}, probe_keys.size()) | std::views::stride(kPipelineBlockSize)) {
+      const std::span<const JoinKey> block_keys =
+          probe_keys.subspan(block_start, std::min(kPipelineBlockSize, probe_keys.size() - block_start));
+      // Stage 1: hash every key of the block and ask the processor to load its directory entry.
+      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_keys.size())) {
+        const KeyHash hash = compute_key_hash(block_keys[block_index]);
+        hashes[block_index] = hash;
+        constexpr int kForReading = 0;
+        constexpr int kIntoAllCacheLevels = 3;
+        __builtin_prefetch(&directory_.get_elements()[get_slot_index(hash) + 1], kForReading, kIntoAllCacheLevels);
+      }
+      // Stage 2: test every filter and ask the processor to load the first tuple of every surviving range.
+      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_keys.size())) {
+        const KeyHash hash = hashes[block_index];
+        range_is_candidate[block_index] = get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash));
+        if (!range_is_candidate[block_index]) {
+          continue;
+        }
+        const std::span<const Tuple> slot_tuples = get_slot_tuples(hash);
+        if (!slot_tuples.empty()) {
+          constexpr int kForReading = 0;
+          constexpr int kIntoAllCacheLevels = 3;
+          __builtin_prefetch(slot_tuples.data(), kForReading, kIntoAllCacheLevels);
+        }
+      }
+      // Stage 3: scan the ranges that survived stage 2 and count the matching tuples of each key.
+      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_keys.size())) {
+        if (!range_is_candidate[block_index]) {
+          continue;
+        }
+        for (const Tuple& slot_tuple : get_slot_tuples(hashes[block_index])) {
+          if (slot_tuple.key == block_keys[block_index]) {
+            ++match_counts[block_start + block_index];
+          }
+        }
+      }
+    }
+    return match_counts;
+  }
 
   //______________________________________________________________________________________
   // Return the same count as `count_matches`, but without testing the Bloom filter first, so that the benchmark of
-  // Figure 5 can measure what the filter saves.
-  [[nodiscard]] std::size_t count_matches_without_filter(JoinKey key) const;
+  // Figure 5 can measure what the filter saves. Defined here for the same reason as `count_matches`.
+  [[nodiscard]] std::size_t count_matches_without_filter(JoinKey key) const {
+    // Nothing is assumed about the argument: every key is legal.
+    std::size_t matching_tuple_count = 0;
+    for (const Tuple& slot_tuple : get_slot_tuples(compute_key_hash(key))) {
+      if (slot_tuple.key == key) {
+        ++matching_tuple_count;
+      }
+    }
+    return matching_tuple_count;
+  }
 
   //______________________________________________________________________________________
   // Return whether the Bloom filter of the slot of `key` lets `key` pass: `false` proves that `key` has no match;
@@ -293,6 +409,11 @@ class BasicUnchainedHashTable {
 
 // The table with the 32-byte tuples of the paper.
 using UnchainedHashTable = BasicUnchainedHashTable<BuildTuple>;
+
+// The table as Birler et al. describe it, with the 32-byte tuples of the paper: paper build, paper collection,
+// and no optimization of this project. The hash seeds and the chunk size are labelled assumptions (see
+// `PaperCollectionPolicy`), because the paper states neither.
+using PaperUnchainedHashTable = BasicUnchainedHashTable<BuildTuple, PaperBuildPolicy, PaperCollectionPolicy>;
 
 }  // namespace dse
 

@@ -151,3 +151,10 @@ got 5 to 15 % slower, which no KPI covers; next item E028. `experiments/024-fina
 
 `build_parallel1_large` -24.8 %, `build_parallel2_large` -14.8 %, all others "same". The new KPIs cover the loss
 that E024 saw; with fewer than 4 workers the tuples stay in ordinary stores. `experiments/028-streaming-from-4-workers/`.
+
+## E029 five instructions on the filter path (2026-12-14): kept
+
+`probe_miss_ns` -23.4 %, `probe_half_ns` -9.3 %, `probe_hit_m1_ns` -6.7 %, `probe_hit_m8_ns` -3.1 %, all builds
+"same". `count_matches` is inlined and loads the directory entry once, so the filter segment drops from 8
+instructions and a branch to 7; the paper's 5 needs hand-written assembly and was not bought at that price.
+`experiments/029-five-instruction-filter/`.

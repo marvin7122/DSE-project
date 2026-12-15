@@ -11,9 +11,9 @@ namespace dse {
 struct PerfCounterReading {
   std::uint64_t cycles{};              // CPU cycles while the section ran (`perf` event `cycles`).
   std::uint64_t instructions{};        // Retired instructions (`instructions`).
-  std::uint64_t branch_misses{};       // Mispredicted branches (`branch-misses`).
-  std::uint64_t last_level_misses{};   // Last-level cache misses (`cache-misses`).
-  std::uint64_t level1_data_misses{};  // Level-1 data cache load misses (`L1-dcache-load-misses`).
+  std::uint64_t branch_misses{};       // Number of mispredicted branches (`branch-misses`).
+  std::uint64_t last_level_misses{};   // Number last-level cache misses (`cache-misses`).
+  std::uint64_t level1_data_misses{};  // Number of Level-1 data cache load misses (`L1-dcache-load-misses`).
 };
 
 // Represents a group of hardware performance counters for the calling thread, opened with `perf_event_open(2)`.

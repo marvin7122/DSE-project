@@ -1,0 +1,540 @@
+% Preliminary report: Unchained Hash Tables (Birler et al., DaMoN 2024).
+% Build: cd presentation && latexmk -pdf preliminary-report.tex -> preliminary-report.pdf
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\sisetup{group-separator={,}, group-minimum-digits=4, per-mode=symbol, detect-all}
+\usepackage{pgfplots, pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usepackage{listings}
+\lstdefinestyle{pseudo}{
+  language=C, basicstyle=\ttfamily\footnotesize,
+  commentstyle=\color{gray}\itshape, keywordstyle=\color{oiBlue}\bfseries,
+  columns=fullflexible, keepspaces=true, frame=single, framerule=0.4pt,
+}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\definecolor{oiBlue}{HTML}{0072B2}
+\definecolor{oiOrange}{HTML}{E69F00}
+\definecolor{oiGreen}{HTML}{009E73}
+\pgfplotscreateplotcyclelist{dsecolors}{
+  {oiBlue, mark=*}, {oiOrange, mark=square*}, {oiGreen, mark=triangle*},
+}
+\title[Unchained Hash Tables]{Unchained Hash Tables for Join Processing}
+\subtitle{Preliminary report: Birler et al.\ (DaMoN 2024), implementation and evaluation}
+\author{Marvin Stoetzel}
+\institute[DSE WS26/27]{Practical Course Data Structure Engineering (WS 2026/27) \\ Chair for Decentralized Information Systems and Data Management}
+\date{December 2026}
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\section{Paper}
+
+\begin{frame}{What is a hash join?}
+  \begin{columns}
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item Join: pair rows of two tables by a shared value, the key (example: city number in both tables).
+        \item Build phase: read the small table once, store all rows in a hash table.
+        \item Probe phase: read the large table once, look up each key.
+        \item Match: rows are combined. No match: row is discarded.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{tikzpicture}[box/.style={draw, minimum width=2.6cm, minimum height=0.7cm, font=\small}, >=Stealth]
+        \node[box] (b) at (-1.7,1.5) {small table};
+        \node[box] (p) at (1.7,1.5) {large table};
+        \node[box] (h) at (0,0) {hash table};
+        \node[font=\small] (o) at (0,-1.3) {matches};
+        \draw[->] (b.south) -- (h.north);
+        \draw[->] (p.south) -- (h.north);
+        \draw[->] (h) -- (o);
+        \node[font=\footnotesize] at (-2.0,0.75) {build};
+        \node[font=\footnotesize] at (2.0,0.75) {probe};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Why join hash tables matter}
+  \begin{itemize}
+    \item Hash joins: a large share of analytical query time.
+    \item Asymmetric workload: small build side, probe side orders of magnitude larger.
+    \item Selective joins: most probes miss, so misses must be rejected fast.
+    \item Many cores available: builds must parallelize.
+    \item Duplicate keys must not slow down other keys.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The authors' starting point: four facts about joins}
+  \begin{itemize}
+    \item Asymmetric: small build side, probe side orders of magnitude larger.
+    \item Selective: many probe keys find no partner in the table.
+    \item Scalable: inputs can be large, and modern machines offer many cores.
+    \item Duplicates: many tuples can share a few keys (common in graph data, rare in classic relational benchmarks).
+    \item These four facts, from real workloads, are what the design must serve; the authors note the goals below often conflict with each other.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What the authors require of the table}
+  \begin{itemize}
+    \item Probes first: spend extra work at build time, keep each lookup to a few instructions. Table size a power of two, so the slot index is one bit shift; matching tuples stored side by side for a fast scan.
+    \item Cheap rejection of misses: a small Bloom filter inside each directory entry, tested in a register with no extra memory read; a cheap hardware hash (\texttt{crc32}) that still spreads keys well.
+    \item Parallel build without locks: several build stages over partitions instead of inserting into one shared table; no growing or resizing while tuples arrive.
+    \item Duplicates contained: a directory separate from the tuples, so duplicate keys fill their own stretch and never displace other keys.
+    \item Overall yardsticks: little memory and cache traffic, few executed instructions, parallel scalability, robustness across data distributions.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Why memory decides the speed}
+  \begin{columns}
+    \begin{column}{0.44\textwidth}
+      \begin{tikzpicture}[font=\footnotesize]
+        \draw[fill=oiBlue!15] (0.95,1.9) -- (2.15,1.9) -- (2.15,1.35) -- (0.95,1.35) -- cycle;
+        \node[font=\scriptsize] at (1.55,1.62) {registers};
+        \draw[fill=oiBlue!25] (0.95,1.3) -- (2.15,1.3) -- (2.35,0.75) -- (0.75,0.75) -- cycle;
+        \node at (1.55,1.02) {L1 cache};
+        \draw[fill=oiBlue!35] (0.75,0.7) -- (2.35,0.7) -- (2.6,0.15) -- (0.5,0.15) -- cycle;
+        \node at (1.55,0.42) {L2 cache};
+        \draw[fill=oiBlue!50] (0.5,0.1) -- (2.6,0.1) -- (2.9,-0.45) -- (0.2,-0.45) -- cycle;
+        \node at (1.55,-0.18) {L3 cache};
+        \draw[fill=oiBlue!65] (0.2,-0.5) -- (2.9,-0.5) -- (3.2,-1.05) -- (-0.1,-1.05) -- cycle;
+        \node[text=white, font=\scriptsize] at (1.55,-0.78) {main memory (DRAM)};
+        \node[font=\scriptsize, anchor=west] at (3.35,1.62) {about 1 cycle};
+        \node[font=\scriptsize, anchor=west] at (3.35,1.02) {about 4 cycles};
+        \node[font=\scriptsize, anchor=west] at (3.35,0.42) {about 14 cycles};
+        \node[font=\scriptsize, anchor=west] at (3.35,-0.18) {a few dozen cycles};
+        \node[font=\scriptsize, anchor=west] at (3.35,-0.78) {a few hundred cycles};
+        \node[font=\footnotesize] at (1.55,-1.35) {larger and slower downwards};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Lookup order per core: L1, L2, shared L3, then DRAM.
+        \item Data moves in 64-byte cache lines: scattered reads waste transfers, neighbouring tuples ride along.
+        \item Yardstick for this talk: few, neighbouring addresses win; scattered addresses lose.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Hashing with chaining}
+  \begin{columns}
+    \begin{column}{0.45\textwidth}
+      \begin{tikzpicture}[>=Stealth, font=\small]
+        \node[draw, minimum width=1.6cm, minimum height=0.6cm] (c0) at (0,0.9) {slot};
+        \node[draw, minimum width=1.6cm, minimum height=0.6cm] (c1) at (0,0) {slot};
+        \node[draw, minimum width=1.6cm, minimum height=0.6cm] (c2) at (0,-0.9) {slot};
+        \node[draw, circle, minimum size=0.72cm] (n0) at (2.3,0.9) {t};
+        \node[draw, circle, minimum size=0.72cm] (n1) at (3.3,0.9) {t};
+        \node[draw, circle, minimum size=0.72cm] (n2) at (4.3,0.9) {t};
+        \node[draw, circle, minimum size=0.72cm] (n3) at (2.3,0) {t};
+        \draw[->] (-1.9,0.9) node[left] {hash} -- (c0.west);
+        \draw[->] (c0.east) -- (n0.west);
+        \draw[->] (n0) -- (n1);
+        \draw[->] (n1) -- (n2);
+        \draw[->] (c1.east) -- (n3.west);
+        \node[font=\scriptsize] at (1.1,-1.55) {t = one tuple};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item One chain (linked list) per slot, holding all tuples hashed to that slot.
+        \item Lookup: hash to the slot, walk its chain, compare keys.
+        \item Duplicates lengthen only their own chain.
+        \item Parallel build: easy, each thread prepends to its own chains.
+        \item Drawback: every hop follows a pointer and waits on memory.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Hashing with open addressing}
+  \begin{columns}
+    \begin{column}{0.45\textwidth}
+      \begin{tikzpicture}[>=Stealth, font=\small]
+        \foreach \i in {0,...,6} {\node[draw, minimum width=0.6cm, minimum height=0.6cm] (s\i) at (\i*0.66,0) {};}
+        \node[fill=oiBlue!60, minimum width=0.6cm, minimum height=0.6cm] at (1.32,0) {};
+        \node[fill=oiBlue!60, minimum width=0.6cm, minimum height=0.6cm] at (1.98,0) {};
+        \node[fill=oiBlue!60, minimum width=0.6cm, minimum height=0.6cm] at (2.64,0) {};
+        \draw[->] (1.32,1.2) node[above] {hash} -- (1.32,0.32);
+        \draw[->] (1.6,-0.45) -- (3.3,-0.45) node[right] {step right};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item All tuples in one flat array; each key has a home slot from its hash.
+        \item Collision: take the next free slot. Lookup steps right until key or empty slot.
+        \item No pointers: scans stay inside the array, cache-friendly.
+        \item Drawback: duplicates displace other keys; displacements pile up into long runs.
+        \item Miss: walks a whole run, no early rejection.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \centering The unchained table keeps the directory of chaining and the contiguous storage of open addressing.
+\end{frame}
+
+\begin{frame}{What is a Bloom filter}
+  \begin{columns}
+    \begin{column}{0.46\textwidth}
+      \begin{tikzpicture}[cell/.style={draw, minimum width=0.6cm, minimum height=0.6cm, font=\footnotesize}, set/.style={cell, fill=oiBlue!60}]
+        \foreach \i in {0,...,7} {
+          \ifnum\i=1 \node[set] at (\i*0.66,0.75) {1};\else
+          \ifnum\i=4 \node[set] at (\i*0.66,0.75) {1};\else
+          \ifnum\i=6 \node[set] at (\i*0.66,0.75) {1};\else
+            \node[cell] at (\i*0.66,0.75) {0};\fi\fi\fi
+        }
+        \node[font=\small] at (2.3,1.45) {stored keys set bits 1, 4 and 6};
+        \foreach \i in {0,...,7} {
+          \ifnum\i=1 \node[set] at (\i*0.66,-0.75) {1};\else
+          \ifnum\i=4 \node[set] at (\i*0.66,-0.75) {1};\else
+          \ifnum\i=6 \node[set] at (\i*0.66,-0.75) {1};\else
+          \ifnum\i=3 \node[cell, fill=oiOrange!70] at (\i*0.66,-0.75) {0};\else
+            \node[cell] at (\i*0.66,-0.75) {0};\fi\fi\fi\fi
+        }
+        \node[font=\small] at (2.3,-1.45) {a new key also needs bit 3, which is 0};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}
+        \item Bloom filter: a row of bits summarizing a set of keys, very small.
+        \item Store: set a few bits per key. Lookup: check the same bits.
+        \item Any checked bit 0: key definitely absent, stop at once.
+        \item All checked bits 1: key may be present, check the real data.
+        \item Never a missed key; rare false alarm costs one wasted look, never a wrong answer.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The same example with chaining}
+  Running example: employees with departments Ana 2, Ben 5, Cy 2, Di 7 form the build side; the lookups ask for departments 2 and 4.
+  \vspace{0.4em}
+  \begin{columns}
+    \begin{column}{0.42\textwidth}
+      \begin{tikzpicture}[>=Stealth, font=\small]
+        \node[draw, minimum width=1.7cm, minimum height=0.6cm] (c0) at (0,0.9) {slot 0};
+        \node[draw, minimum width=1.7cm, minimum height=0.6cm] (c1) at (0,0) {slot 1};
+        \node[draw, minimum width=1.7cm, minimum height=0.6cm] (c2) at (0,-0.9) {slot 2};
+        \node[draw, minimum width=1.05cm, minimum height=0.55cm] (n0) at (2.5,0.9) {Ben};
+        \node[draw, minimum width=1.05cm, minimum height=0.55cm] (n1) at (2.5,0) {Ana};
+        \node[draw, minimum width=1.05cm, minimum height=0.55cm] (n2) at (3.85,0) {Cy};
+        \node[draw, minimum width=1.05cm, minimum height=0.55cm] (n3) at (5.2,0) {Di};
+        \draw[->] (c0.east) -- (n0.west);
+        \draw[->] (c1.east) -- (n1.west);
+        \draw[->] (n1) -- (n2);
+        \draw[->] (n2) -- (n3);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \begin{enumerate}
+        \item Lookup 2: hash to slot 1, list head is Ana.
+        \item Ana matches. Follow link to Cy: also matches.
+        \item Follow link to Di: department 7, no match. List ends.
+        \item Lookup 4: hash to slot 0, check Ben, no match, list ends.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  The results are correct, but every step of the first lookup waited on a link stored somewhere in memory.
+\end{frame}
+
+\begin{frame}{The same example with open addressing}
+  \begin{columns}
+    \begin{column}{0.44\textwidth}
+      \begin{tikzpicture}[>=Stealth, font=\small]
+        \foreach \i/\name in {0/Ben,1/Ana,2/Cy,3/Di} {\node[draw, minimum width=0.95cm, minimum height=0.62cm] (s\i) at (\i*1.02,0) {\name};}
+        \node[draw, minimum width=0.95cm, minimum height=0.62cm] (s4) at (4.08,0) {};
+        \foreach \i in {0,...,4} {\node[font=\footnotesize] at (\i*1.02,-0.55) {\i};}
+        \node[font=\footnotesize] at (0,0.95) {home of 5};
+        \draw[->] (0,0.72) -- (s0.north);
+        \node[font=\footnotesize] at (1.02,1.62) {home of 2 and 7};
+        \draw[->] (1.02,1.38) -- (s1.north);
+        \draw[->] (2.04,-0.95) -- (3.06,-0.95) node[right, font=\footnotesize] {Di sits one slot later};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{enumerate}
+        \item Placement: Ana at home slot 1, Cy next at 2, Di (home 1) pushed to 3.
+        \item Lookup 2: start at slot 1, step right: Ana, Cy, Di. Stop only at empty slot 4 (more matches could follow).
+        \item Lookup 4: start at slot 0, step right: Ben, Ana, Cy, Di, then empty slot.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  Nobody followed a link, but the three employees of one slot now sit in slots that belong to other keys.
+\end{frame}
+
+\begin{frame}{The same example with the unchained table}
+  \begin{columns}
+    \begin{column}{0.44\textwidth}
+      \begin{tikzpicture}[>=Stealth, font=\footnotesize, scale=0.8, transform shape]
+        \node[draw, minimum width=2.0cm, minimum height=0.6cm] (d0) at (0,0.7) {slot 0: address, filter};
+        \node[draw, minimum width=2.0cm, minimum height=0.6cm] (d1) at (0,-0.15) {slot 1: address, filter};
+        \node[draw, minimum width=2.0cm, minimum height=0.6cm] (d2) at (0,-1.0) {slot 2: empty};
+        \node[draw, minimum width=1.0cm, minimum height=0.62cm] (t0) at (3.0,0.7) {Ben};
+        \node[draw, minimum width=1.0cm, minimum height=0.62cm] (t1) at (4.05,0.7) {Ana};
+        \node[draw, minimum width=1.0cm, minimum height=0.62cm] (t2) at (5.1,0.7) {Cy};
+        \node[draw, minimum width=1.0cm, minimum height=0.62cm] (t3) at (6.15,0.7) {Di};
+        \draw[->] (d0.east) -- (t0.west);
+        \draw[->] (d1.east) -- (t1.west);
+        \draw[line width=1.2pt] (3.55,0.25) -- (3.55,1.15);
+        \node[font=\footnotesize] at (3.55,-0.42) {boundary};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{enumerate}
+        \item Lookup 2: filter of slot 1 passes, follow its stored address.
+        \item Then read Ana, Cy, Di in order from one stretch. Return Ana and Cy.
+        \item Lookup 4 tests the filter of slot 0. That filter holds the bit pattern of Ben's key, and department 4 needs a bit that Ben never set, so the lookup stops there even though slot 0 is not empty. No employee record is read at all.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  The next slide shows this layout in full.
+\end{frame}
+
+\begin{frame}{The unchained layout (following the paper's Figure 2)}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize, >=Stealth]
+    \node at (0.6,2.55) {\textbf{probing hash}};
+    \draw (0,1.75) rectangle (1.2,2.2);
+    \draw (0.72,1.75) -- (0.72,2.2);
+    \node at (0.36,1.97) {bits};
+    \node[font=\tiny] at (0.96,1.97) {tag};
+    \node[font=\tiny, align=center] at (0.6,1.38) {higher bits $\rightarrow$ slot\\lower bits $\rightarrow$ filter test};
+    \node at (2.75,2.55) {\textbf{directory}};
+    \foreach \i/\col/\y in {0/red/1.95, 1/orange/1.30, 2/blue/0.65, 3/violet/0.0} {
+      \draw (2.0,\y-0.26) rectangle (3.5,\y+0.26);
+      \draw[fill=\col!60, draw=none] (2.05,\y-0.21) rectangle (2.22,\y+0.21);
+      \node[circle, draw, inner sep=1.2pt] (p\i) at (3.55,\y) {};
+    }
+    \node at (2.75,-0.55) {$\vdots$};
+    \node at (5.15,2.55) {\textbf{tuples}};
+    \draw[fill=red!55]    (4.35,1.95) rectangle (5.95,2.27);
+    \draw[fill=red!55]    (4.35,1.63) rectangle (5.95,1.95);
+    \draw[fill=orange!55] (4.35,1.14) rectangle (5.95,1.46);
+    \draw[fill=blue!45]   (4.35,0.49) rectangle (5.95,0.81);
+    \draw[fill=violet!40] (4.35,-0.16) rectangle (5.95,0.16);
+    \node at (5.15,-0.55) {$\vdots$};
+    \draw[->, red]    (p0) -- (3.95,1.95) -- (3.95,2.11) -- (4.35,2.11);
+    \draw[->, orange] (p1) -- (3.95,1.30) -- (4.35,1.30);
+    \draw[->, blue]   (p2) -- (3.95,0.65) -- (4.35,0.65);
+    \draw[->, violet] (p3) -- (3.95,0.0) -- (4.35,0.0);
+    \draw[dashed] (1.2,1.97) -- (2.0,1.95);
+  \end{tikzpicture}
+  \vspace{-0.6em}
+  \footnotesize
+  \begin{itemize}
+    \item Tuples in one contiguous buffer, ordered by hash prefix; each range holds all tuples of one slot, duplicates side by side.
+    \item Each directory entry: a tiny Bloom filter (the coloured strip) plus a pointer to its range, which runs until the next entry's pointer. Equal pointers: empty slot.
+    \item Probe: hash prefix selects the entry, hash suffix tests its filter, then the pointer is followed and the range is scanned in order.
+    \item Not streaming into the final table: a slot's range is fixed only after all its tuples are counted, so the table is probed only after the build and never inserted into.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Rejecting misses without reading tuples}
+  \begin{itemize}
+    \item Step 1: the probe loads its bucket's directory entry. That one 8-byte word holds both the pointer to the tuple range and 16 filter bits, packed into the pointer's unused upper bits, so the filter costs no extra memory and no extra load.
+    \item Step 2: from its key's hash it makes a tag: 4 of the 16 bit positions, from a small precomputed table. Every tuple in the bucket has set its own 4 positions in the stored filter.
+    \item Step 3: if any tag bit is missing in the stored filter, the key is certainly not in this bucket and the probe stops; the tuple range is never read. If all 4 are present, the probe scans the range (a false alarm is possible, a miss of a present key is not).
+  \end{itemize}
+  \vspace{0.3em}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \node[anchor=east] at (2.2,1.55) {stored filter:};
+    \foreach \i in {0,...,15} {
+      \pgfmathsetmacro{\x}{2.4+\i*0.52}
+      \ifnum\i=2 \draw[fill=oiBlue!60] (\x,1.30) rectangle (\x+0.44,1.74);
+      \else\ifnum\i=5 \draw[fill=oiBlue!60] (\x,1.30) rectangle (\x+0.44,1.74);
+      \else\ifnum\i=6 \draw[fill=oiBlue!60] (\x,1.30) rectangle (\x+0.44,1.74);
+      \else\ifnum\i=9 \draw[fill=oiBlue!60] (\x,1.30) rectangle (\x+0.44,1.74);
+      \else \draw (\x,1.30) rectangle (\x+0.44,1.74); \fi\fi\fi\fi
+      \node[font=\tiny] at (\x+0.22,1.52) {\i};
+    }
+    \node[anchor=east] at (2.2,0.75) {probe tag:};
+    \foreach \i in {0,...,15} {
+      \pgfmathsetmacro{\x}{2.4+\i*0.52}
+      \ifnum\i=2 \draw[fill=oiBlue!60] (\x,0.50) rectangle (\x+0.44,0.94);
+      \else\ifnum\i=6 \draw[fill=oiBlue!60] (\x,0.50) rectangle (\x+0.44,0.94);
+      \else\ifnum\i=9 \draw[fill=oiBlue!60] (\x,0.50) rectangle (\x+0.44,0.94);
+      \else\ifnum\i=12 \draw[fill=red!65] (\x,0.50) rectangle (\x+0.44,0.94);
+      \else \draw (\x,0.50) rectangle (\x+0.44,0.94); \fi\fi\fi\fi
+      \node[font=\tiny] at (\x+0.22,0.72) {\i};
+    }
+    \node[font=\small] at (5.6,-0.05) {bit 12 is required by the tag but not set in the filter: reject, no tuple is read};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}[fragile]{Probe in code (paper Figures 4 and 6, simplified)}
+\begin{lstlisting}[style=pseudo]
+slot  = hash >> shift          // index into the directory
+entry = directory[slot]        // one load: pointer + Bloom filter
+tag   = tags[hash mod 2048]    // precomputed 4-bit pattern
+if (tag & ~entry.filter) != 0  // a tag bit is missing
+    return                     // definitely no match here
+for t in bucket(slot)          // the stretch between two marks
+    if t.key == key: emit t
+\end{lstlisting}
+  \begin{itemize}
+    \item Reading guide: angle brackets take the first hash bits as the slot. Pattern table (2048 entries): load the key's 4-bit pattern instead of computing bit positions.
+    \item The test: flip the stored bits, combine with the probe pattern. Nonzero: one needed bit is missing.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Parallel build}
+  \begin{itemize}
+    \item First split the tuple stream by hash into partitions. Memory comes in chunks from a three-level bump allocator, so threads rarely wait for the system allocator.
+    \item Then count tuples per slot; a running total (prefix sum) turns counts into storage ranges.
+    \item Finally copy each tuple into its range, then set the directory addresses.
+    \item Very large tuples: linked, not copied. Cheaper build, slower probes through the list.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How the three-level bump allocator works}
+  \centering
+  \begin{tikzpicture}[font=\small, >=Stealth,
+      lvl/.style={font=\bfseries\small, anchor=east},
+      box/.style={draw, line width=0.8pt, minimum height=0.75cm, align=center}]
+    \node[lvl] at (-0.3,3.55) {Level 1};
+    \node[box, fill=oiBlue!20, minimum width=9.2cm] at (4.6,3.55) {one large chunk: 2 MiB\\[-1pt]{\footnotesize from the system allocator, rarely}};
+    \draw[->, line width=1pt] (4.6,3.1) -- (4.6,2.55);
+    \node[lvl] at (-0.3,2.05) {Level 2};
+    \foreach \i in {0,1,2,3,4,5,6,7} {
+      \node[box, fill=oiBlue!35, minimum width=1.08cm] at ({0.55+\i*1.16},2.05) {};
+    }
+    \node[font=\footnotesize] at (4.6,1.48) {cut into small chunks of 16 KiB: 128 per large chunk, handed out one at a time};
+    \draw[->, line width=1pt] (8.6,1.62) -- (8.6,1.05);
+    \node[font=\footnotesize, anchor=east] at (8.5,1.32) {next small chunk};
+    \node[lvl] at (-0.3,0.55) {Level 3};
+    \node[box, fill=oiBlue!50, minimum width=2.7cm] (c1) at (1.35,0.55) {tuples};
+    \node[box, fill=oiBlue!50, minimum width=2.7cm] (c2) at (4.6,0.55) {tuples};
+    \node[box, fill=oiBlue!15, minimum width=2.7cm] (c3) at (7.85,0.55) {next tuple $\rightarrow$};
+    \draw[->, line width=1pt] (c1.east) -- (c2.west);
+    \draw[->, line width=1pt] (c2.east) -- (c3.west);
+    \node[font=\footnotesize] at (4.6,-0.18) {one partition fills its chunks tuple by tuple; full chunk $\rightarrow$ link in the next small chunk};
+  \end{tikzpicture}
+  \vspace{0.4em}
+  \begin{itemize}
+    \item Bump allocator: hand out memory by moving a pointer forward; no search for free space, no allocation per tuple.
+    \item Each partition owns a chain of small chunks; each worker owns an allocator, so collecting needs no lock.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Build in code (paper Figures 9 and 10, simplified)}
+\begin{lstlisting}[style=pseudo]
+// 1. collect: partition the incoming stream
+part = hash >> (64 - log2(P))
+append tuple to small chunk of part   // bump a pointer
+
+// 2. count, then prefix-sum over the directory
+directory[slot] += 1   // one counter per bucket
+prefix-sum(directory)  // counters become ranges
+
+// 3. copy tuples into their final ranges
+*target[slot] = tuple; target[slot] += 1
+\end{lstlisting}
+  \begin{itemize}
+    \item Reading guide: $P$ = number of partitions, chosen by the first hash bits. Counts give each slot its size; the running total gives its start; the copy writes at the start mark and moves it forward.
+  \end{itemize}
+\end{frame}
+
+\section{Implementation and evaluation}
+
+\begin{frame}{What is implemented}
+  \begin{itemize}
+    \item As in the paper: directory with Bloom tags, contiguous bucket storage, hash partitioning, parallel build.
+    \item Competitors, measured the same way: chained table; Robin Hood table (open addressing, keys displaced to nearby slots).
+    \item Additions on top: huge memory pages; larger collection chunks; early loading of data (prefetch); cache-bypassing stores for large builds with at least four workers; linking very large tuples.
+    \item Full database queries (TPC-H): need a whole query engine, future work.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Recap: what a modern processor offers}
+  \begin{itemize}
+    \item Many cores, each with private L1 and L2 caches; one L3 cache shared by a group of cores (32 MiB on the measurement machine).
+    \item Data in 64-byte cache lines, plus instructions that start loading data before it is needed (prefetch).
+    \item Special instructions for common work: \texttt{crc32} for hashing keys, bit-test instructions for filter checks, wide vector registers that compare several tuples at once.
+    \item Huge memory pages of 2 MiB instead of 4 KiB: far fewer entries in the address-translation cache (TLB).
+    \item Stores that may bypass the cache and go straight to memory, for data that will not be read again soon.
+  \end{itemize}
+\end{frame}
+\section{Results}
+
+\begin{frame}{Build throughput depends on the build-side size}
+  \begin{columns}
+    \begin{column}{0.58\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=0.58\linewidth, grid=major,
+            grid style={gray!25}, xlabel={Threads}, ylabel={GB/s},
+            xmode=log, log basis x=2, xtick={1,8,16,32}, xticklabels={1,8,16,32},
+            legend style={at={(0.5,-0.28)}, anchor=north, legend columns=2, font=\scriptsize, draw=none},
+            cycle list name=dsecolors, thick]
+          \addplot coordinates {(1,4.11) (2,6.95) (4,9.80) (8,12.51) (16,11.96) (32,10.90)};
+          \addplot coordinates {(1,2.47) (2,4.43) (4,6.86) (8,8.77) (16,8.74) (32,8.59)};
+          \addplot coordinates {(1,2.06) (2,3.54) (4,5.12) (8,4.95) (16,4.87) (32,3.32)};
+          \addplot[black, dashed, thick, mark=none] coordinates {(1,4.42) (2,7.82) (4,12.10) (8,17.29) (16,10.95) (32,11.00)};
+          \addplot[gray, dashed, thick, mark=none] coordinates {(1,2.05) (2,3.23) (4,4.57) (8,5.76) (16,6.29) (32,6.24)};
+          \legend{unchained 720k (23 MB), unchained 7.2M (230 MB), unchained 72M (2.3 GB), chained 720k, chained 7.2M}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item Build only: build-side bytes / total build time; higher = faster. Legend = build-side tuples inserted, 32 bytes each.
+        \item Chaining (dashed) wins only at 720k tuples, up to 8 threads. At 16 threads it falls from 17.3 to 11.0 GB/s once the threads span both core groups --- its shared atomic bucket heads cross between the two L3 caches (placement-verified) --- so the unchained build passes it. At 7.2M tuples, chaining stays below unchained throughout.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lookup speed: the unchained table wins in all three cases}
+  {\small Setup: table built from 720,720 tuples of 32 bytes. One probe = look up one key, return every tuple stored under it. Lower = faster. Row order: unchained, chaining, open addressing (Robin Hood variant).}
+  \vspace{0.5em}
+  \begin{columns}
+    \begin{column}{0.52\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[ybar, width=\linewidth, height=0.50\linewidth, grid=major,
+            grid style={gray!25}, ylabel={ns per probe}, xtick={1,2,3}, ymin=0, ymax=90, xmin=0.3, xmax=3.7,
+            xlabel={how often the probe key is stored in the table},
+            xticklabels={never, once, 16 times}, bar width=9pt,
+            legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, font=\scriptsize, draw=none}, cycle list name=dsecolors]
+          \addplot coordinates {(1,1.8) (2,9.8) (3,17.5)};
+          \addplot coordinates {(1,2.9) (2,20.2) (3,74.3)};
+          \addplot coordinates {(1,19.8) (2,21.2) (3,69.7)};
+          \legend{Unchained, Chaining, Open addressing}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{Never stored: 0 tuples returned.} The probe must only reject. 1.8 ns, 2.9 ns, 19.8 ns: the filter inside the directory entry rejects at once; open addressing must step through occupied slots.
+        \item \textbf{Stored once: 1 tuple returned.} 9.8 ns, 20.2 ns, 21.2 ns.
+        \item \textbf{Stored 16 times: all 16 returned.} 17.5 ns, 74.3 ns, 69.7 ns: unchained reads one stretch in order; chaining follows 16 links; open addressing steps through 16 slots.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What made it faster}
+  {\small Each change was switched on alone against the same code without it (standard workload: 720,720 build tuples of 32 bytes, one thread unless stated). Percentages are time saved.}
+  \vspace{0.4em}
+  \begin{itemize}
+    \item \textbf{Huge memory pages (2 MiB instead of 4 KiB).} The processor caches address translations (TLB) per page: hundreds of thousands of pages at 4 KiB, only hundreds at 2 MiB. TLB misses fell from 76.6 to 6.0 million. Eight matches 50 \% faster, one match 29 \%, fresh builds 33 \%.
+    \item \textbf{Early loading (prefetch) of the copy target.} While copying tuples into their final ranges, the processor loads the target lines before the copy writes them, so the wait for memory happens earlier. Builds into reused memory 6 \% faster; into fresh memory 3 \% slower, because first touching new pages dominates there.
+  \end{itemize}
+\end{frame}
+
+\end{document}

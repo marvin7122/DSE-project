@@ -62,6 +62,7 @@ format:
 
 format-check:
 	@if [ -n "$(CPP_FILES)" ]; then clang-format --dry-run --Werror $(CPP_FILES); fi
+	@awk 'length > 120 {print FILENAME ":" FNR ": line is " length " columns, over the 120-column limit"; bad=1} END {exit bad}' $(CPP_FILES)
 
 lint: debug
 	@if [ -n "$(filter %.cpp,$(CPP_FILES))" ]; then clang-tidy -p build/debug $(filter %.cpp,$(CPP_FILES)); fi

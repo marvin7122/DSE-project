@@ -30,8 +30,9 @@ void prefetch_for_writing(std::span<const std::byte> bytes) {
 }  // namespace
 
 //______________________________________________________________________________________
-template <typename Tuple>
-std::size_t BasicUnchainedHashTable<Tuple>::slot_count_for(std::size_t tuple_count, PartitionCount partition_count) {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+std::size_t BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::slot_count_for(
+    std::size_t tuple_count, PartitionCount partition_count) {
   // `1.125 * tuple_count`, rounded up, in integer arithmetic: `tuple_count + ceil(tuple_count / 8)`.
   const std::size_t scaled_tuple_count = tuple_count + ((tuple_count + 7) / 8);
   const std::size_t slot_count =
@@ -43,14 +44,15 @@ std::size_t BasicUnchainedHashTable<Tuple>::slot_count_for(std::size_t tuple_cou
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-auto BasicUnchainedHashTable<Tuple>::size_for(std::size_t tuple_count, PartitionCount partition_count) -> TableSize {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+auto BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::size_for(
+    std::size_t tuple_count, PartitionCount partition_count) -> TableSize {
   return TableSize{.tuple_count = tuple_count, .slot_count = slot_count_for(tuple_count, partition_count)};
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-BasicUnchainedHashTable<Tuple>::BasicUnchainedHashTable(TableSize table_size)
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHashTable(TableSize table_size)
     : slot_shift_{64U - static_cast<unsigned>(std::countr_zero(table_size.slot_count))},
       directory_(table_size.slot_count + 1),
       tuples_{table_size.tuple_count} {
@@ -59,8 +61,8 @@ BasicUnchainedHashTable<Tuple>::BasicUnchainedHashTable(TableSize table_size)
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-void BasicUnchainedHashTable<Tuple>::set_sentinel() {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::set_sentinel() {
   DirectoryEntry sentinel{};
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the directory layout stores addresses as integers.
   sentinel.set_tuple_address(reinterpret_cast<std::uint64_t>(tuples_.get_elements().data()));
@@ -68,22 +70,33 @@ void BasicUnchainedHashTable<Tuple>::set_sentinel() {
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
 template <typename ForEachTuple>
-void BasicUnchainedHashTable<Tuple>::build_slot_range(std::span<DirectoryEntry> slot_entries,
-                                                      std::span<Tuple> slot_tuples, ForEachTuple for_each_tuple) {
+void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_slot_range(
+    std::span<DirectoryEntry> slot_entries, std::span<Tuple> slot_tuples, ForEachTuple for_each_tuple) {
   const std::span<DirectoryEntry> directory = directory_.get_elements();
 
   // The build is a counting sort by slot index (function `postProcessBuild` in Figure 10): count the tuples per slot,
   // turn the counts into range starts with an exclusive prefix sum, then copy every tuple to the current start of its
-  // slot's range and advance that start. The paper reads a hash that is stored in the tuple. Here the hash is computed
-  // again, which takes two `crc32` instructions and one multiplication and keeps the tuple at 32 bytes.
+  // slot's range and advance that start. The paper reads a hash that is stored in the tuple. The optimized build
+  // computes the hash again instead, which takes two `crc32` instructions and one multiplication and keeps the
+  // tuple at 32 bytes; the paper build (`PaperBuildPolicy`) stores the hashes of its range and reuses them.
+
+  // `stored_hashes[i]` = the hash of the i-th tuple that `for_each_tuple` visits; filled only for the paper build,
+  // whose two passes then read the hash from the tuple's side array as in Figure 10.
+  std::vector<KeyHash> stored_hashes{};
+  if constexpr (BuildPolicy::kStoreBuildHashes) {
+    stored_hashes.reserve(slot_tuples.size());
+  }
 
   // Phase 1: count the bytes of every slot's tuples in the upper bits of its entry, and add every tuple's tag to its
   // slot's filter.
   std::ranges::fill(slot_entries, DirectoryEntry{});
-  for_each_tuple([this, directory](const Tuple& build_tuple) {
+  for_each_tuple([this, directory, &stored_hashes](const Tuple& build_tuple) {
     const KeyHash hash = compute_key_hash(build_tuple.key);
+    if constexpr (BuildPolicy::kStoreBuildHashes) {
+      stored_hashes.push_back(hash);
+    }
     directory[get_slot_index(hash) + 1].count_tuple(kBloomTagTable.get_tag(hash));
   });
 
@@ -103,13 +116,24 @@ void BasicUnchainedHashTable<Tuple>::build_slot_range(std::span<DirectoryEntry> 
   // Optimization E026: load the target range into the cache before the copy writes to it in random order.
   // Source: Chen et al., "Improving Hash Join Performance through Prefetching", ICDE 2004.
   // Evidence: research/experiments/026-prefetch-again/ab.csv.
-  prefetch_for_writing(std::as_bytes(slot_tuples));
+  if constexpr (BuildPolicy::kPrefetchCopyTarget) {
+    prefetch_for_writing(std::as_bytes(slot_tuples));
+  }
 
   // Phase 3: copy every tuple to the current start of its slot's range, then advance that start by one. Once all
   // tuples of a slot are copied, its address has moved from the start to the end of its range, which is
   // the meaning that probes expect.
-  for_each_tuple([this, directory](const Tuple& build_tuple) {
-    DirectoryEntry& slot_entry = directory[get_slot_index(compute_key_hash(build_tuple.key)) + 1];
+  std::size_t visited_tuple_index = 0;
+  for_each_tuple([this, directory, &stored_hashes, &visited_tuple_index](const Tuple& build_tuple) {
+    const KeyHash hash = [&]() {
+      if constexpr (BuildPolicy::kStoreBuildHashes) {
+        return stored_hashes[visited_tuple_index];
+      } else {
+        return compute_key_hash(build_tuple.key);
+      }
+    }();
+    ++visited_tuple_index;
+    DirectoryEntry& slot_entry = directory[get_slot_index(hash) + 1];
     *slot_entry.get_tuple_address() = build_tuple;
     slot_entry.advance_past_tuple();
   });
@@ -119,9 +143,9 @@ void BasicUnchainedHashTable<Tuple>::build_slot_range(std::span<DirectoryEntry> 
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-void BasicUnchainedHashTable<Tuple>::build_partitions(const BasicPartitionedBuildSide<Tuple>& build_side,
-                                                      WorkerTeam& team) {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_partitions(
+    const BasicPartitionedBuildSide<Tuple, CollectionPolicy>& build_side, WorkerTeam& team) {
   // A partition's tuples start behind the tuples of all earlier partitions (`prevCount` in Figure 10).
   const std::vector<std::size_t> tuple_counts = build_side.count_tuples_per_partition();
   std::vector<std::size_t> first_tuple_indices(tuple_counts.size());
@@ -141,24 +165,27 @@ void BasicUnchainedHashTable<Tuple>::build_partitions(const BasicPartitionedBuil
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-PartitionCount BasicUnchainedHashTable<Tuple>::partition_count_for(std::span<const Tuple> build_tuples) {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+PartitionCount BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::partition_count_for(
+    std::span<const Tuple> build_tuples) {
   constexpr std::size_t kLargestPartitionByteCount = std::size_t{1} << 17U;
   return PartitionCount::round_up((build_tuples.size_bytes() + kLargestPartitionByteCount - 1) /
                                   kLargestPartitionByteCount);
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-BasicUnchainedHashTable<Tuple>::BasicUnchainedHashTable(std::span<const Tuple> build_tuples)
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHashTable(
+    std::span<const Tuple> build_tuples)
     : BasicUnchainedHashTable(size_for(build_tuples.size(), partition_count_for(build_tuples))) {
   set_sentinel();
 
   const PartitionCount partition_count = partition_count_for(build_tuples);
   if (partition_count.get_count() > 1) {
     WorkerTeam calling_thread_only{1};
-    build_partitions(BasicPartitionedBuildSide<Tuple>{build_tuples, partition_count, calling_thread_only},
-                     calling_thread_only);
+    build_partitions(
+        BasicPartitionedBuildSide<Tuple, CollectionPolicy>{build_tuples, partition_count, calling_thread_only},
+        calling_thread_only);
     return;
   }
   build_slot_range(directory_.get_elements().subspan(1), tuples_.get_elements(), [build_tuples](auto visit_tuple) {
@@ -169,52 +196,36 @@ BasicUnchainedHashTable<Tuple>::BasicUnchainedHashTable(std::span<const Tuple> b
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-BasicUnchainedHashTable<Tuple>::BasicUnchainedHashTable(const BasicPartitionedBuildSide<Tuple>& build_side,
-                                                        WorkerTeam& team)
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHashTable(
+    const BasicPartitionedBuildSide<Tuple, CollectionPolicy>& build_side, WorkerTeam& team)
     : BasicUnchainedHashTable(size_for(build_side.count_tuples(), build_side.get_partition_count())) {
   set_sentinel();
   build_partitions(build_side, team);
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-std::vector<Payload> BasicUnchainedHashTable<Tuple>::lookup(JoinKey key) const {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+std::vector<Payload> BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::lookup(JoinKey key) const {
   // Nothing is assumed about the argument: every key is legal.
   std::vector<Payload> matching_payloads{};
   for_each_match<true>(key, [&matching_payloads](Payload payload) { matching_payloads.push_back(payload); });
   return matching_payloads;
 }
 
-//______________________________________________________________________________________
-template <typename Tuple>
-std::size_t BasicUnchainedHashTable<Tuple>::count_matches(JoinKey key) const {
-  // Nothing is assumed about the argument: every key is legal.
-  std::size_t matching_tuple_count = 0;
-  for_each_match<true>(key, [&matching_tuple_count](Payload) { ++matching_tuple_count; });
-  return matching_tuple_count;
-}
+// `count_matches` and `count_matches_without_filter` are defined in the header (experiment 029).
 
 //______________________________________________________________________________________
-template <typename Tuple>
-std::size_t BasicUnchainedHashTable<Tuple>::count_matches_without_filter(JoinKey key) const {
-  // Nothing is assumed about the argument: every key is legal.
-  std::size_t matching_tuple_count = 0;
-  for_each_match<false>(key, [&matching_tuple_count](Payload) { ++matching_tuple_count; });
-  return matching_tuple_count;
-}
-
-//______________________________________________________________________________________
-template <typename Tuple>
-bool BasicUnchainedHashTable<Tuple>::could_contain(JoinKey key) const {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+bool BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::could_contain(JoinKey key) const {
   // Nothing is assumed about the argument: every key is legal.
   const KeyHash hash = compute_key_hash(key);
   return get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash));
 }
 
 //______________________________________________________________________________________
-template <typename Tuple>
-std::size_t BasicUnchainedHashTable<Tuple>::get_slot_count() const {
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+std::size_t BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::get_slot_count() const {
   return count_directory_slots();
 }
 
@@ -223,5 +234,6 @@ template class BasicUnchainedHashTable<SizedBuildTuple<32>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<64>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<128>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<256>>;
+template class BasicUnchainedHashTable<SizedBuildTuple<32>, PaperBuildPolicy, PaperCollectionPolicy>;
 
 }  // namespace dse

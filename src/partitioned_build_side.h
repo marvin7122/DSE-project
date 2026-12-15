@@ -19,6 +19,20 @@
 
 namespace dse {
 
+// Represents how a tuple collector writes its chunks: the optimized collection of this project.
+struct OptimizedCollectionPolicy {
+  static constexpr std::size_t kSmallChunkBytes = 16'384;  // The chunk size kept by experiment 022.
+  static constexpr bool kUseStreamingStores = true;        // The switch of experiments 021 and 028.
+};
+
+// Represents the collection exactly as Birler et al. describe it: the paper relies on its small chunks for the
+// write-combine effect (Section 3.3.1) and uses no non-temporal stores. The paper states no chunk size; 4 KiB is
+// the page size that its small chunks share, kept as a labelled assumption of this project.
+struct PaperCollectionPolicy {
+  static constexpr std::size_t kSmallChunkBytes = 4'096;
+  static constexpr bool kUseStreamingStores = false;
+};
+
 // Represents the build tuples that one worker has collected, separated by hash partition.
 //
 // Idea (Birler et al., Section 3.3.1 and Figure 9): the number of tuples is unknown while they arrive, and one
@@ -28,15 +42,15 @@ namespace dse {
 // many partitions share one large chunk, writing to many partitions touches few memory pages.
 //
 // Aligned to a cache line, so that the collectors of two workers never share one.
-template <typename Tuple>
+template <typename Tuple, typename CollectionPolicy = OptimizedCollectionPolicy>
 class alignas(64) BasicTupleCollector {
  private:
   // Optimization E022: chunks of 16 KiB instead of 4 KiB, so that a partition needs new memory less often and its
   // tuples lie in longer contiguous pieces for the two passes of the construction. Source: Birler et al., Section 3.3.1
   // (small chunks per partition; the paper does not state their size). Evidence:
   // research/experiments/022-chunks-of-16-kib/ab.csv.
-  static constexpr std::size_t kSmallChunkBytes = 16'384;
-  static constexpr std::size_t kSmallChunksPerLargeChunk = 128;  // 2 MiB, one huge page.
+  static constexpr std::size_t kSmallChunkBytes = CollectionPolicy::kSmallChunkBytes;
+  static constexpr std::size_t kSmallChunksPerLargeChunk = (std::size_t{2} << 20U) / kSmallChunkBytes;  // 2 MiB.
   // As many tuples as fit next to the link: 511 tuples of 32 bytes, 63 tuples of 256 bytes.
   static constexpr std::size_t kTuplesPerSmallChunk = (kSmallChunkBytes - sizeof(void*)) / sizeof(Tuple);
   // Whether two tuples share a cache line. Larger tuples fill whole cache lines.
@@ -217,21 +231,23 @@ class alignas(64) BasicTupleCollector {
 // parallel build of `BasicUnchainedHashTable`.
 //
 // All collectors use the same partition count, because only this class creates them.
-template <typename Tuple>
+template <typename Tuple, typename CollectionPolicy = OptimizedCollectionPolicy>
 class BasicPartitionedBuildSide {
  private:
   PartitionCount partition_count_;  // The partition count of every collector.
-  std::vector<BasicTupleCollector<Tuple>>
+  std::vector<BasicTupleCollector<Tuple, CollectionPolicy>>
       collectors_;  // One collector per worker, so that collecting needs no synchronization.
 
   //______________________________________________________________________________________
   // Return one empty collector for each of `worker_count` workers.
-  [[nodiscard]] static std::vector<BasicTupleCollector<Tuple>> create_collectors(PartitionCount partition_count,
-                                                                                 std::size_t worker_count);
+  [[nodiscard]] static std::vector<BasicTupleCollector<Tuple, CollectionPolicy>> create_collectors(
+      PartitionCount partition_count, std::size_t worker_count);
 
   //______________________________________________________________________________________
   // Return the collectors of all workers.
-  [[nodiscard]] std::span<const BasicTupleCollector<Tuple>> view_collectors() const { return collectors_; }
+  [[nodiscard]] std::span<const BasicTupleCollector<Tuple, CollectionPolicy>> view_collectors() const {
+    return collectors_;
+  }
 
   //______________________________________________________________________________________
   // Return the partition count.
@@ -265,7 +281,7 @@ class BasicPartitionedBuildSide {
   // Requires: `partition_index` is below the partition count.
   template <typename VisitTuple>
   void for_each_tuple(std::size_t partition_index, VisitTuple visit_tuple) const {
-    for (const BasicTupleCollector<Tuple>& collector : view_collectors()) {
+    for (const BasicTupleCollector<Tuple, CollectionPolicy>& collector : view_collectors()) {
       collector.for_each_tuple(partition_index, visit_tuple);
     }
   }
@@ -273,6 +289,9 @@ class BasicPartitionedBuildSide {
 
 // The build side with the 32-byte tuples of the paper.
 using PartitionedBuildSide = BasicPartitionedBuildSide<BuildTuple>;
+
+// The build side with the collection of Birler et al. and the 32-byte tuples of the paper.
+using PaperPartitionedBuildSide = BasicPartitionedBuildSide<BuildTuple, PaperCollectionPolicy>;
 
 }  // namespace dse
 
