@@ -492,9 +492,11 @@ prefix-sum(directory)  // counters become ranges
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.42\textwidth}
+      \footnotesize
       \begin{itemize}
         \item Build only: build-side bytes / total build time; higher = faster. Legend = build-side tuples inserted, 32 bytes each.
-        \item Chaining (dashed) wins only at 720k tuples, up to 8 threads. At 16 threads it falls from 17.3 to 11.0 GB/s once the threads span both core groups --- its shared atomic bucket heads cross between the two L3 caches (placement-verified) --- so the unchained build passes it. At 7.2M tuples, chaining stays below unchained throughout.
+        \item Chaining (dashed) wins only at 720k tuples, up to 8 threads. The size changes its directory: about 1 million bucket heads (8 MiB) at 720k, fitting one 32 MiB L3 cache; about 8 million heads (64 MiB) at 7.2M, so its random links mostly miss the cache. The unchained build uses partitions of at most 128 KiB that stay in L2 either way, so at 7.2M chaining stays below it throughout.
+        \item Why the bucket heads are atomic: all threads insert into the same shared heads and can hit the same bucket at once. One atomic exchange swaps the head, an atomic or adds the filter bits, so no tuple is lost. From 16 threads, the heads span both core groups and their lines cross the two L3 caches: chaining falls 17.3 to 11.0 GB/s, unchained passes it.
       \end{itemize}
     \end{column}
   \end{columns}
