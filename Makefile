@@ -13,6 +13,7 @@
 #   make release    Release build for measurements, binaries in build/release/
 #   make profile    -O2 + debug info + frame pointers, binaries in build/profile/ (for perf)
 #   make micro      build and run the Google Benchmark suite bench/micro/ (the cases that CodSpeed tracks in CI)
+#   make perf-report  quick performance report of this machine in build/perf-report/ (as the perf workflow; trends only)
 #   make test       Debug build + all tests
 #   make format     auto-format in place (helper, NOT part of any gate)
 #   make format-check   formatting check without changes (for hooks and CI)
@@ -49,6 +50,10 @@ profile:
 	cmake --preset profile
 	cmake --build --preset profile
 
+perf-report: release profile
+	PROFILE_BENCH_DIR=build/profile/bench tools/perf/run_perf_report.sh build/release/bench build/perf-report --quick
+	python3 tools/perf/plot_figures.py build/perf-report
+
 micro:
 	cmake --preset micro
 	cmake --build --preset micro --target dse_micro_bench
@@ -82,4 +87,4 @@ setup-hooks:
 	git config core.hooksPath tools/githooks
 	@echo "hooks active: tools/githooks (pre-commit: format-check, pre-push: daily)"
 
-.PHONY: all check daily weekly debug release profile micro test check-includes format format-check lint setup-hooks clean
+.PHONY: all check daily weekly debug release profile micro perf-report test check-includes format format-check lint setup-hooks clean

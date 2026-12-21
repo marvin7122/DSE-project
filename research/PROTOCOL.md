@@ -16,6 +16,9 @@ techniques, one documented and measured step at a time, without breaking correct
    baseline binary A and candidate binary B run alternately, A B A B ..., 9 rounds each (5 up to E017), pinned to
    one core
    (`taskset -c 2`). Alternating cancels slow drift (thermal state, other load); pinning removes migrations.
+   `research/bench_server.sh experiment <NNN-slug>` runs steps 3 to 4 from a local checkout (A = HEAD, B = the working
+   tree): it refuses to start unless the slot is reserved and the server idle, runs detached from the SSH session, and
+   copies the artifacts back into the experiment directory.
 5. Decide with the fixed rule of `bench/ab_compare.cpp`. It compares every B run with every A run (81 pairs):
    better = B wins at least 74 pairs and has the lower median, no matter by how little; slower = the mirror, by less
    than 4 %; worse = the mirror, by 4 % or more; else same.

@@ -1,0 +1,81 @@
+# Performance report on a GitHub-hosted runner: builds the release and profile presets, runs
+# tools/perf/run_perf_report.sh (KPIs, the data of Figures 3, 5, 7 and 12, perf stat, perf record with a flame graph),
+# plots the figures, compares the KPIs with the last report of main, and uploads everything as the artifact
+# perf-report-<commit>. The summary appears on the run page.
+#
+# The runners are shared virtual machines with 4 CPUs and no reserved cores: their numbers show trends and catch
+# breakage. The evidence for a change comes from the benchmark server (research/bench_server.sh, research/PROTOCOL.md).
+name: perf
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "quick (two Figure 12 sizes, one run) or full (three sizes, three runs; about three times longer)"
+        type: choice
+        options: [quick, full]
+        default: quick
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "bench/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "tools/perf/**"
+      - ".github/workflows/perf.yml"
+
+permissions:
+  contents: read
+  actions: read  # to download the report of the last run on main for the comparison
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain, perf, matplotlib and FlameGraph
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libgtest-dev libgmock-dev python3-matplotlib
+          sudo apt-get install -y linux-tools-common "linux-tools-$(uname -r)" || echo "no perf for this kernel"
+          sudo sysctl -w kernel.perf_event_paranoid=1
+          git clone -q https://github.com/brendangregg/FlameGraph.git "$RUNNER_TEMP/FlameGraph"
+          git -C "$RUNNER_TEMP/FlameGraph" checkout -q 41fee1f99f9276008b7cd112fca19dc3ea84ac32
+      - name: Build
+        run: |
+          for preset in release profile; do
+            cmake --preset "$preset"
+            cmake --build --preset "$preset"
+          done
+      - name: Run the benchmarks
+        env:
+          PROFILE_BENCH_DIR: build/profile/bench
+          FLAMEGRAPH_DIR: ${{ runner.temp }}/FlameGraph
+        run: tools/perf/run_perf_report.sh build/release/bench perf-report "--${{ inputs.mode || 'quick' }}"
+      - name: Download the last report of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list -R "$GITHUB_REPOSITORY" -w perf -b main -s success -L 1 --json databaseId \
+            --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ] && gh run download "$run_id" -R "$GITHUB_REPOSITORY" -p 'perf-report-*' -D baseline; then
+            baseline_dir=$(find baseline -name 'kpis_run1.csv' -printf '%h\n' | head -n 1)
+            if [ -n "$baseline_dir" ]; then
+              echo "BASELINE_DIR=$baseline_dir" >> "$GITHUB_ENV"
+            fi
+          fi
+      - name: Plot and summarize
+        run: |
+          python3 tools/perf/plot_figures.py perf-report ${BASELINE_DIR:+--baseline "$BASELINE_DIR"} > /dev/null
+          cat perf-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perf-report-${{ github.sha }}
+          path: perf-report/
+          retention-days: 90
