@@ -6,7 +6,9 @@ Advisors: M.Sc. Marcus Müller, M.Sc. Duy Nguyen.
 
 Topic: implement and evaluate the unchained hash table from Birler et al.,
 "Simple, Efficient, and Robust Hash Tables for Join Processing" (DaMoN 2024),
-`docs/reading/birler2024.pdf`.
+[doi:10.1145/3662010.3663442](https://doi.org/10.1145/3662010.3663442).
+
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://codspeed.io/marvin7122/DSE-project)
 
 
 ## Layout
@@ -16,5 +18,4 @@ Topic: implement and evaluate the unchained hash table from Birler et al.,
 | `journal.md`    | Developer journal, newest entry on top                    |
 | `report/`       | LaTeX research report (`make` -> `report/build/main.pdf`) |
 | `research/experiments/` | Performance changes with their raw measurements     |
-| `docs/reading/` | Papers and reading-method guides                          |
-| `docs/dse-ws26.pdf` | Course intro slides                                   |
+| `bench/micro/`  | Google Benchmark suite that CodSpeed tracks in CI (`make micro`) |

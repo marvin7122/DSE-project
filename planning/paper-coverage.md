@@ -1,6 +1,6 @@
 # What the paper describes and what exists here
 
-Source: Birler et al., DaMoN 2024 (`docs/reading/birler2024.pdf`). The order of the open rows is the proposed work order.
+Source: Birler et al., DaMoN 2024 ([doi:10.1145/3662010.3663442](https://doi.org/10.1145/3662010.3663442)). The order of the open rows is the proposed work order.
 
 | Part of the paper | Section, figure | State |
 |-------------------|-----------------|-------|

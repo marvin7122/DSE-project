@@ -1,3 +1,12 @@
 # CMake build trees (`make`, CMake presets, CLion).
 build/
 cmake-build-*/
+
+# LaTeX build artifacts of the presentation (the report builds into report/build/).
+presentation/*.aux
+presentation/*.log
+presentation/*.nav
+presentation/*.out
+presentation/*.snm
+presentation/*.toc
+presentation/*.vrb
