@@ -4,6 +4,7 @@
 #   src/    library `dse_hash`: the hash tables and their building blocks (every `src/*.cpp` is compiled in)
 #   tests/  GoogleTest suite `dse_tests`: every `tests/*_test.cpp` is one part of the suite
 #   bench/  benchmark programs: every `bench/*.cpp` becomes its own executable
+#   bench/micro/  Google Benchmark suite for CodSpeed, only with `-DDSE_MICRO_BENCH=ON` (downloads Google Benchmark)
 #
 # Build types (see `CMakePresets.json` and the `Makefile` targets):
 #   Debug           -O0, AddressSanitizer + UndefinedBehaviorSanitizer, assertions on: for tests
@@ -24,6 +25,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # The paper's hash function uses the `crc32` instruction (SSE4.2), so every build targets at least that ISA level.
 # `-march=native` additionally tunes for the machine that compiles: build on the machine you measure on.
 option(DSE_NATIVE "Compile with -march=native (otherwise only -msse4.2)" ON)
+# The Google Benchmark suite downloads Google Benchmark when CMake configures, so it is off unless asked for: the gates
+# configure without network access.
+option(DSE_MICRO_BENCH "Build the Google Benchmark suite bench/micro (downloads Google Benchmark)" OFF)
 
 # Collects the compile options of the project's own targets. Third-party code (GoogleTest) does not link this target,
 # so its headers stay free of the strict warnings.
@@ -43,6 +47,9 @@ target_link_options(dse_compile_options INTERFACE $<$<CONFIG:Debug>:-fsanitize=a
 
 add_subdirectory(src)
 add_subdirectory(bench)
+if(DSE_MICRO_BENCH)
+  add_subdirectory(bench/micro)
+endif()
 
 enable_testing()
 add_subdirectory(tests)

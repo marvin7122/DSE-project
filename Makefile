@@ -12,13 +12,16 @@
 #   make check      alias of daily (kept for habit)
 #   make release    Release build for measurements, binaries in build/release/
 #   make profile    -O2 + debug info + frame pointers, binaries in build/profile/ (for perf)
+#   make micro      build and run the Google Benchmark suite bench/micro/ (the cases that CodSpeed tracks in CI)
 #   make test       Debug build + all tests
 #   make format     auto-format in place (helper, NOT part of any gate)
 #   make format-check   formatting check without changes (for hooks and CI)
 #   make lint       clang-tidy over src/, tests/ and bench/
 #   make setup-hooks    use tools/githooks/ as the repo's hooks (pre-commit, pre-push)
 #   make clean      delete build/
-CPP_FILES := $(wildcard src/*.cpp src/*.h tests/*.cpp tests/*.h bench/*.cpp bench/*.h)
+CPP_FILES := $(wildcard src/*.cpp src/*.h tests/*.cpp tests/*.h bench/*.cpp bench/*.h bench/micro/*.cpp)
+# clang-tidy reads the Debug build, which lacks bench/micro/ (it needs Google Benchmark), so lint skips it.
+LINT_FILES := $(filter-out bench/micro/%,$(filter %.cpp,$(CPP_FILES)))
 
 all: daily
 
@@ -46,6 +49,11 @@ profile:
 	cmake --preset profile
 	cmake --build --preset profile
 
+micro:
+	cmake --preset micro
+	cmake --build --preset micro --target dse_micro_bench
+	build/micro/bench/micro/dse_micro_bench
+
 test: debug
 	@if [ -f build/debug/tests/dse_tests ]; then ctest --preset debug; else echo "no tests/*_test.cpp yet"; fi
 
@@ -65,7 +73,7 @@ format-check:
 	@awk 'length > 120 {print FILENAME ":" FNR ": line is " length " columns, over the 120-column limit"; bad=1} END {exit bad}' $(CPP_FILES)
 
 lint: debug
-	@if [ -n "$(filter %.cpp,$(CPP_FILES))" ]; then clang-tidy -p build/debug $(filter %.cpp,$(CPP_FILES)); fi
+	@if [ -n "$(LINT_FILES)" ]; then clang-tidy -p build/debug $(LINT_FILES); fi
 
 clean:
 	rm -rf build
@@ -74,4 +82,4 @@ setup-hooks:
 	git config core.hooksPath tools/githooks
 	@echo "hooks active: tools/githooks (pre-commit: format-check, pre-push: daily)"
 
-.PHONY: all check daily weekly debug release profile test check-includes format format-check lint setup-hooks clean
+.PHONY: all check daily weekly debug release profile micro test check-includes format format-check lint setup-hooks clean

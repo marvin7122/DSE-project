@@ -21,12 +21,20 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/profile",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "micro",
+      "displayName": "Micro: -O3 Google Benchmark suite bench/micro (for CodSpeed; downloads Google Benchmark)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/micro",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "DSE_MICRO_BENCH": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" },
-    { "name": "profile", "configurePreset": "profile" }
+    { "name": "profile", "configurePreset": "profile" },
+    { "name": "micro", "configurePreset": "micro" }
   ],
   "testPresets": [
     {

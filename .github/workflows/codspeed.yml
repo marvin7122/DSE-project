@@ -1,0 +1,38 @@
+# Continuous performance tracking: runs the Google Benchmark suite bench/micro/ under CodSpeed's CPU simulation on
+# every push to main and on every pull request, and reports the change of every benchmark at codspeed.io.
+#
+# The simulation counts instructions and models the caches, so its results do not depend on the noise of the shared
+# runner. It models neither the hardware prefetchers, nor streaming stores, nor huge pages, and runs one thread at a
+# time: the A/B protocol of research/PROTOCOL.md on the benchmark server stays the evidence for those effects.
+name: codspeed
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write  # OpenID Connect authentication with CodSpeed
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libgtest-dev libgmock-dev
+      # DSE_NATIVE=OFF: the simulation runs on Valgrind, which does not support AVX-512; -march=native on a runner with
+      # AVX-512 would produce instructions that it cannot run.
+      - name: Build the benchmark suite
+        run: |
+          cmake --preset micro -DCODSPEED_MODE=simulation -DDSE_NATIVE=OFF
+          cmake --build --preset micro --target dse_micro_bench
+      - name: Run the benchmarks
+        uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation
+          run: build/micro/bench/micro/dse_micro_bench
