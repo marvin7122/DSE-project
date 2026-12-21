@@ -19,7 +19,7 @@
 #include <limits>       // std::numeric_limits
 #include <ranges>       // std::views::iota, std::views::drop, std::ranges::to
 #include <span>         // std::span
-#include <stdexcept>    // std::runtime_error
+#include <stdexcept>    // std::logic_error, std::runtime_error
 #include <string_view>  // std::string_view
 #include <vector>       // std::vector
 
@@ -70,6 +70,11 @@ double measure_build(const BenchmarkOptions& options, Build build) {
     if (build_index > 0) {
       nanoseconds_per_tuple.push_back(duration.count() / static_cast<double>(options.tuple_count));
     }
+  }
+  // Never empty (the options reject 0 repetitions); without the check, GCC 16 reports a null pointer dereference for
+  // the index into a possibly empty vector, which -Werror turns into a build failure.
+  if (nanoseconds_per_tuple.empty()) {
+    throw std::logic_error{"median of no measurements"};
   }
   std::ranges::sort(nanoseconds_per_tuple);
   return nanoseconds_per_tuple[nanoseconds_per_tuple.size() / 2];
