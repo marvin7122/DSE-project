@@ -23,7 +23,10 @@ Checks: >
   -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
   -cppcoreguidelines-pro-bounds-constant-array-index,
   -bugprone-random-generator-seed
-WarningsAsErrors: ''
-HeaderFilterRegex: '.*'
+# Every finding in project code fails the build: fix the finding, add a targeted NOLINT with a reason, or remove
+# the check above with a documented justification. There is no warning that may be committed.
+WarningsAsErrors: '*'
+# Only project files are diagnosed; GoogleTest and system headers are not project code.
+HeaderFilterRegex: '(^|.*/)(src|tests|bench)/.*'
 # `compile_commands.json` describes the GCC build; clang does not know this GCC option.
 RemovedArgs: ['-fanalyzer']

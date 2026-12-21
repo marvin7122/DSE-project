@@ -5,7 +5,7 @@
 #   make daily    fast gate, run before every push and in CI on every push:
 #                 include hints, formatting check (no changes), Debug build with sanitizers, all tests
 #   make weekly   thorough gate, run Sundays and before milestones:
-#                 daily + clang-tidy + Release + Profile builds
+#                 daily + clang-tidy + Release + Profile builds + ThreadSanitizer tests + coverage report
 #
 # Helpers:
 #   make            = make daily
@@ -13,6 +13,8 @@
 #   make release    Release build for measurements, binaries in build/release/
 #   make profile    -O2 + debug info + frame pointers, binaries in build/profile/ (for perf)
 #   make micro      build and run the Google Benchmark suite bench/micro/ (the cases that CodSpeed tracks in CI)
+#   make tsan       ThreadSanitizer build + all tests (race detection for the parallel build)
+#   make coverage   gcov-instrumented build + all tests + coverage report in build/coverage/ (needs gcovr)
 #   make test       Debug build + all tests
 #   make format     auto-format in place (helper, NOT part of any gate)
 #   make format-check   formatting check without changes (for hooks and CI)
@@ -32,8 +34,8 @@ check: daily
 daily: check-includes format-check test
 	@echo "daily passed: includes, format-check, debug build, tests"
 
-weekly: daily lint release profile
-	@echo "weekly passed: daily, lint, release build, profile build"
+weekly: daily lint release profile tsan coverage
+	@echo "weekly passed: daily, lint, release build, profile build, tsan tests, coverage"
 
 debug:
 	cmake --preset debug
@@ -54,6 +56,24 @@ micro:
 	cmake --build --preset micro --target dse_micro_bench
 	build/micro/bench/micro/dse_micro_bench
 
+tsan:
+	cmake --preset tsan
+	cmake --build --preset tsan
+	ctest --preset tsan
+
+# The gcovr flag below works around a known gcov bug (GCC 68080: negative hit counts for some lambdas).
+# Line-coverage floor: the first measured baseline (2026-12-21) was 74.5 % over src/; the floor is 70 %
+# so that weekly fails on a real regression, and it is raised whenever coverage improves durably.
+coverage:
+	cmake --preset coverage
+	cmake --build --preset coverage
+	ctest --preset coverage
+	@command -v gcovr >/dev/null 2>&1 || { echo "gcovr not found: install it with 'pipx install gcovr' (CI does this)"; exit 1; }
+	gcovr --root . build/coverage --filter 'src/.*' --print-summary --fail-under-line 70 \
+	  --gcov-ignore-parse-errors=negative_hits.warn_once_per_file \
+	  --html-details build/coverage/coverage.html --xml build/coverage/coverage.xml
+	@echo "coverage report: build/coverage/coverage.html"
+
 test: debug
 	@if [ -f build/debug/tests/dse_tests ]; then ctest --preset debug; else echo "no tests/*_test.cpp yet"; fi
 
@@ -73,13 +93,19 @@ format-check:
 	@awk 'length > 120 {print FILENAME ":" FNR ": line is " length " columns, over the 120-column limit"; bad=1} END {exit bad}' $(CPP_FILES)
 
 lint: debug
-	@if [ -n "$(LINT_FILES)" ]; then clang-tidy -p build/debug $(LINT_FILES); fi
+	@if [ -n "$(LINT_FILES)" ]; then \
+	  if command -v run-clang-tidy >/dev/null 2>&1; then \
+	    run-clang-tidy -p build/debug -quiet -j "$$(nproc)" $(LINT_FILES); \
+	  else \
+	    clang-tidy -p build/debug --quiet $(LINT_FILES); \
+	  fi; \
+	fi
 
 clean:
 	rm -rf build
 
 setup-hooks:
 	git config core.hooksPath tools/githooks
-	@echo "hooks active: tools/githooks (pre-commit: format-check, pre-push: daily)"
+	@echo "hooks active: tools/githooks (pre-commit: format + clang-tidy on staged C++, pre-push: daily)"
 
-.PHONY: all check daily weekly debug release profile micro test check-includes format format-check lint setup-hooks clean
+.PHONY: all check daily weekly debug release profile micro tsan coverage test check-includes format format-check lint setup-hooks clean

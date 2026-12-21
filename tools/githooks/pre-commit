@@ -1,3 +1,42 @@
 #!/bin/sh
-# Fast gate: formatting and include hints, no build. The full daily gate runs on pre-push and in CI.
-exec make format-check check-includes
+# Commit gate: formatting, include hints, and the full clang-tidy ruleset (`.clang-tidy`, warnings are errors)
+# on every staged C++ change. A staged header or build file can change the diagnostics of every includer, so
+# it runs the full `make lint`; a staged `.cpp` file is linted on its own. The strict GCC build with
+# sanitizers stays on pre-push (`make daily`) and in CI. There is no skip switch: fix the finding, add a
+# targeted NOLINT with a reason, or change the rule in `.clang-tidy` in the same commit.
+set -eu
+
+make format-check check-includes
+
+# The staged paths, one per line. File names in this repository contain no spaces.
+staged_paths=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$staged_paths" ] || exit 0
+
+staged_headers=$(printf '%s\n' "$staged_paths" | grep -E '\.h$' || true)
+staged_build_files=$(printf '%s\n' "$staged_paths" | grep -E '(^|/)CMakeLists\.txt$|^CMakePresets\.json$|^\.clang-tidy$' || true)
+# `bench/micro/` has no entry in the Debug compile database (it needs Google Benchmark), so `make lint`
+# excludes it too; the format check above still covers it.
+staged_sources=$(printf '%s\n' "$staged_paths" | grep -E '\.cpp$' | grep -v '^bench/micro/' || true)
+
+if [ -z "$staged_headers" ] && [ -z "$staged_build_files" ] && [ -z "$staged_sources" ]; then
+  exit 0
+fi
+
+# clang-tidy reads the Debug compile database; configure it on first use, and again when a staged source
+# file is missing from it (a new file enters the build through the CMake globs).
+if [ ! -f build/debug/compile_commands.json ]; then
+  cmake --preset debug >/dev/null
+fi
+for staged_source in $staged_sources; do
+  if ! grep -q "$staged_source" build/debug/compile_commands.json; then
+    cmake --preset debug >/dev/null
+    break
+  fi
+done
+
+if [ -n "$staged_headers" ] || [ -n "$staged_build_files" ]; then
+  make lint
+elif [ -n "$staged_sources" ]; then
+  # shellcheck disable=SC2086: the paths are word-split on purpose; see the file-name note above.
+  clang-tidy -p build/debug --quiet $staged_sources
+fi

@@ -1,4 +1,5 @@
-# Fast gate: runs on every push and pull request.
+# Fast gate: runs on every push and pull request. The jobs run in parallel; together they are `make daily`
+# plus `make lint` plus a Clang build, so a failure names the layer that broke instead of one long log.
 name: daily
 
 on:
@@ -6,17 +7,83 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# A newer push to the same ref makes the older run worthless; cancel it instead of queueing behind it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   daily:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build clang-tidy libgtest-dev libgmock-dev
+          sudo apt-get install -y cmake ninja-build ccache libgtest-dev libgmock-dev
           # clang-format from PyPI, pinned to the version of the developer machine: newer versions format some lines
           # differently, and format-check would fail on code that passes locally.
           pipx install clang-format==18.1.8
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-daily-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'src/CMakeLists.txt', 'tests/CMakeLists.txt', 'bench/CMakeLists.txt') }}
+          restore-keys: ccache-daily-${{ runner.os }}-
+      # Debian's ccache package provides compiler-name symlinks; putting them first in PATH caches every
+      # compiler call of the make targets without changing the CMake configuration.
+      - name: Enable ccache
+        run: echo "/usr/lib/ccache" >> "$GITHUB_PATH"
       - name: Daily gate
         run: make daily
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build ccache clang-tidy libgtest-dev libgmock-dev
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          # A key of its own: the lint job only configures and compiles the Debug build for the compile database.
+          key: ccache-lint-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'src/CMakeLists.txt', 'tests/CMakeLists.txt', 'bench/CMakeLists.txt') }}
+          restore-keys: ccache-lint-${{ runner.os }}-
+      - name: Enable ccache
+        run: echo "/usr/lib/ccache" >> "$GITHUB_PATH"
+      # `.clang-tidy` sets WarningsAsErrors '*', so any finding in project code fails this job.
+      - name: Lint gate
+        run: make lint
+
+  clang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build ccache clang libgtest-dev libgmock-dev
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-clang-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'src/CMakeLists.txt', 'tests/CMakeLists.txt', 'bench/CMakeLists.txt') }}
+          restore-keys: ccache-clang-${{ runner.os }}-
+      - name: Enable ccache
+        run: echo "/usr/lib/ccache" >> "$GITHUB_PATH"
+      # A second compiler catches diagnostics that only one front end reports (the unused-lambda-capture
+      # error that GCC accepted and Clang rejected is the standing example in this repository).
+      - name: Clang build and tests
+        run: |
+          cmake --preset debug -DCMAKE_CXX_COMPILER=clang++
+          cmake --build --preset debug
+          ctest --preset debug

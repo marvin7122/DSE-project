@@ -20,14 +20,20 @@ using dse::Payload;
 using dse::UnchainedHashTable;
 using dse::WorkerTeam;
 
+// Represents the parameters of `generate_tuples`, so that the two counts cannot be swapped at a call site.
+struct TupleGenerationParameters {
+  std::size_t tuple_count{};           // The number of tuples to generate.
+  std::uint64_t distinct_key_count{};  // Every generated key lies below this count.
+};
+
 //______________________________________________________________________________________
-// Return random tuples whose keys lie below `distinct_key_count`; the payload is the row number.
-std::vector<BuildTuple> generate_tuples(std::size_t tuple_count, std::uint64_t distinct_key_count) {
-  std::vector<BuildTuple> build_tuples(tuple_count);
+// Return random tuples whose keys lie below `parameters.distinct_key_count`; the payload is the row number.
+std::vector<BuildTuple> generate_tuples(TupleGenerationParameters parameters) {
+  std::vector<BuildTuple> build_tuples(parameters.tuple_count);
   std::mt19937_64 random_generator{7};  // Fixed seed, so that a failure can be reproduced.
-  for (const std::size_t row_number : std::views::iota(std::size_t{0}, tuple_count)) {
+  for (const std::size_t row_number : std::views::iota(std::size_t{0}, parameters.tuple_count)) {
     build_tuples[row_number] =
-        BuildTuple{.key = JoinKey{random_generator() % distinct_key_count}, .payload = Payload{row_number}};
+        BuildTuple{.key = JoinKey{random_generator() % parameters.distinct_key_count}, .payload = Payload{row_number}};
   }
   return build_tuples;
 }
@@ -38,7 +44,7 @@ std::vector<BuildTuple> generate_tuples(std::size_t tuple_count, std::uint64_t d
 // Intent: the paper variant finds the same matches as the optimized table, for present and absent keys alike,
 // including duplicates. This proves that stored hashes and 4 KiB chunks change no result.
 TEST(PaperUnchainedHashTable, matchesOptimizedTable) {
-  const std::vector<BuildTuple> build_tuples = generate_tuples(10'000, 3'000);
+  const std::vector<BuildTuple> build_tuples = generate_tuples({.tuple_count = 10'000, .distinct_key_count = 3'000});
   const PaperUnchainedHashTable paper_table{build_tuples};
   const UnchainedHashTable optimized_table{build_tuples};
   for (const std::uint64_t raw_key : std::views::iota(std::uint64_t{0}, std::uint64_t{4'000})) {
@@ -59,7 +65,7 @@ TEST(PaperUnchainedHashTable, emptyTableAndEmptyBatch) {
 //______________________________________________________________________________________
 // Intent: the parallel paper build (paper collection, four workers) finds the same matches as the sequential one.
 TEST(PaperUnchainedHashTable, parallelBuildMatchesSequentialBuild) {
-  const std::vector<BuildTuple> build_tuples = generate_tuples(50'000, 5'000);
+  const std::vector<BuildTuple> build_tuples = generate_tuples({.tuple_count = 50'000, .distinct_key_count = 5'000});
   const PaperUnchainedHashTable sequential_table{build_tuples};
   WorkerTeam team{4};
   const PaperPartitionedBuildSide build_side{build_tuples, dse::PartitionCount::round_up(256), team};
@@ -73,7 +79,7 @@ TEST(PaperUnchainedHashTable, parallelBuildMatchesSequentialBuild) {
 // Intent: the pipelined batched probe returns the same counts as one probe per key, in input order, for hits,
 // misses and duplicates alike.
 TEST(PaperUnchainedHashTable, batchedProbeMatchesSingleProbes) {
-  const std::vector<BuildTuple> build_tuples = generate_tuples(10'000, 3'000);
+  const std::vector<BuildTuple> build_tuples = generate_tuples({.tuple_count = 10'000, .distinct_key_count = 3'000});
   const PaperUnchainedHashTable paper_table{build_tuples};
   const UnchainedHashTable optimized_table{build_tuples};
 

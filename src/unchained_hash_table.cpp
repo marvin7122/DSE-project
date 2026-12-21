@@ -84,6 +84,7 @@ void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_slot_r
 
   // `stored_hashes[i]` = the hash of the i-th tuple that `for_each_tuple` visits; filled only for the paper build,
   // whose two passes then read the hash from the tuple's side array as in Figure 10.
+  // NOLINTNEXTLINE(misc-const-correctness): the declaration is shared by both policies; the paper build fills it.
   std::vector<KeyHash> stored_hashes{};
   if constexpr (BuildPolicy::kStoreBuildHashes) {
     stored_hashes.reserve(slot_tuples.size());
@@ -92,13 +93,20 @@ void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_slot_r
   // Phase 1: count the bytes of every slot's tuples in the upper bits of its entry, and add every tuple's tag to its
   // slot's filter.
   std::ranges::fill(slot_entries, DirectoryEntry{});
-  for_each_tuple([this, directory, &stored_hashes](const Tuple& build_tuple) {
-    const KeyHash hash = compute_key_hash(build_tuple.key);
-    if constexpr (BuildPolicy::kStoreBuildHashes) {
-      stored_hashes.push_back(hash);
-    }
+  // Count one tuple in the slot of `hash`, so that the two policy variants below share the counting step.
+  const auto count_build_tuple = [this, directory](KeyHash hash) {
     directory[get_slot_index(hash) + 1].count_tuple(kBloomTagTable.get_tag(hash));
-  });
+  };
+  if constexpr (BuildPolicy::kStoreBuildHashes) {
+    for_each_tuple([&count_build_tuple, &stored_hashes](const Tuple& build_tuple) {
+      const KeyHash hash = compute_key_hash(build_tuple.key);
+      stored_hashes.push_back(hash);
+      count_build_tuple(hash);
+    });
+  } else {
+    for_each_tuple(
+        [&count_build_tuple](const Tuple& build_tuple) { count_build_tuple(compute_key_hash(build_tuple.key)); });
+  }
 
   // Phase 2: replace every byte count by the address where the slot's range starts, which is the start of
   // `slot_tuples` plus all byte counts before the slot.
@@ -123,20 +131,23 @@ void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_slot_r
   // Phase 3: copy every tuple to the current start of its slot's range, then advance that start by one. Once all
   // tuples of a slot are copied, its address has moved from the start to the end of its range, which is
   // the meaning that probes expect.
-  std::size_t visited_tuple_index = 0;
-  for_each_tuple([this, directory, &stored_hashes, &visited_tuple_index](const Tuple& build_tuple) {
-    const KeyHash hash = [&]() {
-      if constexpr (BuildPolicy::kStoreBuildHashes) {
-        return stored_hashes[visited_tuple_index];
-      } else {
-        return compute_key_hash(build_tuple.key);
-      }
-    }();
-    ++visited_tuple_index;
+  // Copy `build_tuple` into the slot of `hash`, so that the two policy variants below share the copying step.
+  const auto copy_build_tuple = [this, directory](const Tuple& build_tuple, KeyHash hash) {
     DirectoryEntry& slot_entry = directory[get_slot_index(hash) + 1];
     *slot_entry.get_tuple_address() = build_tuple;
     slot_entry.advance_past_tuple();
-  });
+  };
+  if constexpr (BuildPolicy::kStoreBuildHashes) {
+    std::size_t visited_tuple_index = 0;
+    for_each_tuple([&copy_build_tuple, &stored_hashes, &visited_tuple_index](const Tuple& build_tuple) {
+      copy_build_tuple(build_tuple, stored_hashes[visited_tuple_index]);
+      ++visited_tuple_index;
+    });
+  } else {
+    for_each_tuple([&copy_build_tuple](const Tuple& build_tuple) {
+      copy_build_tuple(build_tuple, compute_key_hash(build_tuple.key));
+    });
+  }
 
   assert(slot_entries.back().get_tuple_address() == std::to_address(slot_tuples.end()) &&
          "The last slot of a range must end at the last tuple of the range.");

@@ -1,4 +1,5 @@
-# Thorough gate: lint plus Release and Profile builds. Runs Sunday morning and on demand.
+# Thorough gate: the daily gate plus lint, Release and Profile builds, ThreadSanitizer tests, and the
+# coverage report with its 70 % line floor. Runs Sunday morning and on demand.
 name: weekly
 
 on:
@@ -6,17 +7,46 @@ on:
     - cron: "0 3 * * 0"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   weekly:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build clang-tidy libgtest-dev libgmock-dev
+          # libtsan2 is the ThreadSanitizer runtime of the `tsan` preset; it is not part of every
+          # compiler installation, so it is named explicitly instead of failing at the first link.
+          sudo apt-get install -y cmake ninja-build ccache clang-tidy libtsan2 libgtest-dev libgmock-dev
           # clang-format from PyPI, pinned to the version of the developer machine: newer versions format some lines
-          # differently, and format-check would fail on code that passes locally.
+          # differently, and format-check would fail on code that passes locally. gcovr is pinned to the
+          # version that produced the first coverage baseline.
           pipx install clang-format==18.1.8
+          pipx install gcovr==8.9
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-weekly-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'src/CMakeLists.txt', 'tests/CMakeLists.txt', 'bench/CMakeLists.txt') }}
+          restore-keys: ccache-weekly-${{ runner.os }}-
+      - name: Enable ccache
+        run: echo "/usr/lib/ccache" >> "$GITHUB_PATH"
       - name: Weekly gate
         run: make weekly
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            build/coverage/coverage.html
+            build/coverage/coverage.xml
+          if-no-files-found: ignore
