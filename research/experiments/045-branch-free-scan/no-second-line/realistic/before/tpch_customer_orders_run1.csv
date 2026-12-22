@@ -1,0 +1,4 @@
+table,build_tuples,distinct_build_keys,probes,matches,ns_per_probe,unchained_slot_count,unchained_slot_occupancy_mean,unchained_slot_occupancy_max
+chained,150000,150000,1500000,1500000,8.468,262144,0.572205,6
+unchained,150000,150000,1500000,1500000,5.92055,262144,0.572205,6
+robin_hood,150000,150000,1500000,1500000,8.86343,262144,0.572205,6

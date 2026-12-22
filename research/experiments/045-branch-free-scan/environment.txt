@@ -1,0 +1,11 @@
+date: 2026-12-22T16:14:11+00:00
+kernel: 6.8.0-151-generic
+cpu: AMD Ryzen 9 7950X 16-Core Processor
+governor: powersave
+boost: unknown
+load_before: 1.76 2.04 1.94
+other_users: 1
+pinned_core: 2
+rounds: 9
+kpi_options: default
+load_after: 2.43 2.17 1.99

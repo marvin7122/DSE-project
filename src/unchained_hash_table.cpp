@@ -55,7 +55,7 @@ template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
 BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHashTable(TableSize table_size)
     : slot_shift_{64U - static_cast<unsigned>(std::countr_zero(table_size.slot_count))},
       directory_(table_size.slot_count + 1),
-      tuples_{table_size.tuple_count} {
+      tuples_{table_size.tuple_count + 1} {
   assert((std::has_single_bit(table_size.slot_count) && table_size.slot_count >= 2) &&
          "The slot count must be a power of two, at least 2.");
 }
@@ -67,6 +67,12 @@ void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::set_sentinel
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the directory layout stores addresses as integers.
   sentinel.set_tuple_address(reinterpret_cast<std::uint64_t>(tuples_.get_elements().data()));
   directory_.get_elements().front() = sentinel;
+}
+
+//______________________________________________________________________________________
+template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::zero_padding_tuple() {
+  tuples_.get_elements().back() = Tuple{};
 }
 
 //______________________________________________________________________________________
@@ -197,13 +203,16 @@ BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHas
     build_partitions(
         BasicPartitionedBuildSide<Tuple, CollectionPolicy>{build_tuples, partition_count, calling_thread_only},
         calling_thread_only);
+    zero_padding_tuple();
     return;
   }
-  build_slot_range(directory_.get_elements().subspan(1), tuples_.get_elements(), [build_tuples](auto visit_tuple) {
-    for (const Tuple& build_tuple : build_tuples) {
-      visit_tuple(build_tuple);
-    }
-  });
+  build_slot_range(directory_.get_elements().subspan(1), tuples_.get_elements().first(build_tuples.size()),
+                   [build_tuples](auto visit_tuple) {
+                     for (const Tuple& build_tuple : build_tuples) {
+                       visit_tuple(build_tuple);
+                     }
+                   });
+  zero_padding_tuple();
 }
 
 //______________________________________________________________________________________
@@ -213,6 +222,7 @@ BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHas
     : BasicUnchainedHashTable(size_for(build_side.count_tuples(), build_side.get_partition_count())) {
   set_sentinel();
   build_partitions(build_side, team);
+  zero_padding_tuple();
 }
 
 //______________________________________________________________________________________

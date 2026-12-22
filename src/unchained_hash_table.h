@@ -164,6 +164,8 @@ class BasicUnchainedHashTable {
   // Optimization E003: the storage is not zeroed first, because `build()` writes every tuple exactly once.
   // Source: Birler et al., Section 3.5 (the first access to fresh memory should be a write).
   // Evidence: research/experiments/003-uninitialized-tuple-storage/ab.csv.
+  //
+  // One zeroed padding tuple follows the build tuples, so that `count_matches` may read the tuple behind any range.
   UninitializedArray<Tuple> tuples_;
 
   //______________________________________________________________________________________
@@ -193,6 +195,11 @@ class BasicUnchainedHashTable {
   //______________________________________________________________________________________
   // Let the sentinel entry mark the start of `tuples_`.
   void set_sentinel();
+
+  //______________________________________________________________________________________
+  // Zero the padding tuple behind the build tuples. Called after the build: an earlier write would make the kernel map
+  // and zero the last huge page long before the build uses this page.
+  void zero_padding_tuple();
 
   //______________________________________________________________________________________
   // Build the directory entries in `slot_entries` and copy their tuples into `slot_tuples`, ordered by slot. Different
@@ -318,10 +325,25 @@ class BasicUnchainedHashTable {
     if (!directory_.get_elements()[get_slot_index(hash) + 1].could_contain(kBloomTagTable.get_tag(hash))) {
       return 0;
     }
-    std::size_t matching_tuple_count = 0;
-    for (const Tuple& slot_tuple : get_slot_tuples(hash)) {
-      if (slot_tuple.key == key) {
-        ++matching_tuple_count;
+    // Optimization E045: compare the first two tuples of the slot without a branch, and loop only over the tuples
+    // behind them. With about 0.7 tuples per slot, a slot that passes the filter holds one, two or three tuples in
+    // random order, so the exit branch of a plain loop is mispredicted in most probes. A second tuple that lies
+    // behind the range is read, but the length test excludes it from the count.
+    // Source: Ross, "Conjunctive Selection Conditions in Main Memory", PODS 2002 (`&` instead of a branch).
+    // Evidence: research/experiments/045-branch-free-scan/ab.csv.
+    const std::span<const Tuple> slot_tuples = get_slot_tuples(hash);
+    assert(!slot_tuples.empty() && "A slot whose filter lets a tag pass must hold at least one tuple.");
+    constexpr std::size_t kBranchFreeTupleCount = 2;
+    // The padding tuple behind the last build tuple keeps this view inside the storage.
+    const std::span<const Tuple, kBranchFreeTupleCount> first_tuples{slot_tuples.data(), kBranchFreeTupleCount};
+    std::size_t matching_tuple_count =
+        static_cast<std::size_t>(first_tuples[0].key == key) +
+        (static_cast<std::size_t>(slot_tuples.size() > 1) & static_cast<std::size_t>(first_tuples[1].key == key));
+    if (slot_tuples.size() > kBranchFreeTupleCount) {
+      for (const Tuple& slot_tuple : slot_tuples.subspan(kBranchFreeTupleCount)) {
+        if (slot_tuple.key == key) {
+          ++matching_tuple_count;
+        }
       }
     }
     return matching_tuple_count;

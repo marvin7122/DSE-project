@@ -164,3 +164,14 @@ instructions and a branch to 7; the paper's 5 needs hand-written assembly and wa
 `probe_miss_ns` -17.9 %, `probe_half_ns` -9.3 %, `probe_hit_m1_ns` -7.3 %, `build_fresh` -4.4 %, large builds with 1 and
 8 workers -1.2 and -0.3 %, all others "same". All four TPC-H joins of E033 are probed 7 to 12 % faster. The filter lets
 0.68 % instead of 0.65 % of the absent keys pass. `experiments/037-single-crc-hash/`.
+
+## E045 compare the first two tuples of a slot without a branch (2026-12-22): kept
+
+`probe_hit_m1_ns` -17.1 %, `probe_half_ns` -10.6 %, all others "same"; branch misses per probe with one match 0.70 to 0.20.
+TPC-H keys: two joins 30 % faster, one unchanged, `orders_lineitem` 7.9 % slower for an unknown reason. Two variants
+rejected. `experiments/045-branch-free-scan/`.
+
+## E040 stored build hashes (2026-12-22): rejected
+
+No KPI better, `build_parallel16_ns` +4.7 %. Computing the hash is not what makes small builds slow.
+`experiments/040-stored-build-hashes/`.
