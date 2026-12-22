@@ -2,13 +2,16 @@
 #define DSE_HASH_JOIN_H
 
 #include <algorithm>  // std::min
+#include <atomic>     // std::atomic
 #include <concepts>   // std::same_as
 #include <cstddef>    // std::size_t
 #include <ranges>     // std::views::iota, std::views::stride
 #include <span>       // std::span
+#include <utility>    // std::move
 #include <vector>     // std::vector
 
-#include "join_tuple.h"  // dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
+#include "join_tuple.h"   // dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
+#include "worker_team.h"  // dse::WorkerTeam
 
 namespace dse {
 
@@ -57,19 +60,12 @@ concept BatchedProbeTable =
     };
 
 //______________________________________________________________________________________
-// Return one joined tuple per pair of a probe tuple and a build tuple of `table` with the same key (an inner
-// join), by probing `table` once per probe tuple and materializing every match as one 16-byte payload pair.
-// A probe tuple with `m` matching build tuples contributes `m` joined tuples; a probe tuple without a match
-// contributes none. The output follows probe order, and the matches of one probe tuple follow the scan order of
-// `table`, which is unspecified, so a caller must not rely on the order of the joined tuples.
+// Append one joined tuple to `joined_tuples` for every pair of a probe tuple and a build tuple of `table` with the same
+// key, in probe order. `hash_join` and every worker of `parallel_hash_join` use this function.
 template <JoinBuildTable Table>
-[[nodiscard]] std::vector<JoinedTuple> hash_join(const Table& table, std::span<const ProbeTuple> probe_tuples) {
-  // Nothing is assumed about the arguments: every key is legal, and an empty probe span yields empty output.
-  // `joined_tuples` holds one payload pair per match found so far, in probe order.
-  std::vector<JoinedTuple> joined_tuples{};
-  // Reserve one joined tuple per probe tuple, the exact size of a join in which every probe tuple finds one match. With
-  // fewer matches, the unused pages are never touched; with more matches, the vector still grows.
-  joined_tuples.reserve(probe_tuples.size());
+void append_joined_tuples(const Table& table, std::span<const ProbeTuple> probe_tuples,
+                          std::vector<JoinedTuple>& joined_tuples) {
+  // Nothing is assumed about the arguments: every key is legal, and an empty probe span appends nothing.
   // Append the pair of `probe_tuple` and one matching build tuple to the output.
   const auto append_match = [&joined_tuples](const ProbeTuple& probe_tuple, Payload build_payload) {
     joined_tuples.push_back(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload});
@@ -101,7 +97,7 @@ template <JoinBuildTable Table>
       }
       probe_in_blocks = candidate_count >= kLeastCandidateCountForBlocks;
     }
-    return joined_tuples;
+    return;
   }
   for (const ProbeTuple& probe_tuple : probe_tuples) {
     // On a filter miss the probe returns before the visitor runs, so a rejected probe tuple touches no output.
@@ -109,7 +105,56 @@ template <JoinBuildTable Table>
       append_match(probe_tuple, build_payload);
     });
   }
+}
+
+//______________________________________________________________________________________
+// Return one joined tuple per pair of a probe tuple and a build tuple of `table` with the same key (an inner
+// join), by probing `table` once per probe tuple and materializing every match as one 16-byte payload pair.
+// A probe tuple with `m` matching build tuples contributes `m` joined tuples; a probe tuple without a match
+// contributes none. The output follows probe order, and the matches of one probe tuple follow the scan order of
+// `table`, which is unspecified, so a caller must not rely on the order of the joined tuples.
+template <JoinBuildTable Table>
+[[nodiscard]] std::vector<JoinedTuple> hash_join(const Table& table, std::span<const ProbeTuple> probe_tuples) {
+  // Nothing is assumed about the arguments: every key is legal, and an empty probe span yields empty output.
+  std::vector<JoinedTuple> joined_tuples{};
+  // Reserve one joined tuple per probe tuple, the exact size of a join in which every probe tuple finds one match. With
+  // fewer matches, the unused pages are never touched; with more matches, the vector still grows.
+  joined_tuples.reserve(probe_tuples.size());
+  append_joined_tuples(table, probe_tuples, joined_tuples);
   return joined_tuples;
+}
+
+//______________________________________________________________________________________
+// Return the joined tuples of `hash_join`, computed by all workers of `team`. The result has one part per worker. Which
+// worker joins which probe tuples depends on the timing, so neither the parts nor their order are specified.
+//
+// The workers take morsels of the probe side from a shared counter, so that a slow worker does not hold up the others.
+// Source: Leis et al., "Morsel-Driven Parallelism", SIGMOD 2014.
+// Evidence: research/experiments/035-hash-join-parallel-probe/.
+template <JoinBuildTable Table>
+[[nodiscard]] std::vector<std::vector<JoinedTuple>> parallel_hash_join(const Table& table,
+                                                                       std::span<const ProbeTuple> probe_tuples,
+                                                                       WorkerTeam& team) {
+  // Nothing is assumed about the arguments: a team has at least one worker, and an empty probe span yields empty parts.
+  constexpr std::size_t kMorselSize = std::size_t{1} << 14U;
+  std::atomic<std::size_t> next_morsel_start{0};
+  // `joined_tuples_of_worker[w]` = the output of worker `w`.
+  std::vector<std::vector<JoinedTuple>> joined_tuples_of_worker(team.get_worker_count());
+  team.run_on_every_worker([&](std::size_t worker_index) {
+    // The worker collects its output in a local vector. Neighboring elements of `joined_tuples_of_worker` share a cache
+    // line, which every appended tuple would otherwise move between the cores.
+    std::vector<JoinedTuple> joined_tuples{};
+    joined_tuples.reserve(probe_tuples.size() / joined_tuples_of_worker.size());
+    // The counter orders no other memory access, so relaxed operations are enough; the team synchronizes the results.
+    std::size_t morsel_start = next_morsel_start.fetch_add(kMorselSize, std::memory_order_relaxed);
+    while (morsel_start < probe_tuples.size()) {
+      const std::size_t morsel_size = std::min(kMorselSize, probe_tuples.size() - morsel_start);
+      append_joined_tuples(table, probe_tuples.subspan(morsel_start, morsel_size), joined_tuples);
+      morsel_start = next_morsel_start.fetch_add(kMorselSize, std::memory_order_relaxed);
+    }
+    joined_tuples_of_worker[worker_index] = std::move(joined_tuples);
+  });
+  return joined_tuples_of_worker;
 }
 
 //______________________________________________________________________________________

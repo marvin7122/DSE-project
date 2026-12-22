@@ -6,12 +6,14 @@
 #include <array>      // std::array
 #include <cstddef>    // std::size_t
 #include <span>       // std::span
+#include <utility>    // std::move
 #include <vector>     // std::vector
 
 #include "chained_hash_table.h"     // dse::ChainedHashTable
 #include "join_tuple.h"             // dse::BuildTuple, dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
 #include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
 #include "unchained_hash_table.h"   // dse::UnchainedHashTable
+#include "worker_team.h"            // dse::WorkerTeam
 #include "workload.h"               // dse::generate_build_tuples, dse::generate_probe_tuples
 
 namespace {
@@ -24,6 +26,7 @@ using dse::Payload;
 using dse::ProbeTuple;
 using dse::RobinHoodHashTable;
 using dse::UnchainedHashTable;
+using dse::WorkerTeam;
 
 // The join concept must accept all three tables of the project; a table that stops satisfying the concept fails
 // this file at compile time instead of failing a join call site elsewhere.
@@ -255,4 +258,34 @@ TEST(HashJoin, changingHitRateMatchesReference) {
     probe_tuples.insert(probe_tuples.end(), run_of_probe_tuples.begin(), run_of_probe_tuples.end());
   }
   expect_all_tables_match_reference(build_tuples, probe_tuples);
+}
+
+//______________________________________________________________________________________
+// Intent: with fewer, as many and more workers than morsels, the parts of the parallel join together hold exactly the
+// joined tuples of `hash_join`, and there is one part per worker.
+TEST(HashJoin, parallelJoinMatchesSequentialJoin) {
+  constexpr std::size_t kTupleCount = 7'200;
+  constexpr std::size_t kMultiplicity = 2;
+  const UnchainedHashTable table{
+      dse::generate_build_tuples({.tuple_count = kTupleCount, .multiplicity = kMultiplicity, .seed = 7})};
+  // 50'000 probe tuples are three full morsels of 16'384 tuples and a smaller one; 0 probe tuples are no morsel.
+  for (const std::size_t probe_count : std::array<std::size_t, 2>{0, 50'000}) {
+    const std::vector<ProbeTuple> probe_tuples =
+        dse::generate_probe_tuples({.distinct_build_key_count = kTupleCount / kMultiplicity,
+                                    .probe_count = probe_count,
+                                    .hit_fraction = 0.5,
+                                    .seed = 8});
+    const std::vector<JoinedTuple> expected_joined_tuples = sort_joined_tuples(dse::hash_join(table, probe_tuples));
+    for (const std::size_t worker_count : std::array<std::size_t, 3>{1, 4, 7}) {
+      WorkerTeam team{worker_count};
+      const std::vector<std::vector<JoinedTuple>> joined_tuples_of_worker =
+          dse::parallel_hash_join(table, probe_tuples, team);
+      EXPECT_EQ(joined_tuples_of_worker.size(), worker_count);
+      std::vector<JoinedTuple> all_joined_tuples{};
+      for (const std::vector<JoinedTuple>& joined_tuples : joined_tuples_of_worker) {
+        all_joined_tuples.insert(all_joined_tuples.end(), joined_tuples.begin(), joined_tuples.end());
+      }
+      EXPECT_EQ(sort_joined_tuples(std::move(all_joined_tuples)), expected_joined_tuples);
+    }
+  }
 }

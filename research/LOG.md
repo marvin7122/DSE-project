@@ -234,3 +234,8 @@ With hit rates of 0.5 and more, the unchained join gets 7 to 27 % faster. Withou
 
 3 to 13 % faster in most cases with hit rates from 0.25 on, 3 to 8 % slower in most cases below.
 `experiments/052-join-output-in-registers/`.
+
+## E035 parallel probe of the hash join (2026-12-22): kept, new feature
+
+`parallel_hash_join` is 5.1 to 6.4 times faster with 8 workers and 6.0 to 11.6 times with 16, for the unchained table.
+`experiments/035-hash-join-parallel-probe/`.
