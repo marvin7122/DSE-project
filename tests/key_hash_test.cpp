@@ -6,8 +6,7 @@
 
 #include <algorithm>      // std::ranges::minmax
 #include <cstddef>        // std::size_t
-#include <cstdint>        // std::uint64_t
-#include <random>         // std::mt19937_64
+#include <cstdint>        // std::uint32_t, std::uint64_t
 #include <ranges>         // std::views::iota
 #include <unordered_set>  // std::unordered_set
 #include <vector>         // std::vector
@@ -55,20 +54,29 @@ TEST(KeyHash, denseKeysSpreadOverHighBits) {
 }
 
 //______________________________________________________________________________________
-// Intent: document the known limitation of the paper's `hash64` (see `key_hash.h`): the two CRC digests of a key
-// differ by the same constant for every key, so the upper digest adds no information. If this test ever fails, the
-// hash function has changed and the comment in `key_hash.h` is out of date.
-TEST(KeyHash, upperDigestIsDeterminedByLowerDigest) {
-  constexpr std::uint32_t kLowerSeed = 0x243F'6A88U;  // The seeds of `compute_key_hash`.
-  constexpr std::uint32_t kUpperSeed = 0x85A3'08D3U;
-  std::mt19937_64 random_generator{1};  // Fixed seed, so that a failure can be reproduced.
-
-  const std::uint64_t expected_difference = _mm_crc32_u64(kLowerSeed, 0) ^ _mm_crc32_u64(kUpperSeed, 0);
-  for ([[maybe_unused]] const std::size_t round : std::views::iota(std::size_t{0}, std::size_t{10'000})) {
-    const std::uint64_t key = random_generator();
-    const std::uint64_t digest_difference = _mm_crc32_u64(kLowerSeed, key) ^ _mm_crc32_u64(kUpperSeed, key);
-    ASSERT_EQ(digest_difference, expected_difference) << "key " << key;
+// Intent: pseudo-random keys spread evenly over the highest bits, which select the directory slot: every one of
+// 1024 buckets receives within 10 % of the mean count. The keys are SplitMix64 outputs, so they look like hashed
+// or otherwise random 64-bit keys rather than the dense row numbers of the tests above, whose CRC digests lie in
+// a low-bit affine subspace.
+TEST(KeyHash, splitMixKeysSpreadOverHighBits) {
+  constexpr std::size_t kBucketCount = 1024;
+  constexpr std::uint64_t kKeyCount = std::uint64_t{1} << 22U;
+  std::vector<std::size_t> bucket_counts(kBucketCount, 0);  // `bucket_counts[b]` = keys whose 10 high bits are `b`.
+  std::uint64_t generator_state = 1;                        // Fixed seed, so that a failure can be reproduced.
+  for ([[maybe_unused]] const std::size_t round : std::views::iota(std::size_t{0}, kKeyCount)) {
+    // One step of the SplitMix64 generator, as in `bloom_tag.h`.
+    generator_state += 0x9E37'79B9'7F4A'7C15ULL;
+    std::uint64_t key = generator_state;
+    key = (key ^ (key >> 30U)) * 0xBF58'476D'1CE4'E5B9ULL;
+    key = (key ^ (key >> 27U)) * 0x94D0'49BB'1331'11EBULL;
+    key ^= key >> 31U;
+    ++bucket_counts[compute_key_hash(JoinKey{key}).bits >> 54U];
   }
+
+  constexpr std::size_t kMeanCount = kKeyCount / kBucketCount;  // 4096.
+  const auto [smallest_count, largest_count] = std::ranges::minmax(bucket_counts);
+  EXPECT_THAT(smallest_count, Ge(kMeanCount * 9 / 10));
+  EXPECT_THAT(largest_count, Le(kMeanCount * 11 / 10));
 }
 
 //______________________________________________________________________________________
