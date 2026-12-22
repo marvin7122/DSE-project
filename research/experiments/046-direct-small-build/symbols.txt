@@ -1,0 +1,30 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 14K of event 'cycles:u'
+# Event count (approx.): 23812443190
+#
+# Overhead  Symbol                                                                                                                                                                                      
+# ........  ............................................................................................................................................................................................
+#
+    59.75%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicUnchainedHashTable<dse::SizedBuildTuple<32ul>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_p
+    34.04%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul>, dse::OptimizedCollectionPolicy>::collect_in_parallel(std::span<ds
+     5.01%  [.] __memset_avx512_unaligned_erms                                                                                                                                                          
+     0.18%  [.] dse::BasicTupleCollector<dse::SizedBuildTuple<32ul>, dse::OptimizedCollectionPolicy>::add_small_chunk(dse::BasicTupleCollector<dse::SizedBuildTuple<32ul>, dse::OptimizedCollectionPolic
+     0.17%  [.] std::_Function_handler<void (unsigned long), dse::WorkerTeam::run_jobs(unsigned long, std::function<void (unsigned long, unsigned long)> const&)::{lambda(unsigned long)#1}>::_M_invoke(
+     0.15%  [.] dse::generate_build_tuples(dse::BuildSideParameters const&)                                                                                                                             
+     0.08%  [.] void std::shuffle<__gnu_cxx::__normal_iterator<dse::SizedBuildTuple<32ul>*, std::vector<dse::SizedBuildTuple<32ul>, std::allocator<dse::SizedBuildTuple<32ul> > > >, std::mersenne_twist
+     0.07%  [.] dse::BasicTupleCollector<dse::SizedBuildTuple<32ul>, dse::OptimizedCollectionPolicy>::take_small_chunk()                                                                                
+     0.06%  [k] 0xffffffff8f200ba0                                                                                                                                                                      
+     0.05%  [.] _int_malloc                                                                                                                                                                             
+     0.04%  [.] cfree@GLIBC_2.2.5                                                                                                                                                                       
+     0.04%  [.] dse::BasicTupleCollector<dse::SizedBuildTuple<32ul>, dse::OptimizedCollectionPolicy>::BasicTupleCollector(dse::PartitionCount, unsigned long)                                           
+     0.03%  [k] 0xffffffff8f200bb9                                                                                                                                                                      
+     0.02%  [.] dse::BasicUnchainedHashTable<dse::SizedBuildTuple<32ul>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_partitions(dse::BasicPartitionedBuildSide<dse::SizedBuildTupl
+     0.02%  [.] _int_free_merge_chunk                                                                                                                                                                   
+     0.02%  [.] malloc                                                                                                                                                                                  
+     0.02%  [k] 0xffffffff8f06ed28                                                                                                                                                                      
+     0.02%  [.] _mid_memalign.isra.0                                                                                                                                                                    
+     0.02%  [.] void std::__atomic_wait_address<std::__barrier_phase_t, std::__tree_barrier<std::__empty_completion>::wait(std::__barrier_phase_t&&) const::{lambda()#1}>(std::__barrier_phase_t const*,

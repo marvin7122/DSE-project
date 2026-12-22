@@ -1,0 +1,24 @@
+2026-12-22T17:00:50+00:00
+Running /home/dse-marvin/autoresearch/queue-2026-12-22/src/int045/build/profile/bench/micro/dse_micro_bench
+Run on (32 X 5881 MHz CPU s)
+CPU Caches:
+  L1 Data 32 KiB (x16)
+  L1 Instruction 32 KiB (x16)
+  L2 Unified 1024 KiB (x16)
+  L3 Unified 32768 KiB (x2)
+Load Average: 2.20, 1.28, 1.36
+***WARNING*** CPU scaling is enabled, the benchmark real time measurements may be noisy and will incur extra overhead.
+
+ Performance counter stats for '/home/dse-marvin/autoresearch/queue-2026-12-22/src/int045/build/profile/bench/micro/dse_micro_bench --benchmark_filter=^build_unchained$ --benchmark_min_time=2s':
+
+    11,101,572,172      cycles:u                                                              
+    25,227,727,185      instructions:u                   #    2.27  insn per cycle            
+         2,910,235      branch-misses:u                                                       
+     8,553,560,626      cycles:k                                                              
+
+       3.622731692 seconds time elapsed
+
+       2.075109000 seconds user
+       1.550081000 seconds sys
+
+

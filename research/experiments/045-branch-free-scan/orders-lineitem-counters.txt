@@ -1,0 +1,40 @@
+## orders_lineitem real-e037
+6939790660,,cycles:u,0.99%,365881795,26.00,,
+4599255722,,instructions:u,0.10%,619053984,45.00,0.66,insn per cycle
+629823769,,branches:u,0.05%,871344146,63.00,,
+22424519,,branch-misses:u,0.06%,1123414822,81.00,3.56,of all branches
+## orders_lineitem real-e045
+7132589028,,cycles:u,0.17%,371868960,26.00,,
+4645346002,,instructions:u,0.05%,630760240,44.00,0.65,insn per cycle
+592346886,,branches:u,0.03%,889227100,63.00,,
+19068408,,branch-misses:u,0.09%,1147426852,81.00,3.22,of all branches
+## orders_lineitem real-e037
+178028101,,L1-dcache-load-misses,0.08%,365882266,26.00,,
+81777649,,l2_cache_req_stat.ic_dc_miss_in_l2:u,0.06%,617884710,44.00,,
+48262356,,ls_any_fills_from_sys.dram_io_all:u,0.13%,869085728,63.00,,
+84441673,,ls_any_fills_from_sys.local_all:u,0.07%,1121459935,81.00,,
+## orders_lineitem real-e045
+178350150,,L1-dcache-load-misses,0.07%,373875810,26.00,,
+81426739,,l2_cache_req_stat.ic_dc_miss_in_l2:u,0.05%,634485343,44.00,,
+47882142,,ls_any_fills_from_sys.dram_io_all:u,0.11%,894873653,63.00,,
+84061532,,ls_any_fills_from_sys.local_all:u,0.05%,1156186385,81.00,,
+## part_lineitem real-e037
+3581935033,,cycles:u,0.15%,162340070,22.00,,
+3579978461,,instructions:u,0.06%,303762853,41.00,1.00,insn per cycle
+515965112,,branches:u,0.05%,445854966,61.00,,
+60921110,,branch-misses:u,0.02%,588067350,80.00,11.81,of all branches
+## part_lineitem real-e045
+3240144501,,cycles:u,0.15%,150624105,22.00,,
+3595268201,,instructions:u,0.06%,279233807,41.00,1.11,insn per cycle
+475004024,,branches:u,0.02%,408281061,61.00,,
+46220343,,branch-misses:u,0.02%,537500260,80.00,9.73,of all branches
+## part_lineitem real-e037
+293321037,,L1-dcache-load-misses,0.07%,162189776,22.00,,
+254915164,,l2_cache_req_stat.ic_dc_miss_in_l2:u,0.03%,303521180,41.00,,
+4620948,,ls_any_fills_from_sys.dram_io_all:u,1.67%,445775660,61.00,,
+315294699,,ls_any_fills_from_sys.local_all:u,0.03%,588028279,80.00,,
+## part_lineitem real-e045
+288173317,,L1-dcache-load-misses,0.11%,150069535,22.00,,
+252211629,,l2_cache_req_stat.ic_dc_miss_in_l2:u,0.04%,278713713,41.00,,
+4758068,,ls_any_fills_from_sys.dram_io_all:u,2.89%,407813482,61.00,,
+312852206,,ls_any_fills_from_sys.local_all:u,0.07%,536909918,80.00,,

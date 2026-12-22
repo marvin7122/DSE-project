@@ -1,0 +1,12 @@
+metric,median_a,median_b,change_percent,runs_a,runs_b,verdict
+build_fresh_ns_per_tuple,9.148,8.983,-1.801,9,9,better
+build_parallel16_ns_per_tuple,2.885,2.880,-0.165,9,9,same
+build_parallel1_large_ns_per_tuple,9.419,9.406,-0.139,9,9,same
+build_parallel2_large_ns_per_tuple,6.019,6.018,-0.021,9,9,same
+build_parallel8_large_ns_per_tuple,3.636,3.634,-0.071,9,9,same
+build_parallel8_ns_per_tuple,2.594,2.594,0.027,9,9,same
+build_reused_ns_per_tuple,7.220,7.621,5.547,9,9,worse
+probe_half_ns,7.013,7.013,-0.008,9,9,same
+probe_hit_m1_ns,7.448,7.263,-2.487,9,9,same
+probe_hit_m8_ns,10.909,10.887,-0.199,9,9,same
+probe_miss_ns,1.391,1.390,-0.072,9,9,same

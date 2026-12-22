@@ -175,3 +175,44 @@ rejected. `experiments/045-branch-free-scan/`.
 
 No KPI better, `build_parallel16_ns` +4.7 %. Computing the hash is not what makes small builds slow.
 `experiments/040-stored-build-hashes/`.
+
+## E046 small builds without partitions (2026-12-22): rejected
+
+`build_fresh_ns` +42 %, `build_reused_ns` +62 %, although both passes prefetch in blocks. Partitions pay off even for a
+table that fits into the L3 cache. `experiments/046-direct-small-build/`.
+
+## E031 skewed keys (2026-12-22): answered
+
+The unchained table is the fastest table in all cases with skew, up to 22 times faster than the chained table with
+720'720 tuples. A frequent key does not fill the Bloom filter of its slot. Robin Hood builds take quadratic time in the
+tuple count of the most frequent key. `experiments/031-skew-workloads/`.
+
+## E032 input order (2026-12-22): answered
+
+Input that is sorted by key makes chained probes with 8 matches up to 56 % faster and does not change the unchained probe.
+A key with 10 % of the tuples does not delay the parallel unchained build. `experiments/032-input-order/`.
+
+## E033 TPC-H keys (2026-12-22): answered
+
+Before E037, the unchained table was 5 to 28 % faster than the chained table on four TPC-H joins; Robin Hood was the
+fastest table for part-lineitem. `experiments/033-tpch-key-trace-replay/`.
+
+## E034 hash join operator (2026-12-22): kept, new feature
+
+Including the build, the unchained table has the highest throughput in 11 of 12 cases. Beyond the L3 cache, Robin Hood has
+the fastest probe with one match. `experiments/034-hash-join-operator/`.
+
+## E039 batched probe with a candidate list (2026-12-22): kept
+
+Blocks of 32 keys save 5 to 33 % if at least half of the probes match, and cost 39 to 81 % if none matches.
+`experiments/039-batched-probe-tuning/`.
+
+## E042 Swiss table (2026-12-22): kept, third competitor
+
+Its build is 34 % faster than the unchained build, but probes without a match take 3.2 times and probes with 8 matches 2.9
+times as long. `experiments/042-swiss-table/`.
+
+## E047 partition size, measured again (2026-12-22): rejected, 128 KiB stay
+
+64 KiB: `build_fresh_ns` +7.3 %, `build_reused_ns` +5.9 %. 256 KiB: `build_fresh_ns` -1.8 %, `build_reused_ns` +5.5 %.
+`experiments/047-partition-size-again/`.

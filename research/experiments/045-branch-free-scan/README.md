@@ -55,8 +55,9 @@ Weighted by the number of probes, the four joins together get about 6 % faster.
 Skewed keys: 720'720 tuples are 0 to 19 % faster in all cases but three, which are at most 1.0 % slower. With 7'207'200
 tuples, most cases are 2 to 13 % faster, but five cases with matches are 3 to 11 % slower.
 
-**Known cost:** `orders_lineitem` is slower in all 25 pairs of runs. The cause is not known. Its probe keys arrive in runs of
-equal keys, so the exit branch of the plain loop may already be predicted well there; this is not tested.
+**Known cost:** `orders_lineitem` is slower in all 25 pairs of runs. The cause is not known.
+`orders-lineitem-counters.txt` excludes two explanations: the memory reads do not change, and the number of branch
+misses falls, but the program needs 2.8 % more cycles for all three tables together.
 
 ## Rejected variants
 

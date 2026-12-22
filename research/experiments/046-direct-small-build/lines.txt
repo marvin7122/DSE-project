@@ -1,0 +1,60 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 14K of event 'cycles:u'
+# Event count (approx.): 23812443190
+#
+# Overhead  Source:Line                                                  
+# ........  .............................................................
+#
+    16.41%  span:441
+    14.52%  unchained_hash_table.h:100
+     8.77%  unchained_hash_table.h:83
+     7.49%  unchained_hash_table.h:75
+     7.49%  ranges_algo.h:189
+     6.29%  unchained_hash_table.h:90
+     5.69%  key_hash.h:50
+     5.30%  unchained_hash_table.h:180
+     4.92%  memset-vec-unaligned-erms.S:228
+     4.28%  partition_count.h:47
+     3.66%  partitioned_build_side.h:159
+     3.27%  span:271
+     2.61%  partitioned_build_side.h:162
+     2.20%  unchained_hash_table.cpp:122
+     1.42%  partitioned_build_side.cpp:111
+     1.16%  span:287
+     0.87%  smmintrin.h:843
+     0.75%  partitioned_build_side.h:163
+     0.62%  bloom_tag.h:103
+     0.62%  stl_vector.h:1131
+     0.18%  ??:0
+     0.13%  unchained_hash_table.cpp:143
+     0.13%  worker_team.cpp:85
+     0.12%  stl_construct.h:97
+     0.07%  partitioned_build_side.cpp:23
+     0.05%  partitioned_build_side.cpp:19
+     0.05%  memset-vec-unaligned-erms.S:159
+     0.05%  span:435
+     0.04%  stl_vector.h:1150
+     0.04%  move.h:223
+     0.04%  partitioned_build_side.h:160
+     0.03%  memset-vec-unaligned-erms.S:229
+     0.03%  atomic_base.h:631
+     0.03%  partitioned_build_side.cpp:35
+     0.03%  span:317
+     0.02%  malloc.c:3401
+     0.02%  stl_construct.h:119
+     0.02%  partitioned_build_side.cpp:34
+     0.02%  malloc.c:4080
+     0.02%  move.h:222
+     0.02%  workload.cpp:17
+     0.02%  malloc.c:4673
+     0.02%  stl_vector.h:400
+     0.02%  malloc.c:3186
+     0.02%  partitioned_build_side.cpp:33
+     0.01%  malloc.c:2693
+     0.01%  stl_vector.h:993
+     0.01%  malloc.c:3641
+     0.01%  atomic_wait.h:402

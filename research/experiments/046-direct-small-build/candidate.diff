@@ -1,0 +1,128 @@
+diff --git a/src/unchained_hash_table.cpp b/src/unchained_hash_table.cpp
+index ec01040..d2067e5 100644
+--- a/src/unchained_hash_table.cpp
++++ b/src/unchained_hash_table.cpp
+@@ -1,11 +1,13 @@
+ #include "unchained_hash_table.h"
+ 
+-#include <algorithm>  // std::max, std::ranges::fill
+-#include <bit>        // std::bit_ceil, std::countr_zero, std::has_single_bit
+-#include <cstddef>    // std::byte, std::size_t
+-#include <numeric>    // std::exclusive_scan
+-#include <ranges>     // std::views::stride
+-#include <span>       // std::span, std::as_bytes
++#include <algorithm>    // std::max, std::min, std::ranges::fill
++#include <array>        // std::array
++#include <bit>          // std::bit_ceil, std::countr_zero, std::has_single_bit
++#include <cstddef>      // std::byte, std::size_t
++#include <numeric>      // std::exclusive_scan
++#include <ranges>       // std::views::iota, std::views::stride
++#include <span>         // std::span, std::as_bytes
++#include <type_traits>  // std::is_same_v
+ 
+ namespace dse {
+ 
+@@ -181,6 +183,66 @@ void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_partit
+   });
+ }
+ 
++//______________________________________________________________________________________
++template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
++void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_without_partitions(
++    std::span<const Tuple> build_tuples) {
++  constexpr std::size_t kBlockSize = 32;  // Tuples whose memory is requested at the same time.
++  constexpr int kForWriting = 1;
++  constexpr int kIntoAllCacheLevels = 3;
++  const std::span<DirectoryEntry> directory = directory_.get_elements();
++  const std::span<DirectoryEntry> slot_entries = directory.subspan(1);
++  std::array<std::size_t, kBlockSize> entry_indices{};  // `entry_indices[i]` = the entry of tuple `i` of the block.
++  std::array<BloomTag, kBlockSize> tags{};              // `tags[i]` = the tag of tuple `i` of the block.
++
++  // Phase 1: count the bytes of every slot's tuples and fill its filter, as in `build_slot_range`.
++  std::ranges::fill(slot_entries, DirectoryEntry{});
++  for (const std::size_t block_start :
++       std::views::iota(std::size_t{0}, build_tuples.size()) | std::views::stride(kBlockSize)) {
++    const std::span<const Tuple> block =
++        build_tuples.subspan(block_start, std::min(kBlockSize, build_tuples.size() - block_start));
++    for (const std::size_t block_index : std::views::iota(std::size_t{0}, block.size())) {
++      const KeyHash hash = compute_key_hash(block[block_index].key);
++      entry_indices[block_index] = get_slot_index(hash) + 1;
++      tags[block_index] = kBloomTagTable.get_tag(hash);
++      __builtin_prefetch(&directory[entry_indices[block_index]], kForWriting, kIntoAllCacheLevels);
++    }
++    for (const std::size_t block_index : std::views::iota(std::size_t{0}, block.size())) {
++      directory[entry_indices[block_index]].count_tuple(tags[block_index]);
++    }
++  }
++
++  // Phase 2: replace every byte count by the address where the slot's range starts.
++  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the directory layout stores addresses as integers.
++  auto next_range_address = reinterpret_cast<std::uint64_t>(tuples_.get_elements().data());
++  for (DirectoryEntry& slot_entry : slot_entries) {
++    const std::uint64_t slot_byte_count = slot_entry.get_counted_byte_count();
++    slot_entry.set_tuple_address(next_range_address);
++    next_range_address += slot_byte_count;
++  }
++
++  // Phase 3: copy every tuple to the current start of its slot's range, then advance that start by one.
++  for (const std::size_t block_start :
++       std::views::iota(std::size_t{0}, build_tuples.size()) | std::views::stride(kBlockSize)) {
++    const std::span<const Tuple> block =
++        build_tuples.subspan(block_start, std::min(kBlockSize, build_tuples.size() - block_start));
++    for (const std::size_t block_index : std::views::iota(std::size_t{0}, block.size())) {
++      entry_indices[block_index] = get_slot_index(compute_key_hash(block[block_index].key)) + 1;
++      __builtin_prefetch(&directory[entry_indices[block_index]], kForWriting, kIntoAllCacheLevels);
++    }
++    for (const std::size_t block_index : std::views::iota(std::size_t{0}, block.size())) {
++      __builtin_prefetch(directory[entry_indices[block_index]].get_tuple_address(), kForWriting, kIntoAllCacheLevels);
++    }
++    for (const std::size_t block_index : std::views::iota(std::size_t{0}, block.size())) {
++      DirectoryEntry& slot_entry = directory[entry_indices[block_index]];
++      *slot_entry.get_tuple_address() = block[block_index];
++      slot_entry.advance_past_tuple();
++    }
++  }
++  assert(slot_entries.back().get_tuple_address() == std::to_address(tuples_.get_elements().end()) - 1 &&
++         "The last slot must end at the padding tuple.");
++}
++
+ //______________________________________________________________________________________
+ template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
+ PartitionCount BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::partition_count_for(
+@@ -198,6 +260,14 @@ BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHas
+   set_sentinel();
+ 
+   const PartitionCount partition_count = partition_count_for(build_tuples);
++  // The paper build and builds beyond the L3 cache copy the tuples into partitions first.
++  constexpr std::size_t kLargestDirectByteCount = std::size_t{32} << 20U;
++  if (std::is_same_v<BuildPolicy, OptimizedBuildPolicy> && partition_count.get_count() > 1 &&
++      build_tuples.size_bytes() <= kLargestDirectByteCount) {
++    build_without_partitions(build_tuples);
++    zero_padding_tuple();
++    return;
++  }
+   if (partition_count.get_count() > 1) {
+     WorkerTeam calling_thread_only{1};
+     build_partitions(
+diff --git a/src/unchained_hash_table.h b/src/unchained_hash_table.h
+index 9af71d5..785a1de 100644
+--- a/src/unchained_hash_table.h
++++ b/src/unchained_hash_table.h
+@@ -217,6 +217,17 @@ class BasicUnchainedHashTable {
+   // Requires: the table was sized for `build_side`, and the sentinel is set.
+   void build_partitions(const BasicPartitionedBuildSide<Tuple, CollectionPolicy>& build_side, WorkerTeam& team);
+ 
++  //______________________________________________________________________________________
++  // Build the whole table from `build_tuples` on the calling thread, without partitions.
++  //
++  // Optimization E046: a build side whose tuples fit into the L3 cache is not copied into partitions first. Both passes
++  // then access the directory and the tuple array in random order, so they work on blocks of tuples: one loop computes
++  // the hashes of a block and prefetches the memory, the next loop uses it.
++  // Source: Chen et al., "Improving Hash Join Performance through Prefetching", ICDE 2004 (group prefetching).
++  // Evidence: research/experiments/046-direct-small-build/ab.csv.
++  // Requires: the table was sized for `build_tuples`, and the sentinel is set.
++  void build_without_partitions(std::span<const Tuple> build_tuples);
++
+   //______________________________________________________________________________________
+   // Return the partition count for a build with one thread: partitions of at most 128 KiB of tuples on average.
+   //
