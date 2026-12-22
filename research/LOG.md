@@ -254,3 +254,8 @@ for other TPC-H joins. The slowdown of this probe by E045 stays unexplained. `ex
 
 The unchained join over orders-lineitem gets 44 % slower, because the reuse replaces the probe in blocks.
 `experiments/054-reuse-in-the-join/`.
+
+## E055 runs of equal keys inside the block probe (2026-12-22): kept
+
+The unchained join over filtered orders-lineitem gets 27 % faster, over orders-lineitem 5 % (within the effect of the
+program layout). `experiments/055-runs-in-the-block-probe/`.

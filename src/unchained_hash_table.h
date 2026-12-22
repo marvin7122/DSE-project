@@ -402,6 +402,49 @@ class BasicUnchainedHashTable {
   }
 
   //______________________________________________________________________________________
+  // Do the same as `for_each_match_batched`, but probe the table only once for several probe tuples in a row with the
+  // same key. Return the number of probe tuples whose key passed the filter.
+  //
+  // Optimization E055: the probe side often holds rows with the same key next to each other, for example the line items
+  // of one order. Only the first key of such a run goes through the stages of the block probe. Evidence:
+  // research/experiments/055-runs-in-the-block-probe/.
+  template <std::size_t kBlockSize = 32, typename OnMatch>
+  std::size_t for_each_match_batched_by_runs(std::span<const ProbeTuple> probe_tuples, OnMatch on_match) const {
+    constexpr std::size_t kMaxTupleCountPerStep = 1024;
+    std::size_t candidate_count = 0;
+    for (const std::size_t step_start :
+         std::views::iota(std::size_t{0}, probe_tuples.size()) | std::views::stride(kMaxTupleCountPerStep)) {
+      const std::span<const ProbeTuple> step_tuples =
+          probe_tuples.subspan(step_start, std::min(kMaxTupleCountPerStep, probe_tuples.size() - step_start));
+      // `run_starts[r]` = the index of the first tuple of run `r`; the element behind the last run is the tuple count.
+      // The first tuple always starts a run, and every later one is written, but kept only if its key is new.
+      std::array<std::size_t, kMaxTupleCountPerStep + 1> run_starts{};
+      std::size_t run_count = 1;
+      for (const std::size_t tuple_index : std::views::iota(std::size_t{1}, step_tuples.size())) {
+        run_starts[run_count] = tuple_index;
+        run_count += static_cast<std::size_t>(step_tuples[tuple_index].key != step_tuples[tuple_index - 1].key);
+      }
+      run_starts[run_count] = step_tuples.size();
+      visit_candidate_slots<kBlockSize>(
+          std::span<const std::size_t>{run_starts}.first(run_count),
+          [step_tuples](std::size_t run_start) { return step_tuples[run_start].key; },
+          [&](std::size_t run_index, JoinKey key, std::span<const Tuple> slot_tuples) {
+            const std::size_t run_start = run_starts[run_index];
+            const std::size_t run_length = run_starts[run_index + 1] - run_start;
+            candidate_count += run_length;
+            for (const ProbeTuple& probe_tuple : step_tuples.subspan(run_start, run_length)) {
+              for (const Tuple& slot_tuple : slot_tuples) {
+                if (slot_tuple.key == key) {
+                  on_match(probe_tuple, slot_tuple.payload);
+                }
+              }
+            }
+          });
+    }
+    return candidate_count;
+  }
+
+  //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.
   [[nodiscard]] std::vector<Payload> lookup(JoinKey key) const;
 

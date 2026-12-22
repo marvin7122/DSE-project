@@ -5,7 +5,7 @@
 #include <atomic>     // std::atomic
 #include <concepts>   // std::same_as
 #include <cstddef>    // std::size_t
-#include <ranges>     // std::views::iota, std::views::stride
+#include <ranges>     // std::views::adjacent, std::views::iota, std::views::stride
 #include <span>       // std::span
 #include <utility>    // std::move
 #include <vector>     // std::vector
@@ -57,7 +57,24 @@ concept BatchedProbeTable =
                                       std::span<const ProbeTuple> probe_tuples, PairIgnoringMatchVisitor visitor) {
       { table.for_each_match(key, payload_visitor) } -> std::same_as<bool>;
       { table.for_each_match_batched(probe_tuples, visitor) } -> std::same_as<std::size_t>;
+      { table.for_each_match_batched_by_runs(probe_tuples, visitor) } -> std::same_as<std::size_t>;
     };
+
+//______________________________________________________________________________________
+// Return whether probe tuples often have the same key as the tuple before them, judged by the first tuples of `chunk`.
+inline bool has_many_repeated_keys(std::span<const ProbeTuple> chunk) {
+  constexpr std::size_t kSampleSize = 64;
+  constexpr std::size_t kLeastRepeatedKeyCount = kSampleSize / 4;
+  // A chunk with fewer tuples than the sample is too short to gain anything.
+  if (chunk.size() < kSampleSize) {
+    return false;
+  }
+  std::size_t repeated_key_count = 0;
+  for (const auto& [previous_tuple, probe_tuple] : chunk.first(kSampleSize) | std::views::adjacent<2>) {
+    repeated_key_count += static_cast<std::size_t>(probe_tuple.key == previous_tuple.key);
+  }
+  return repeated_key_count >= kLeastRepeatedKeyCount;
+}
 
 //______________________________________________________________________________________
 // Append one joined tuple to `joined_tuples` for every pair of a probe tuple and a build tuple of `table` with the same
@@ -85,7 +102,9 @@ void append_joined_tuples(const Table& table, std::span<const ProbeTuple> probe_
       const std::span<const ProbeTuple> chunk =
           probe_tuples.subspan(chunk_start, std::min(kChunkSize, probe_tuples.size() - chunk_start));
       std::size_t candidate_count = 0;  // The probe tuples of this chunk whose key passed the filter.
-      if (probe_in_blocks) {
+      if (has_many_repeated_keys(chunk)) {
+        candidate_count = table.for_each_match_batched_by_runs(chunk, append_match);
+      } else if (probe_in_blocks) {
         candidate_count = table.for_each_match_batched(chunk, append_match);
       } else {
         for (const ProbeTuple& probe_tuple : chunk) {
