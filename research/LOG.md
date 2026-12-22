@@ -239,3 +239,8 @@ With hit rates of 0.5 and more, the unchained join gets 7 to 27 % faster. Withou
 
 `parallel_hash_join` is 5.1 to 6.4 times faster with 8 workers and 6.0 to 11.6 times with 16, for the unchained table.
 `experiments/035-hash-join-parallel-probe/`.
+
+## E030 final figures (2026-12-22): answered
+
+All figures and the realistic workloads, measured with commit dd96d2f. The unchained probe is the fastest in Figures 3 and
+5; the chained build stays faster for 720'720 tuples with up to 8 threads. `experiments/030-final-figures-after-e029/`.
