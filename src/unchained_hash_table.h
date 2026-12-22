@@ -412,7 +412,8 @@ using UnchainedHashTable = BasicUnchainedHashTable<BuildTuple>;
 
 // The table as Birler et al. describe it, with the 32-byte tuples of the paper: paper build, paper collection,
 // and no optimization of this project. The hash seeds and the chunk size are labelled assumptions (see
-// `PaperCollectionPolicy`), because the paper states neither.
+// `PaperCollectionPolicy`), because the paper states neither. It shares `compute_key_hash` with all other tables, so
+// since experiment 037 it computes one digest per key where the paper's `hash64` computes two.
 using PaperUnchainedHashTable = BasicUnchainedHashTable<BuildTuple, PaperBuildPolicy, PaperCollectionPolicy>;
 
 }  // namespace dse

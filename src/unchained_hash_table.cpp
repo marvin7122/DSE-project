@@ -79,7 +79,7 @@ void BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::build_slot_r
   // The build is a counting sort by slot index (function `postProcessBuild` in Figure 10): count the tuples per slot,
   // turn the counts into range starts with an exclusive prefix sum, then copy every tuple to the current start of its
   // slot's range and advance that start. The paper reads a hash that is stored in the tuple. The optimized build
-  // computes the hash again instead, which takes two `crc32` instructions and one multiplication and keeps the
+  // computes the hash again instead, which takes one `crc32` instruction and one multiplication and keeps the
   // tuple at 32 bytes; the paper build (`PaperBuildPolicy`) stores the hashes of its range and reuses them.
 
   // `stored_hashes[i]` = the hash of the i-th tuple that `for_each_tuple` visits; filled only for the paper build,

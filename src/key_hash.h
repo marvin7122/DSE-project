@@ -20,31 +20,34 @@ struct KeyHash {
 };
 
 //______________________________________________________________________________________
-// Compute the hash of `key` with the `hash64` function of Birler et al. (Figure 8), so that keys spread evenly over
-// both the high bits (directory slot) and the low bits (Bloom filter tag).
+// Compute the hash of `key` from one `crc32` digest, so that keys spread evenly over both the high bits (directory
+// slot) and the low bits (Bloom filter tag).
 //
-// Idea: the `crc32` instruction mixes all 64 input bits into a 32-bit digest in about 3 cycles, which is far cheaper
-// than a general-purpose hash such as xxh3. Two digests with different seeds fill the lower and upper half of a
-// 64-bit word, and one multiplication by an odd constant spreads every input bit into the high bits of the product.
+// Idea: the `crc32` instruction mixes all 64 input bits into a 32-bit digest in 3 cycles. The multiplier is
+// `k * 2^32 + 1`, so the lower half of the product is the digest itself, whose highest 11 bits (hash bits 21 to 31)
+// select the Bloom filter tag, and the upper half is the digest times `k`, whose highest bits select the directory
+// slot.
+//
+// Optimization E037: the paper's `hash64` (Figure 8) computes a second digest with a different seed. A CRC is affine
+// in its seed, so the two digests of an 8-byte key differ by the same constant for every key, and the second digest
+// adds no information. One digest saves that instruction in every probe and every build pass.
+// Source: Birler et al., Figure 8 (`hash32`), here with a 64-bit key as input of the digest.
+// Evidence: research/experiments/037-single-crc-hash/ab.csv.
+//
+// Limitation: slot and tag depend on the same 32-bit digest, so two keys with equal digests get the same slot and the
+// same tag, and the Bloom filter cannot tell these two keys apart. The two-digest hash has the same limitation.
 //
 // Defined in the header so that the compiler can inline it into the probe loop, which is the hot path of a join.
-//
-// Known limitation, measured in `tests/key_hash_test.cpp`: a CRC is affine in its initial value, so
-// `crc32(kSeed1, key) ^ crc32(kSeed2, key)` is the same constant for every key. The upper digest is therefore a
-// function of the lower digest, and the hash carries 32 bits of entropy, not 64. Two keys with the same lower
-// digest receive the same slot and the same tag, so the Bloom filter cannot tell them apart.
 inline KeyHash compute_key_hash(JoinKey key) {
-  // The mixing constant of the paper; odd, so that the multiplication is a bijection on 64-bit words.
-  constexpr std::uint64_t kMixingConstant = 0x2545'F491'4F6C'DD1DULL;
-  // The paper does not state its seeds; these are the first 64 fractional bits of pi, split into two halves.
-  constexpr std::uint32_t kLowerSeed = 0x243F'6A88U;
-  constexpr std::uint32_t kUpperSeed = 0x85A3'08D3U;
+  constexpr std::uint64_t kMixingConstant = 0x8648'DBDBULL;  // The constant `k` of the paper for 32-bit keys.
+  constexpr std::uint64_t kMultiplier = (kMixingConstant << 32U) + 1;
+  // The paper does not state its seed; this is the lower seed of the former two-digest hash, the first 32
+  // fractional bits of pi.
+  constexpr std::uint32_t kSeed = 0x243F'6A88U;
 
   // `_mm_crc32_u64` returns the 32-bit digest zero-extended to 64 bits.
-  const std::uint64_t lower_digest = _mm_crc32_u64(kLowerSeed, key.bits);
-  const std::uint64_t upper_digest = _mm_crc32_u64(kUpperSeed, key.bits);
-  const std::uint64_t combined_digests = lower_digest | (upper_digest << 32U);
-  return KeyHash{combined_digests * kMixingConstant};
+  const std::uint64_t digest = _mm_crc32_u64(kSeed, key.bits);
+  return KeyHash{digest * kMultiplier};
 }
 
 //______________________________________________________________________________________

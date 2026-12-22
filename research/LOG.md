@@ -158,3 +158,9 @@ that E024 saw; with fewer than 4 workers the tuples stay in ordinary stores. `ex
 "same". `count_matches` is inlined and loads the directory entry once, so the filter segment drops from 8
 instructions and a branch to 7; the paper's 5 needs hand-written assembly and was not bought at that price.
 `experiments/029-five-instruction-filter/`.
+
+## E037 one CRC digest per 64-bit key (2026-12-22): kept
+
+`probe_miss_ns` -17.9 %, `probe_half_ns` -9.3 %, `probe_hit_m1_ns` -7.3 %, `build_fresh` -4.4 %, large builds with 1 and
+8 workers -1.2 and -0.3 %, all others "same". All four TPC-H joins of E033 are probed 7 to 12 % faster. The filter lets
+0.68 % instead of 0.65 % of the absent keys pass. `experiments/037-single-crc-hash/`.

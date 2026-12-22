@@ -54,6 +54,22 @@ TEST(KeyHash, denseKeysSpreadOverHighBits) {
 }
 
 //______________________________________________________________________________________
+// Intent: the hash of a 64-bit key is the single-digest formula `crc * ((k << 32) + 1)`: the lower half is the
+// CRC digest itself, which carries the tag bits (21 to 31), and the upper half is the digest times `k`, which
+// carries the slot bits. This is the true invariant of the construction; the two halves are not independent,
+// because both are functions of the one digest.
+TEST(KeyHash, matchesTheSingleDigestFormula) {
+  constexpr std::uint32_t kSeed = 0x243F'6A88U;  // The seed of `compute_key_hash(JoinKey)`.
+  constexpr std::uint32_t kMixingConstant = 0x8648'DBDBU;
+  for (const std::uint64_t key : {0ULL, 1ULL, 12'345ULL, 0x1'0000'0000ULL, 0xFFFF'FFFF'FFFF'FFFFULL}) {
+    const std::uint32_t digest = static_cast<std::uint32_t>(_mm_crc32_u64(kSeed, key));
+    const KeyHash hash = compute_key_hash(JoinKey{key});
+    EXPECT_EQ(static_cast<std::uint32_t>(hash.bits), digest) << "key " << key;
+    EXPECT_EQ(static_cast<std::uint32_t>(hash.bits >> 32U), digest * kMixingConstant) << "key " << key;
+  }
+}
+
+//______________________________________________________________________________________
 // Intent: pseudo-random keys spread evenly over the highest bits, which select the directory slot: every one of
 // 1024 buckets receives within 10 % of the mean count. The keys are SplitMix64 outputs, so they look like hashed
 // or otherwise random 64-bit keys rather than the dense row numbers of the tests above, whose CRC digests lie in
