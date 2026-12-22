@@ -1,7 +1,7 @@
 // Google Benchmark suite for continuous performance tracking with CodSpeed (`.github/workflows/codspeed.yml`).
 //
 // The cases follow the single-threaded KPIs of `bench/kpi_bench.cpp` on the paper's table size (720'720 tuples of
-// 32 bytes, Birler et al., Section 4), for the unchained table and its two competitors:
+// 32 bytes, Birler et al., Section 4), for the unchained table and its competitors:
 //   hash_64, hash_32           one hash per key, both hash functions of Figure 8
 //   build_<table>              single-threaded build from the paper's build side
 //   probe_<table>/<case>       probes without a partner (miss), half of them with one partner (half), all with one
@@ -29,6 +29,7 @@
 #include "join_tuple.h"             // dse::BuildTuple, dse::JoinKey, dse::NarrowJoinKey
 #include "key_hash.h"               // dse::compute_key_hash
 #include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
+#include "swiss_hash_table.h"       // dse::SwissHashTable
 #include "unchained_hash_table.h"   // dse::UnchainedHashTable, dse::PaperUnchainedHashTable
 #include "workload.h"               // dse::generate_build_tuples, dse::generate_probe_keys, dse::get_distinct_key
 
@@ -201,6 +202,7 @@ void build_unchained(benchmark::State& state) { measure_build<dse::UnchainedHash
 void build_unchained_paper(benchmark::State& state) { measure_build<dse::PaperUnchainedHashTable>(state); }
 void build_chained(benchmark::State& state) { measure_build<dse::ChainedHashTable>(state); }
 void build_robin_hood(benchmark::State& state) { measure_build<dse::RobinHoodHashTable>(state); }
+void build_swiss(benchmark::State& state) { measure_build<dse::SwissHashTable>(state); }
 
 void probe_unchained(benchmark::State& state, ProbeCase probe_case) {
   measure_probes<dse::UnchainedHashTable>(state, probe_case);
@@ -214,6 +216,9 @@ void probe_chained(benchmark::State& state, ProbeCase probe_case) {
 void probe_robin_hood(benchmark::State& state, ProbeCase probe_case) {
   measure_probes<dse::RobinHoodHashTable>(state, probe_case);
 }
+void probe_swiss(benchmark::State& state, ProbeCase probe_case) {
+  measure_probes<dse::SwissHashTable>(state, probe_case);
+}
 
 }  // namespace
 
@@ -224,6 +229,7 @@ BENCHMARK(build_unchained)->Unit(benchmark::kMillisecond);
 BENCHMARK(build_unchained_paper)->Unit(benchmark::kMillisecond);
 BENCHMARK(build_chained)->Unit(benchmark::kMillisecond);
 BENCHMARK(build_robin_hood)->Unit(benchmark::kMillisecond);
+BENCHMARK(build_swiss)->Unit(benchmark::kMillisecond);
 
 BENCHMARK_CAPTURE(probe_unchained, miss, ProbeCase::kMiss)->Unit(benchmark::kMillisecond);
 BENCHMARK_CAPTURE(probe_unchained, half, ProbeCase::kHalf)->Unit(benchmark::kMillisecond);
@@ -244,5 +250,10 @@ BENCHMARK_CAPTURE(probe_robin_hood, miss, ProbeCase::kMiss)->Unit(benchmark::kMi
 BENCHMARK_CAPTURE(probe_robin_hood, half, ProbeCase::kHalf)->Unit(benchmark::kMillisecond);
 BENCHMARK_CAPTURE(probe_robin_hood, hit_m1, ProbeCase::kHitM1)->Unit(benchmark::kMillisecond);
 BENCHMARK_CAPTURE(probe_robin_hood, hit_m8, ProbeCase::kHitM8)->Unit(benchmark::kMillisecond);
+
+BENCHMARK_CAPTURE(probe_swiss, miss, ProbeCase::kMiss)->Unit(benchmark::kMillisecond);
+BENCHMARK_CAPTURE(probe_swiss, half, ProbeCase::kHalf)->Unit(benchmark::kMillisecond);
+BENCHMARK_CAPTURE(probe_swiss, hit_m1, ProbeCase::kHitM1)->Unit(benchmark::kMillisecond);
+BENCHMARK_CAPTURE(probe_swiss, hit_m8, ProbeCase::kHitM8)->Unit(benchmark::kMillisecond);
 
 BENCHMARK_MAIN();

@@ -62,9 +62,11 @@ class RobinHoodHashTable {
   void insert(const BuildTuple& tuple);
 
   //______________________________________________________________________________________
-  // Call `on_match` with the payload of every tuple stored under `key`.
+  // Call `on_match` with the payload of every tuple stored under `key`, by walking the probe sequence of `key`.
+  // Named apart from the public `for_each_match`, whose signature is the same, so that the public function can
+  // forward to this probe instead of redeclaring it.
   template <typename OnMatch>
-  void for_each_match(JoinKey key, OnMatch on_match) const {
+  void visit_matches_in_probe_sequence(JoinKey key, OnMatch on_match) const {
     const std::span<const Slot> slots = slots_.get_elements();
     std::size_t slot_index = get_home_index(compute_key_hash(key));
     // `probe_length` = the probe length that a tuple with `key` would have in slot `slot_index`. A slot with a smaller
@@ -84,6 +86,17 @@ class RobinHoodHashTable {
   // Construct the table from all tuples of the build side with the calling thread alone.
   // The table copies the tuples; `build_tuples` may be destroyed afterward.
   explicit RobinHoodHashTable(std::span<const BuildTuple> build_tuples);
+
+  //______________________________________________________________________________________
+  // Call `on_match` with the payload of every tuple whose key equals `key`, in probe-sequence order, so that a
+  // query operator can materialize matches inside the probe instead of allocating one vector per probe key
+  // through `lookup`. Defined here, next to the private probe, so that a caller with a probe loop can inline
+  // the probe.
+  template <typename OnMatch>
+  void for_each_match(JoinKey key, OnMatch on_match) const {
+    // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
+    visit_matches_in_probe_sequence(key, on_match);
+  }
 
   //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.

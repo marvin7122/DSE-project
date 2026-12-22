@@ -48,11 +48,33 @@ struct SizedBuildTuple {
   friend bool operator==(const SizedBuildTuple&, const SizedBuildTuple&) = default;
 };
 
+// Represents one tuple of the probe side of a join: the join key that the table is probed with, and the payload that
+// every match of the probe tuple carries into the join output.
+struct ProbeTuple {
+  JoinKey key{};      // The join attribute that the probe compares against the build tuples.
+  Payload payload{};  // The data that a matching build tuple is paired with, for example a row number.
+
+  // Compare two probe tuples by key and payload.
+  friend bool operator==(const ProbeTuple&, const ProbeTuple&) = default;
+};
+
+// Represents one output tuple of an inner join: the payload of one matching build tuple paired with the payload of
+// the probe tuple that matched the build tuple. 16 bytes, so that materializing one match is two payload stores.
+struct JoinedTuple {
+  Payload build_payload{};  // The payload of the matching build tuple, for example its row number.
+  Payload probe_payload{};  // The payload of the matching probe tuple, for example its row number.
+
+  // Compare two joined tuples by both payloads.
+  friend bool operator==(const JoinedTuple&, const JoinedTuple&) = default;
+};
+
 // The tuple of the paper's microbenchmarks (Birler et al., Section 4), so that every table moves as many bytes per
 // tuple as in the paper: half a cache line, two tuples per 64-byte line.
 using BuildTuple = SizedBuildTuple<32>;
 
 static_assert(sizeof(BuildTuple) == 32 && sizeof(SizedBuildTuple<256>) == 256, "A build tuple must have no padding.");
+static_assert(sizeof(ProbeTuple) == 16 && sizeof(JoinedTuple) == 16,
+              "A probe tuple and a joined tuple are two 64-bit words each and must have no padding.");
 
 }  // namespace dse
 

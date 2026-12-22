@@ -221,6 +221,18 @@ class BasicChainedHashTable {
   BasicChainedHashTable& operator=(BasicChainedHashTable&&) noexcept = default;  // MOVE-ASSIGNMENT
 
   //______________________________________________________________________________________
+  // Call `on_match` with the payload of every tuple whose key equals `key`, in chain order, with the Bloom filter
+  // tested first, so that a query operator can materialize matches inside the probe instead of allocating one
+  // vector per probe key through `lookup`. Defined here, next to the private probe, so that a caller with a probe
+  // loop can inline the probe.
+  template <typename OnMatch>
+  void for_each_match(JoinKey key, OnMatch on_match) const {
+    // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
+    // The second explicit template argument selects the private filtered probe over this overload.
+    for_each_match<true, OnMatch>(key, on_match);
+  }
+
+  //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.
   [[nodiscard]] std::vector<Payload> lookup(JoinKey key) const;
 

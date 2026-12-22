@@ -1,0 +1,5 @@
+trace,build_rows,distinct_build_keys,probe_rows,expected_matches
+orders_lineitem,1500000,1500000,6001215,6001215
+customer_orders,150000,150000,1500000,1500000
+part_lineitem,200000,200000,6001215,6001215
+orders_selective_lineitem,727305,727305,6001215,2910770

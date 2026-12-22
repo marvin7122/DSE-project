@@ -247,6 +247,34 @@ class BasicUnchainedHashTable {
   }
 
   //______________________________________________________________________________________
+  // Return the number of tuples in `slot_tuples` whose key equals `key`.
+  //
+  // Optimization E045: compare the first two tuples of the slot without a branch, and loop only over the tuples behind
+  // them. With about 0.7 tuples per slot, a slot that passes the filter holds one, two or three tuples in random order,
+  // so the exit branch of a plain loop is mispredicted in most probes. A second tuple that lies behind the range is
+  // read, but the length test excludes it from the count.
+  // Source: Ross, "Conjunctive Selection Conditions in Main Memory", PODS 2002 (`&` instead of a branch).
+  // Evidence: research/experiments/045-branch-free-scan/ab.csv.
+  // Requires: `slot_tuples` is the range of a slot whose filter let a tag pass, so it is not empty.
+  [[nodiscard]] static std::size_t count_key_in_slot(std::span<const Tuple> slot_tuples, JoinKey key) {
+    assert(!slot_tuples.empty() && "A slot whose filter lets a tag pass must hold at least one tuple.");
+    constexpr std::size_t kBranchFreeTupleCount = 2;
+    // The padding tuple behind the last build tuple keeps this view inside the storage.
+    const std::span<const Tuple, kBranchFreeTupleCount> first_tuples{slot_tuples.data(), kBranchFreeTupleCount};
+    std::size_t matching_tuple_count =
+        static_cast<std::size_t>(first_tuples[0].key == key) +
+        (static_cast<std::size_t>(slot_tuples.size() > 1) & static_cast<std::size_t>(first_tuples[1].key == key));
+    if (slot_tuples.size() > kBranchFreeTupleCount) {
+      for (const Tuple& slot_tuple : slot_tuples.subspan(kBranchFreeTupleCount)) {
+        if (slot_tuple.key == key) {
+          ++matching_tuple_count;
+        }
+      }
+    }
+    return matching_tuple_count;
+  }
+
+  //______________________________________________________________________________________
   // Call `on_match` with the payload of every tuple whose key equals `key`, so that every query reuses one probe.
   //
   // This is the probe of Figure 4: one shift for the slot, one load for the entry, the Bloom filter test, and only
@@ -303,6 +331,18 @@ class BasicUnchainedHashTable {
   BasicUnchainedHashTable& operator=(BasicUnchainedHashTable&&) noexcept = default;  // MOVE-ASSIGNMENT
 
   //______________________________________________________________________________________
+  // Call `on_match` with the payload of every tuple whose key equals `key`, in slot-range order, with the Bloom
+  // filter tested first, so that a query operator can materialize matches inside the probe instead of allocating
+  // one vector per probe key through `lookup`. Defined here for the same reason as `count_matches`: a caller with
+  // a probe loop can inline the probe.
+  template <typename OnMatch>
+  void for_each_match(JoinKey key, OnMatch on_match) const {
+    // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
+    // The second explicit template argument selects the private filtered probe over this overload.
+    for_each_match<true, OnMatch>(key, on_match);
+  }
+
+  //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.
   [[nodiscard]] std::vector<Payload> lookup(JoinKey key) const;
 
@@ -325,83 +365,77 @@ class BasicUnchainedHashTable {
     if (!directory_.get_elements()[get_slot_index(hash) + 1].could_contain(kBloomTagTable.get_tag(hash))) {
       return 0;
     }
-    // Optimization E045: compare the first two tuples of the slot without a branch, and loop only over the tuples
-    // behind them. With about 0.7 tuples per slot, a slot that passes the filter holds one, two or three tuples in
-    // random order, so the exit branch of a plain loop is mispredicted in most probes. A second tuple that lies
-    // behind the range is read, but the length test excludes it from the count.
-    // Source: Ross, "Conjunctive Selection Conditions in Main Memory", PODS 2002 (`&` instead of a branch).
-    // Evidence: research/experiments/045-branch-free-scan/ab.csv.
-    const std::span<const Tuple> slot_tuples = get_slot_tuples(hash);
-    assert(!slot_tuples.empty() && "A slot whose filter lets a tag pass must hold at least one tuple.");
-    constexpr std::size_t kBranchFreeTupleCount = 2;
-    // The padding tuple behind the last build tuple keeps this view inside the storage.
-    const std::span<const Tuple, kBranchFreeTupleCount> first_tuples{slot_tuples.data(), kBranchFreeTupleCount};
-    std::size_t matching_tuple_count =
-        static_cast<std::size_t>(first_tuples[0].key == key) +
-        (static_cast<std::size_t>(slot_tuples.size() > 1) & static_cast<std::size_t>(first_tuples[1].key == key));
-    if (slot_tuples.size() > kBranchFreeTupleCount) {
-      for (const Tuple& slot_tuple : slot_tuples.subspan(kBranchFreeTupleCount)) {
-        if (slot_tuple.key == key) {
-          ++matching_tuple_count;
-        }
-      }
-    }
-    return matching_tuple_count;
+    return count_key_in_slot(get_slot_tuples(hash), key);
   }
 
   //______________________________________________________________________________________
-  // Return the match counts of every key in `probe_keys`, in input order, probed as a pipeline: first every hash is
-  // computed and its directory entry prefetched, then every surviving key's tuple range is prefetched, and only
-  // then are the ranges scanned. A later stage therefore never waits on memory that an earlier stage requested.
-  // Source: Birler et al., abstract and Section 3.2 ("pipelined probes"); the batching is the form this project
-  // gives it, because the paper shows no probe pipeline code.
-  [[nodiscard]] std::vector<std::size_t> count_matches_batched(std::span<const JoinKey> probe_keys) const {
-    std::vector<std::size_t> match_counts(probe_keys.size(), std::size_t{0});
-    // One block runs through all three stages before the next block starts, so a prefetch of stage 1 is used in
-    // stage 2 while its cache line is still on the way, instead of after millions of later prefetches evicted it.
-    constexpr std::size_t kPipelineBlockSize = 64;
-    // `hashes[i]` = the hash of the i-th key of the current block; `range_is_candidate[i]` = its filter verdict.
-    std::array<KeyHash, kPipelineBlockSize> hashes{};
-    std::array<bool, kPipelineBlockSize> range_is_candidate{};
+  // Write the match count of every key in `probe_keys` to the same position of `match_counts`. The keys are probed in
+  // blocks of `kBlockSize` keys and three stages, so that a stage never waits for memory that only it requested:
+  // compute every hash and prefetch its directory entry, collect the keys that pass the filter and prefetch their
+  // tuples, scan the tuples of the collected keys.
+  // Source: Birler et al., Section 3.2 ("pipelined probes"); Chen et al., "Improving Hash Join Performance through
+  // Prefetching", ICDE 2004 (group prefetching).
+  //
+  // Optimization E039: every key is written to the next free place of the candidate list, and the place is kept only if
+  // the key passes the filter. The filter result is therefore data and not a branch, which half of the probes would
+  // mispredict if half of the keys have a match.
+  // Source: Ross, "Conjunctive Selection Conditions in Main Memory", PODS 2002.
+  // Evidence: research/experiments/039-batched-probe-tuning/.
+  // Requires: `match_counts` has as many elements as `probe_keys`.
+  template <std::size_t kBlockSize = 32>
+  void count_matches_batched(std::span<const JoinKey> probe_keys, std::span<std::size_t> match_counts) const {
+    assert(match_counts.size() == probe_keys.size() &&
+           "count_matches_batched() needs exactly one place per probe key for the match counts.");
+    // Represents a key that passed the filter of its slot.
+    struct Candidate {
+      std::span<const Tuple> slot_tuples{};  // The tuples to compare with the key.
+      std::size_t block_index{};             // The position of the key in its block.
+    };
+    constexpr int kForReading = 0;
+    constexpr int kIntoAllCacheLevels = 3;
+    std::array<KeyHash, kBlockSize> hashes{};        // `hashes[i]` = the hash of key `i` of the current block.
+    std::array<Candidate, kBlockSize> candidates{};  // The first `candidate_count` elements are valid.
+    const std::span<const DirectoryEntry> directory = directory_.get_elements();
 
     for (const std::size_t block_start :
-         std::views::iota(std::size_t{0}, probe_keys.size()) | std::views::stride(kPipelineBlockSize)) {
-      const std::span<const JoinKey> block_keys =
-          probe_keys.subspan(block_start, std::min(kPipelineBlockSize, probe_keys.size() - block_start));
-      // Stage 1: hash every key of the block and ask the processor to load its directory entry.
-      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_keys.size())) {
+         std::views::iota(std::size_t{0}, probe_keys.size()) | std::views::stride(kBlockSize)) {
+      const std::size_t block_size = std::min(kBlockSize, probe_keys.size() - block_start);
+      const std::span<const JoinKey> block_keys = probe_keys.subspan(block_start, block_size);
+      const std::span<std::size_t> block_counts = match_counts.subspan(block_start, block_size);
+      // Stage 1: hash every key and prefetch its directory entry.
+      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_size)) {
         const KeyHash hash = compute_key_hash(block_keys[block_index]);
         hashes[block_index] = hash;
-        constexpr int kForReading = 0;
-        constexpr int kIntoAllCacheLevels = 3;
-        __builtin_prefetch(&directory_.get_elements()[get_slot_index(hash) + 1], kForReading, kIntoAllCacheLevels);
+        __builtin_prefetch(&directory[get_slot_index(hash) + 1], kForReading, kIntoAllCacheLevels);
       }
-      // Stage 2: test every filter and ask the processor to load the first tuple of every surviving range.
-      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_keys.size())) {
+      // Stage 2: collect the keys that pass the filter, without a branch.
+      std::size_t candidate_count = 0;
+      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_size)) {
         const KeyHash hash = hashes[block_index];
-        range_is_candidate[block_index] = get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash));
-        if (!range_is_candidate[block_index]) {
-          continue;
-        }
-        const std::span<const Tuple> slot_tuples = get_slot_tuples(hash);
-        if (!slot_tuples.empty()) {
-          constexpr int kForReading = 0;
-          constexpr int kIntoAllCacheLevels = 3;
-          __builtin_prefetch(slot_tuples.data(), kForReading, kIntoAllCacheLevels);
-        }
+        block_counts[block_index] = 0;
+        candidates[candidate_count] = Candidate{.slot_tuples = get_slot_tuples(hash), .block_index = block_index};
+        candidate_count += static_cast<std::size_t>(get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash)));
       }
-      // Stage 3: scan the ranges that survived stage 2 and count the matching tuples of each key.
-      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_keys.size())) {
-        if (!range_is_candidate[block_index]) {
-          continue;
-        }
-        for (const Tuple& slot_tuple : get_slot_tuples(hashes[block_index])) {
-          if (slot_tuple.key == block_keys[block_index]) {
-            ++match_counts[block_start + block_index];
-          }
-        }
+      const std::span<const Candidate> block_candidates = std::span{candidates}.first(candidate_count);
+      for (const Candidate& candidate : block_candidates) {
+        // The scan always reads two tuples, and the second one can lie on the next cache line.
+        const std::span<const Tuple, 2> first_tuples{candidate.slot_tuples.data(), 2};
+        __builtin_prefetch(first_tuples.data(), kForReading, kIntoAllCacheLevels);
+        __builtin_prefetch(&first_tuples[1], kForReading, kIntoAllCacheLevels);
+      }
+      // Stage 3: scan the tuples of the collected keys.
+      for (const Candidate& candidate : block_candidates) {
+        block_counts[candidate.block_index] =
+            count_key_in_slot(candidate.slot_tuples, block_keys[candidate.block_index]);
       }
     }
+  }
+
+  //______________________________________________________________________________________
+  // Return the match counts of every key in `probe_keys`, in input order.
+  [[nodiscard]] std::vector<std::size_t> count_matches_batched(std::span<const JoinKey> probe_keys) const {
+    std::vector<std::size_t> match_counts(probe_keys.size(), std::size_t{0});
+    count_matches_batched(probe_keys, match_counts);
     return match_counts;
   }
 
