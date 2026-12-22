@@ -1,0 +1,154 @@
+diff --git a/src/hash_join.h b/src/hash_join.h
+index fef1c39..bbe2b32 100644
+--- a/src/hash_join.h
++++ b/src/hash_join.h
+@@ -1,9 +1,12 @@
+ #ifndef DSE_HASH_JOIN_H
+ #define DSE_HASH_JOIN_H
+ 
++#include <array>     // std::array
++#include <cassert>   // assert
+ #include <concepts>  // std::same_as
+ #include <cstddef>   // std::size_t
+ #include <span>      // std::span
++#include <utility>   // std::move
+ #include <vector>    // std::vector
+ 
+ #include "join_tuple.h"  // dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
+@@ -36,6 +39,69 @@ concept JoinBuildTable = requires(const Table& table, JoinKey key, PayloadIgnori
+   { table.count_matches(key) } -> std::same_as<std::size_t>;
+ };
+ 
++// Represents a visitor that ignores every compared tuple. It exists only so that the `ComparedTupleTable` concept can
++// name one concrete callable type, like `PayloadIgnoringMatchVisitor`.
++struct ComparisonIgnoringVisitor {
++  //______________________________________________________________________________________
++  // Ignore one compared tuple.
++  void operator()(Payload /*compared_payload*/, bool /*is_match*/) const {}
++};
++
++// Represents a build side that also passes the comparison result of every compared tuple to its caller.
++template <typename Table>
++concept ComparedTupleTable =
++    JoinBuildTable<Table> && requires(const Table& table, JoinKey key, ComparisonIgnoringVisitor visitor) {
++      table.for_each_compared_tuple(key, visitor);
++    };
++
++// Collects the output of a join whose caller passes matches and non-matches alike (experiment 049).
++class JoinOutput {
++ private:
++  // The number of joined tuples that are collected before they are appended to the output: 8 KiB, a quarter of the L1
++  // data cache.
++  static constexpr std::size_t kPendingTupleCapacity = 512;
++
++  // The first `pending_tuple_count_` elements are matches that are not in `joined_tuples_` yet. At least one place
++  // behind them is free, so that `write` can always write.
++  std::array<JoinedTuple, kPendingTupleCapacity> pending_tuples_{};
++  std::size_t pending_tuple_count_ = 0;
++
++  // The matches that already left `pending_tuples_`, in the order in which they were written.
++  std::vector<JoinedTuple> joined_tuples_{};
++
++  //______________________________________________________________________________________
++  // Append the pending tuples to `joined_tuples_`.
++  void flush() {
++    const std::span<const JoinedTuple> pending_matches = std::span{pending_tuples_}.first(pending_tuple_count_);
++    joined_tuples_.insert(joined_tuples_.end(), pending_matches.begin(), pending_matches.end());
++    pending_tuple_count_ = 0;
++  }
++
++ public:
++  //______________________________________________________________________________________
++  // Construct an empty output with memory for `expected_tuple_count` joined tuples. More tuples are allowed.
++  explicit JoinOutput(std::size_t expected_tuple_count) { joined_tuples_.reserve(expected_tuple_count); }
++
++  //______________________________________________________________________________________
++  // Add `joined_tuple` to the output if `is_match` is true. The tuple is always written, and only the number of pending
++  // tuples depends on `is_match`, so that an unpredictable match costs no mispredicted branch.
++  void write(const JoinedTuple& joined_tuple, bool is_match) {
++    assert(pending_tuple_count_ < kPendingTupleCapacity && "JoinOutput::write() found no free place in the buffer.");
++    pending_tuples_[pending_tuple_count_] = joined_tuple;
++    pending_tuple_count_ += static_cast<std::size_t>(is_match);
++    if (pending_tuple_count_ == kPendingTupleCapacity) {
++      flush();
++    }
++  }
++
++  //______________________________________________________________________________________
++  // Return all joined tuples and leave this output empty.
++  [[nodiscard]] std::vector<JoinedTuple> take_joined_tuples() {
++    flush();
++    return std::move(joined_tuples_);
++  }
++};
++
+ //______________________________________________________________________________________
+ // Return one joined tuple per pair of a probe tuple and a build tuple of `table` with the same key (an inner
+ // join), by probing `table` once per probe tuple and materializing every match as one 16-byte payload pair.
+@@ -45,9 +111,21 @@ concept JoinBuildTable = requires(const Table& table, JoinKey key, PayloadIgnori
+ template <JoinBuildTable Table>
+ [[nodiscard]] std::vector<JoinedTuple> hash_join(const Table& table, std::span<const ProbeTuple> probe_tuples) {
+   // Nothing is assumed about the arguments: every key is legal, and an empty probe span yields empty output.
+-  // `joined_tuples` holds one payload pair per match found so far, in probe order; the pair count is unknown
+-  // before probing, so the vector grows as matches arrive instead of reserving a guessed size.
++  if constexpr (ComparedTupleTable<Table>) {
++    JoinOutput join_output{probe_tuples.size()};
++    for (const ProbeTuple& probe_tuple : probe_tuples) {
++      table.for_each_compared_tuple(probe_tuple.key, [&join_output, &probe_tuple](Payload build_payload,
++                                                                                  bool is_match) {
++        join_output.write(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload}, is_match);
++      });
++    }
++    return join_output.take_joined_tuples();
++  }
++  // `joined_tuples` holds one payload pair per match found so far, in probe order.
+   std::vector<JoinedTuple> joined_tuples{};
++  // Reserve one joined tuple per probe tuple, the exact size of a join in which every probe tuple finds one match. With
++  // fewer matches, the unused pages are never touched; with more matches, the vector still grows.
++  joined_tuples.reserve(probe_tuples.size());
+   for (const ProbeTuple& probe_tuple : probe_tuples) {
+     // On a filter miss the probe returns before the visitor runs, so a rejected probe tuple touches no output.
+     table.for_each_match(probe_tuple.key, [&joined_tuples, &probe_tuple](Payload build_payload) {
+diff --git a/src/unchained_hash_table.h b/src/unchained_hash_table.h
+index fe116e4..fbfb8ec 100644
+--- a/src/unchained_hash_table.h
++++ b/src/unchained_hash_table.h
+@@ -342,6 +342,38 @@ class BasicUnchainedHashTable {
+     for_each_match<true, OnMatch>(key, on_match);
+   }
+ 
++  //______________________________________________________________________________________
++  // Call `on_compared_tuple(payload, is_match)` for every tuple that the probe compares with `key`. `is_match` says
++  // whether the tuple has the key, so that a query operator can use the comparison result as data instead of branching
++  // on it.
++  //
++  // Optimization E049: as in `count_key_in_slot`, the first two tuples of the slot are visited without a branch. The
++  // second one can lie behind the range; `is_match` is then false.
++  // Source: Ross, "Conjunctive Selection Conditions in Main Memory", PODS 2002.
++  // Evidence: research/experiments/049-branch-free-join-output/.
++  template <typename OnComparedTuple>
++  void for_each_compared_tuple(JoinKey key, OnComparedTuple on_compared_tuple) const {
++    // Nothing is assumed about the arguments: every key is legal, and `on_compared_tuple` is only called.
++    const KeyHash hash = compute_key_hash(key);
++    if (!get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash))) {
++      return;
++    }
++    const std::span<const Tuple> slot_tuples = get_slot_tuples(hash);
++    assert(!slot_tuples.empty() && "A slot whose filter lets a tag pass must hold at least one tuple.");
++    constexpr std::size_t kBranchFreeTupleCount = 2;
++    // The padding tuple behind the last build tuple keeps this view inside the storage.
++    const std::span<const Tuple, kBranchFreeTupleCount> first_tuples{slot_tuples.data(), kBranchFreeTupleCount};
++    on_compared_tuple(first_tuples[0].payload, first_tuples[0].key == key);
++    const auto second_tuple_is_match =
++        static_cast<unsigned>(slot_tuples.size() > 1) & static_cast<unsigned>(first_tuples[1].key == key);
++    on_compared_tuple(first_tuples[1].payload, second_tuple_is_match != 0);
++    if (slot_tuples.size() > kBranchFreeTupleCount) {
++      for (const Tuple& slot_tuple : slot_tuples.subspan(kBranchFreeTupleCount)) {
++        on_compared_tuple(slot_tuple.payload, slot_tuple.key == key);
++      }
++    }
++  }
++
+   //______________________________________________________________________________________
+   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.
+   [[nodiscard]] std::vector<Payload> lookup(JoinKey key) const;

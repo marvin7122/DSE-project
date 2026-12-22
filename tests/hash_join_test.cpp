@@ -236,3 +236,23 @@ TEST(HashJoin, generatedWorkloadMatchesReference) {
       {.distinct_build_key_count = kTupleCount / kMultiplicity, .probe_count = 2'000, .hit_fraction = 0.5, .seed = 4});
   expect_all_tables_match_reference(build_tuples, probe_tuples);
 }
+
+//______________________________________________________________________________________
+// Intent: every table's joins match the reference joins when long runs of probe tuples with and without matches
+// alternate, so that the join over the unchained table switches between its two probes in both directions.
+TEST(HashJoin, changingHitRateMatchesReference) {
+  constexpr std::size_t kDistinctKeyCount = 900;
+  constexpr std::size_t kProbeTupleCountPerRun = 3'000;
+  const std::vector<BuildTuple> build_tuples =
+      dse::generate_build_tuples({.tuple_count = kDistinctKeyCount, .multiplicity = 1, .seed = 5});
+  std::vector<ProbeTuple> probe_tuples{};
+  for (const double hit_fraction : std::array{1.0, 0.0, 1.0, 0.0}) {
+    const std::vector<ProbeTuple> run_of_probe_tuples =
+        dse::generate_probe_tuples({.distinct_build_key_count = kDistinctKeyCount,
+                                    .probe_count = kProbeTupleCountPerRun,
+                                    .hit_fraction = hit_fraction,
+                                    .seed = 6});
+    probe_tuples.insert(probe_tuples.end(), run_of_probe_tuples.begin(), run_of_probe_tuples.end());
+  }
+  expect_all_tables_match_reference(build_tuples, probe_tuples);
+}

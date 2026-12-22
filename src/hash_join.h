@@ -1,10 +1,12 @@
 #ifndef DSE_HASH_JOIN_H
 #define DSE_HASH_JOIN_H
 
-#include <concepts>  // std::same_as
-#include <cstddef>   // std::size_t
-#include <span>      // std::span
-#include <vector>    // std::vector
+#include <algorithm>  // std::min
+#include <concepts>   // std::same_as
+#include <cstddef>    // std::size_t
+#include <ranges>     // std::views::iota, std::views::stride
+#include <span>       // std::span
+#include <vector>     // std::vector
 
 #include "join_tuple.h"  // dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
 
@@ -36,6 +38,24 @@ concept JoinBuildTable = requires(const Table& table, JoinKey key, PayloadIgnori
   { table.count_matches(key) } -> std::same_as<std::size_t>;
 };
 
+// Represents a match visitor that ignores the probe tuple and the payload of every match. It exists only so that the
+// `BatchedProbeTable` concept can name one concrete callable type, like `PayloadIgnoringMatchVisitor`.
+struct PairIgnoringMatchVisitor {
+  //______________________________________________________________________________________
+  // Ignore one match.
+  void operator()(const ProbeTuple& /*probe_tuple*/, Payload /*build_payload*/) const {}
+};
+
+// Represents a build side that can also be probed with many probe tuples at once, which hides cache misses. Both probes
+// report how many keys passed the filter of the table and can therefore have a match.
+template <typename Table>
+concept BatchedProbeTable =
+    JoinBuildTable<Table> && requires(const Table& table, JoinKey key, PayloadIgnoringMatchVisitor payload_visitor,
+                                      std::span<const ProbeTuple> probe_tuples, PairIgnoringMatchVisitor visitor) {
+      { table.for_each_match(key, payload_visitor) } -> std::same_as<bool>;
+      { table.for_each_match_batched(probe_tuples, visitor) } -> std::same_as<std::size_t>;
+    };
+
 //______________________________________________________________________________________
 // Return one joined tuple per pair of a probe tuple and a build tuple of `table` with the same key (an inner
 // join), by probing `table` once per probe tuple and materializing every match as one 16-byte payload pair.
@@ -45,13 +65,48 @@ concept JoinBuildTable = requires(const Table& table, JoinKey key, PayloadIgnori
 template <JoinBuildTable Table>
 [[nodiscard]] std::vector<JoinedTuple> hash_join(const Table& table, std::span<const ProbeTuple> probe_tuples) {
   // Nothing is assumed about the arguments: every key is legal, and an empty probe span yields empty output.
-  // `joined_tuples` holds one payload pair per match found so far, in probe order; the pair count is unknown
-  // before probing, so the vector grows as matches arrive instead of reserving a guessed size.
+  // `joined_tuples` holds one payload pair per match found so far, in probe order.
   std::vector<JoinedTuple> joined_tuples{};
+  // Reserve one joined tuple per probe tuple, the exact size of a join in which every probe tuple finds one match. With
+  // fewer matches, the unused pages are never touched; with more matches, the vector still grows.
+  joined_tuples.reserve(probe_tuples.size());
+  // Append the pair of `probe_tuple` and one matching build tuple to the output.
+  const auto append_match = [&joined_tuples](const ProbeTuple& probe_tuple, Payload build_payload) {
+    joined_tuples.push_back(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload});
+  };
+  if constexpr (BatchedProbeTable<Table>) {
+    // Optimization E050 and E051: probe in blocks if many probe tuples match, because prefetching then hides the cache
+    // misses, and key by key if few match, because the filter then rejects most keys before any tuple is loaded. The
+    // number of keys that pass the filter in one chunk decides for the next chunk, so that the join also adapts to a
+    // hit rate that changes on the way. Source: Chen et al., "Improving Hash Join Performance through Prefetching",
+    // ICDE 2004 (group prefetching). Evidence: research/experiments/050-batched-join/ and
+    // research/experiments/051-adaptive-join-probe/.
+    constexpr std::size_t kChunkSize = 1024;
+    constexpr std::size_t kLeastCandidateCountForBlocks = kChunkSize / 8;
+    bool probe_in_blocks = true;
+    for (const std::size_t chunk_start :
+         std::views::iota(std::size_t{0}, probe_tuples.size()) | std::views::stride(kChunkSize)) {
+      const std::span<const ProbeTuple> chunk =
+          probe_tuples.subspan(chunk_start, std::min(kChunkSize, probe_tuples.size() - chunk_start));
+      std::size_t candidate_count = 0;  // The probe tuples of this chunk whose key passed the filter.
+      if (probe_in_blocks) {
+        candidate_count = table.for_each_match_batched(chunk, append_match);
+      } else {
+        for (const ProbeTuple& probe_tuple : chunk) {
+          const bool passed_filter = table.for_each_match(
+              probe_tuple.key,
+              [&append_match, &probe_tuple](Payload build_payload) { append_match(probe_tuple, build_payload); });
+          candidate_count += static_cast<std::size_t>(passed_filter);
+        }
+      }
+      probe_in_blocks = candidate_count >= kLeastCandidateCountForBlocks;
+    }
+    return joined_tuples;
+  }
   for (const ProbeTuple& probe_tuple : probe_tuples) {
     // On a filter miss the probe returns before the visitor runs, so a rejected probe tuple touches no output.
-    table.for_each_match(probe_tuple.key, [&joined_tuples, &probe_tuple](Payload build_payload) {
-      joined_tuples.push_back(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload});
+    table.for_each_match(probe_tuple.key, [&append_match, &probe_tuple](Payload build_payload) {
+      append_match(probe_tuple, build_payload);
     });
   }
   return joined_tuples;

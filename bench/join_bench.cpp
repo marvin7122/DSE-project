@@ -3,9 +3,9 @@
 // match, instead of only counting matches as the other probe benchmarks do.
 //
 // The grid is: 720'720 build tuples by default (the `--tuples` option; pass 7'207'200 for the large setup that
-// exceeds the L3 cache), multiplicity 1 and 8 (build tuples per distinct key), hit fraction 0, 0.5 and 1 (share
-// of the 4'194'304 default probe tuples that find a join partner; `--probes` and `--repetitions` as in the other
-// benchmarks). Every hit probe key has exactly `multiplicity` join partners, so a measurement must produce
+// exceeds the L3 cache), multiplicity 1 and 8 (build tuples per distinct key), hit fraction 0, 0.05, 0.1, 0.25, 0.5 and
+// 1 (share of the 4'194'304 default probe tuples that find a join partner; `--probes` and `--repetitions` as in the
+// other benchmarks). Every hit probe key has exactly `multiplicity` join partners, so a measurement must produce
 // exactly `round(hit_fraction * probe_count) * multiplicity` joined tuples; the program checks the count of
 // every repetition before it prints the row, and exits 1 on a mismatch, so a broken join cannot report a time.
 //
@@ -73,7 +73,7 @@ struct JoinMeasurement {
 
 // The multiplicities and hit fractions of the benchmark grid.
 constexpr std::array<std::size_t, 2> kMultiplicities{1, 8};
-constexpr std::array<double, 3> kHitFractions{0.0, 0.5, 1.0};
+constexpr std::array<double, 6> kHitFractions{0.0, 0.05, 0.1, 0.25, 0.5, 1.0};
 
 //______________________________________________________________________________________
 // Return the wall-clock time in nanoseconds between `start_time` and `end_time`.

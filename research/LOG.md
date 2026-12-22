@@ -216,3 +216,21 @@ times as long. `experiments/042-swiss-table/`.
 
 64 KiB: `build_fresh_ns` +7.3 %, `build_reused_ns` +5.9 %. 256 KiB: `build_fresh_ns` -1.8 %, `build_reused_ns` +5.5 %.
 `experiments/047-partition-size-again/`.
+
+## E048 reserved join output (2026-12-22): kept
+
+The join with matches gets 2 to 14 % faster for all tables. `experiments/048-join-output-buffer/`.
+
+## E049 join output without a branch per match (2026-12-22): rejected
+
+The unchained join gets 6 to 62 % slower. `experiments/049-branch-free-join-output/`.
+
+## E050 and E051 join probes in blocks, chosen by the filter (2026-12-22): kept
+
+With hit rates of 0.5 and more, the unchained join gets 7 to 27 % faster. Without matches, it gets 2 to 6 % slower.
+`count_matches_batched` gets 2 to 5.5 % slower. `experiments/050-batched-join/`, `experiments/051-adaptive-join-probe/`.
+
+## E052 join output in a local buffer (2026-12-22): rejected
+
+3 to 13 % faster in most cases with hit rates from 0.25 on, 3 to 8 % slower in most cases below.
+`experiments/052-join-output-in-registers/`.

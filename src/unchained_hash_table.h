@@ -1,18 +1,18 @@
 #ifndef DSE_UNCHAINED_HASH_TABLE_H
 #define DSE_UNCHAINED_HASH_TABLE_H
 
-#include <algorithm>  // std::min
+#include <algorithm>  // std::min, std::ranges::fill
 #include <array>      // std::array
 #include <cassert>    // assert
 #include <cstddef>    // std::size_t
 #include <cstdint>    // std::uint64_t
 #include <memory>     // std::to_address
-#include <ranges>     // std::views::iota
+#include <ranges>     // std::views::iota, std::views::stride
 #include <span>       // std::span
 #include <vector>     // std::vector
 
 #include "bloom_tag.h"               // dse::BloomTag, dse::kBloomTagTable
-#include "join_tuple.h"              // dse::BuildTuple, dse::JoinKey, dse::Payload
+#include "join_tuple.h"              // dse::BuildTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
 #include "key_hash.h"                // dse::KeyHash, dse::compute_key_hash
 #include "partition_count.h"         // dse::PartitionCount
 #include "partitioned_build_side.h"  // dse::PartitionedBuildSide
@@ -275,13 +275,69 @@ class BasicUnchainedHashTable {
   }
 
   //______________________________________________________________________________________
+  // Call `on_candidate(probe_index, key, slot_tuples)` for every element of `probe_elements` whose key passes the
+  // filter, in input order, and return the number of these elements. `get_key(element)` returns the key of an element,
+  // and `slot_tuples` are the tuples to compare with it. The stages are described at `count_matches_batched`;
+  // `on_candidate` runs in the last one.
+  template <std::size_t kBlockSize, typename ProbeElement, typename GetKey, typename OnCandidate>
+  std::size_t visit_candidate_slots(std::span<const ProbeElement> probe_elements, GetKey get_key,
+                                    OnCandidate on_candidate) const {
+    static_assert(kBlockSize > 0, "A block must hold at least one key.");
+    // Represents a key that passed the filter of its slot.
+    struct Candidate {
+      std::span<const Tuple> slot_tuples{};  // The tuples to compare with the key.
+      std::size_t probe_index{};             // The position of the key in `probe_elements`.
+    };
+    constexpr int kForReading = 0;
+    constexpr int kIntoAllCacheLevels = 3;
+    std::array<KeyHash, kBlockSize> hashes{};        // `hashes[i]` = the hash of key `i` of the current block.
+    std::array<Candidate, kBlockSize> candidates{};  // The first `candidate_count` elements are valid.
+    std::size_t visited_element_count = 0;           // The candidates of all blocks so far.
+    const std::span<const DirectoryEntry> directory = directory_.get_elements();
+
+    for (const std::size_t block_start :
+         std::views::iota(std::size_t{0}, probe_elements.size()) | std::views::stride(kBlockSize)) {
+      const std::size_t block_size = std::min(kBlockSize, probe_elements.size() - block_start);
+      const std::span<const ProbeElement> block_elements = probe_elements.subspan(block_start, block_size);
+      // Stage 1: hash every key and prefetch its directory entry.
+      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_size)) {
+        const KeyHash hash = compute_key_hash(get_key(block_elements[block_index]));
+        hashes[block_index] = hash;
+        __builtin_prefetch(&directory[get_slot_index(hash) + 1], kForReading, kIntoAllCacheLevels);
+      }
+      // Stage 2: collect the keys that pass the filter, without a branch.
+      std::size_t candidate_count = 0;
+      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_size)) {
+        const KeyHash hash = hashes[block_index];
+        candidates[candidate_count] =
+            Candidate{.slot_tuples = get_slot_tuples(hash), .probe_index = block_start + block_index};
+        candidate_count += static_cast<std::size_t>(get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash)));
+      }
+      const std::span<const Candidate> block_candidates = std::span{candidates}.first(candidate_count);
+      for (const Candidate& candidate : block_candidates) {
+        // The scan always reads two tuples, and the second one can lie on the next cache line.
+        const std::span<const Tuple, 2> first_tuples{candidate.slot_tuples.data(), 2};
+        __builtin_prefetch(first_tuples.data(), kForReading, kIntoAllCacheLevels);
+        __builtin_prefetch(&first_tuples[1], kForReading, kIntoAllCacheLevels);
+      }
+      visited_element_count += candidate_count;
+      // Stage 3: scan the tuples of the collected keys.
+      for (const Candidate& candidate : block_candidates) {
+        on_candidate(candidate.probe_index, get_key(probe_elements[candidate.probe_index]), candidate.slot_tuples);
+      }
+    }
+    return visited_element_count;
+  }
+
+  //______________________________________________________________________________________
   // Call `on_match` with the payload of every tuple whose key equals `key`, so that every query reuses one probe.
+  // Return whether the slot was scanned, that is, whether the key passed the filter.
   //
   // This is the probe of Figure 4: one shift for the slot, one load for the entry, the Bloom filter test, and only
   // if the test passes, a scan over the contiguous range of the slot. `kUseFilter = false` skips the filter test, for
   // the ablation of Figure 5; an empty slot then yields an empty range, so the result stays the same.
   template <bool kUseFilter, typename OnMatch>
-  void for_each_match(JoinKey key, OnMatch on_match) const {
+  bool for_each_match(JoinKey key, OnMatch on_match) const {
     const KeyHash hash = compute_key_hash(key);
     // The entry of the slot is loaded once (experiment 029): it carries the filter test and the end of the
     // range, and the entry before it carries the start, so no second load of the same entry follows.
@@ -289,7 +345,7 @@ class BasicUnchainedHashTable {
     const DirectoryEntry slot_entry = directory_.get_elements()[slot_index + 1];
     if constexpr (kUseFilter) {
       if (!slot_entry.could_contain(kBloomTagTable.get_tag(hash))) {
-        return;
+        return false;
       }
     }
 
@@ -305,6 +361,7 @@ class BasicUnchainedHashTable {
         on_match(slot_tuple.payload);
       }
     }
+    return true;
   }
 
  public:
@@ -335,11 +392,13 @@ class BasicUnchainedHashTable {
   // filter tested first, so that a query operator can materialize matches inside the probe instead of allocating
   // one vector per probe key through `lookup`. Defined here for the same reason as `count_matches`: a caller with
   // a probe loop can inline the probe.
+  //
+  // Return whether `key` passed the filter. A key with a match always passes; a key without a match rarely does.
   template <typename OnMatch>
-  void for_each_match(JoinKey key, OnMatch on_match) const {
+  bool for_each_match(JoinKey key, OnMatch on_match) const {
     // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
     // The second explicit template argument selects the private filtered probe over this overload.
-    for_each_match<true, OnMatch>(key, on_match);
+    return for_each_match<true, OnMatch>(key, on_match);
   }
 
   //______________________________________________________________________________________
@@ -386,49 +445,31 @@ class BasicUnchainedHashTable {
   void count_matches_batched(std::span<const JoinKey> probe_keys, std::span<std::size_t> match_counts) const {
     assert(match_counts.size() == probe_keys.size() &&
            "count_matches_batched() needs exactly one place per probe key for the match counts.");
-    // Represents a key that passed the filter of its slot.
-    struct Candidate {
-      std::span<const Tuple> slot_tuples{};  // The tuples to compare with the key.
-      std::size_t block_index{};             // The position of the key in its block.
-    };
-    constexpr int kForReading = 0;
-    constexpr int kIntoAllCacheLevels = 3;
-    std::array<KeyHash, kBlockSize> hashes{};        // `hashes[i]` = the hash of key `i` of the current block.
-    std::array<Candidate, kBlockSize> candidates{};  // The first `candidate_count` elements are valid.
-    const std::span<const DirectoryEntry> directory = directory_.get_elements();
+    // A key that does not pass the filter is not visited below, so its count has to be zero already.
+    std::ranges::fill(match_counts, std::size_t{0});
+    visit_candidate_slots<kBlockSize>(
+        probe_keys, [](JoinKey key) { return key; },
+        [match_counts](std::size_t probe_index, JoinKey key, std::span<const Tuple> slot_tuples) {
+          match_counts[probe_index] = count_key_in_slot(slot_tuples, key);
+        });
+  }
 
-    for (const std::size_t block_start :
-         std::views::iota(std::size_t{0}, probe_keys.size()) | std::views::stride(kBlockSize)) {
-      const std::size_t block_size = std::min(kBlockSize, probe_keys.size() - block_start);
-      const std::span<const JoinKey> block_keys = probe_keys.subspan(block_start, block_size);
-      const std::span<std::size_t> block_counts = match_counts.subspan(block_start, block_size);
-      // Stage 1: hash every key and prefetch its directory entry.
-      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_size)) {
-        const KeyHash hash = compute_key_hash(block_keys[block_index]);
-        hashes[block_index] = hash;
-        __builtin_prefetch(&directory[get_slot_index(hash) + 1], kForReading, kIntoAllCacheLevels);
-      }
-      // Stage 2: collect the keys that pass the filter, without a branch.
-      std::size_t candidate_count = 0;
-      for (const std::size_t block_index : std::views::iota(std::size_t{0}, block_size)) {
-        const KeyHash hash = hashes[block_index];
-        block_counts[block_index] = 0;
-        candidates[candidate_count] = Candidate{.slot_tuples = get_slot_tuples(hash), .block_index = block_index};
-        candidate_count += static_cast<std::size_t>(get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash)));
-      }
-      const std::span<const Candidate> block_candidates = std::span{candidates}.first(candidate_count);
-      for (const Candidate& candidate : block_candidates) {
-        // The scan always reads two tuples, and the second one can lie on the next cache line.
-        const std::span<const Tuple, 2> first_tuples{candidate.slot_tuples.data(), 2};
-        __builtin_prefetch(first_tuples.data(), kForReading, kIntoAllCacheLevels);
-        __builtin_prefetch(&first_tuples[1], kForReading, kIntoAllCacheLevels);
-      }
-      // Stage 3: scan the tuples of the collected keys.
-      for (const Candidate& candidate : block_candidates) {
-        block_counts[candidate.block_index] =
-            count_key_in_slot(candidate.slot_tuples, block_keys[candidate.block_index]);
-      }
-    }
+  //______________________________________________________________________________________
+  // Call `on_match(probe_tuple, build_payload)` for every pair of a tuple in `probe_tuples` and a build tuple with the
+  // same key, in the order of `probe_tuples`. The keys are probed in blocks, as in `count_matches_batched`.
+  // Return the number of probe tuples whose key passed the filter.
+  template <std::size_t kBlockSize = 32, typename OnMatch>
+  std::size_t for_each_match_batched(std::span<const ProbeTuple> probe_tuples, OnMatch on_match) const {
+    // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
+    return visit_candidate_slots<kBlockSize>(
+        probe_tuples, [](const ProbeTuple& probe_tuple) { return probe_tuple.key; },
+        [&on_match, probe_tuples](std::size_t probe_index, JoinKey key, std::span<const Tuple> slot_tuples) {
+          for (const Tuple& slot_tuple : slot_tuples) {
+            if (slot_tuple.key == key) {
+              on_match(probe_tuples[probe_index], slot_tuple.payload);
+            }
+          }
+        });
   }
 
   //______________________________________________________________________________________

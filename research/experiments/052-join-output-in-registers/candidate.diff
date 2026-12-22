@@ -1,0 +1,112 @@
+--- src/hash_join.h	2026-12-22 19:06:22.202930363 +0100
++++ b/src/hash_join.h	2026-12-22 19:23:25.179891792 +0100
+@@ -2,10 +2,13 @@
+ #define DSE_HASH_JOIN_H
+ 
+ #include <algorithm>  // std::min
++#include <array>      // std::array
++#include <cassert>    // assert
+ #include <concepts>   // std::same_as
+ #include <cstddef>    // std::size_t
+ #include <ranges>     // std::views::iota, std::views::stride
+ #include <span>       // std::span
++#include <utility>    // std::move
+ #include <vector>     // std::vector
+ 
+ #include "join_tuple.h"  // dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
+@@ -56,6 +59,58 @@
+       { table.for_each_match_batched(probe_tuples, visitor) } -> std::same_as<std::size_t>;
+     };
+ 
++// Collects the output of a join.
++//
++// Optimization E052: matches are written to a small buffer first. The compiler can keep the number of buffered tuples
++// in a register, but it has to load and store the end of a `std::vector` for every appended match. Source: Boncz et
++// al., "MonetDB/X100: Hyper-Pipelining Query Execution", CIDR 2005 (operators that write small vectors). Evidence:
++// research/experiments/052-join-output-in-registers/.
++class JoinOutput {
++ private:
++  // The number of joined tuples that are collected before they are appended to the output: 8 KiB, a quarter of the L1
++  // data cache.
++  static constexpr std::size_t kPendingTupleCapacity = 512;
++
++  // The first `pending_tuple_count_` elements are matches that are not in `joined_tuples_` yet. At least one place
++  // behind them is free.
++  std::array<JoinedTuple, kPendingTupleCapacity> pending_tuples_{};
++  std::size_t pending_tuple_count_ = 0;
++
++  // The matches that already left `pending_tuples_`, in the order in which they were appended.
++  std::vector<JoinedTuple> joined_tuples_{};
++
++  //______________________________________________________________________________________
++  // Move the pending tuples to the end of `joined_tuples_`.
++  void flush() {
++    const std::span<const JoinedTuple> pending_matches = std::span{pending_tuples_}.first(pending_tuple_count_);
++    joined_tuples_.insert(joined_tuples_.end(), pending_matches.begin(), pending_matches.end());
++    pending_tuple_count_ = 0;
++  }
++
++ public:
++  //______________________________________________________________________________________
++  // Construct an empty output with memory for `expected_tuple_count` joined tuples. More tuples are allowed.
++  explicit JoinOutput(std::size_t expected_tuple_count) { joined_tuples_.reserve(expected_tuple_count); }
++
++  //______________________________________________________________________________________
++  // Append `joined_tuple` to the output.
++  void append(const JoinedTuple& joined_tuple) {
++    assert(pending_tuple_count_ < kPendingTupleCapacity && "JoinOutput::append() found no free place in the buffer.");
++    pending_tuples_[pending_tuple_count_] = joined_tuple;
++    ++pending_tuple_count_;
++    if (pending_tuple_count_ == kPendingTupleCapacity) {
++      flush();
++    }
++  }
++
++  //______________________________________________________________________________________
++  // Return all joined tuples and leave this output empty.
++  [[nodiscard]] std::vector<JoinedTuple> take_joined_tuples() {
++    flush();
++    return std::move(joined_tuples_);
++  }
++};
++
+ //______________________________________________________________________________________
+ // Return one joined tuple per pair of a probe tuple and a build tuple of `table` with the same key (an inner
+ // join), by probing `table` once per probe tuple and materializing every match as one 16-byte payload pair.
+@@ -65,14 +120,12 @@
+ template <JoinBuildTable Table>
+ [[nodiscard]] std::vector<JoinedTuple> hash_join(const Table& table, std::span<const ProbeTuple> probe_tuples) {
+   // Nothing is assumed about the arguments: every key is legal, and an empty probe span yields empty output.
+-  // `joined_tuples` holds one payload pair per match found so far, in probe order.
+-  std::vector<JoinedTuple> joined_tuples{};
+   // Reserve one joined tuple per probe tuple, the exact size of a join in which every probe tuple finds one match. With
+-  // fewer matches, the unused pages are never touched; with more matches, the vector still grows.
+-  joined_tuples.reserve(probe_tuples.size());
++  // fewer matches, the unused pages are never touched; with more matches, the output still grows (experiment 048).
++  JoinOutput join_output{probe_tuples.size()};
+   // Append the pair of `probe_tuple` and one matching build tuple to the output.
+-  const auto append_match = [&joined_tuples](const ProbeTuple& probe_tuple, Payload build_payload) {
+-    joined_tuples.push_back(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload});
++  const auto append_match = [&join_output](const ProbeTuple& probe_tuple, Payload build_payload) {
++    join_output.append(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload});
+   };
+   if constexpr (BatchedProbeTable<Table>) {
+     // Optimization E050 and E051: probe in blocks if many probe tuples match, because prefetching then hides the cache
+@@ -101,7 +154,7 @@
+       }
+       probe_in_blocks = candidate_count >= kLeastCandidateCountForBlocks;
+     }
+-    return joined_tuples;
++    return join_output.take_joined_tuples();
+   }
+   for (const ProbeTuple& probe_tuple : probe_tuples) {
+     // On a filter miss the probe returns before the visitor runs, so a rejected probe tuple touches no output.
+@@ -109,7 +162,7 @@
+       append_match(probe_tuple, build_payload);
+     });
+   }
+-  return joined_tuples;
++  return join_output.take_joined_tuples();
+ }
+ 
+ //______________________________________________________________________________________
