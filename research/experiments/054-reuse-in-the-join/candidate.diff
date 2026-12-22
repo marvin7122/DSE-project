@@ -1,0 +1,140 @@
+diff --git a/src/hash_join.h b/src/hash_join.h
+index 4a78d2e..4ca7445 100644
+--- a/src/hash_join.h
++++ b/src/hash_join.h
+@@ -5,10 +5,10 @@
+ #include <atomic>     // std::atomic
+ #include <concepts>   // std::same_as
+ #include <cstddef>    // std::size_t
+-#include <ranges>     // std::views::iota, std::views::stride
+-#include <span>       // std::span
+-#include <utility>    // std::move
+-#include <vector>     // std::vector
++#include <ranges>  // std::views::adjacent, std::views::chunk_by, std::views::drop, std::views::iota, std::views::stride
++#include <span>    // std::span
++#include <utility>  // std::move
++#include <vector>   // std::vector
+ 
+ #include "join_tuple.h"   // dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
+ #include "worker_team.h"  // dse::WorkerTeam
+@@ -59,6 +59,55 @@ concept BatchedProbeTable =
+       { table.for_each_match_batched(probe_tuples, visitor) } -> std::same_as<std::size_t>;
+     };
+ 
++//______________________________________________________________________________________
++// Return whether probe tuples often have the same key as the tuple before them, judged by the first tuples of `chunk`.
++inline bool has_many_repeated_keys(std::span<const ProbeTuple> chunk) {
++  constexpr std::size_t kSampleSize = 64;
++  constexpr std::size_t kLeastRepeatedKeyCount = kSampleSize / 4;
++  // A chunk with fewer tuples than the sample is too short to gain anything.
++  if (chunk.size() < kSampleSize) {
++    return false;
++  }
++  std::size_t repeated_key_count = 0;
++  for (const auto& [previous_tuple, probe_tuple] : chunk.first(kSampleSize) | std::views::adjacent<2>) {
++    repeated_key_count += static_cast<std::size_t>(probe_tuple.key == previous_tuple.key);
++  }
++  return repeated_key_count >= kLeastRepeatedKeyCount;
++}
++
++//______________________________________________________________________________________
++// Append the joined tuples of `chunk` to `joined_tuples`, like `append_joined_tuples`, but probe `table` only once for
++// several probe tuples in a row with the same key. Return the number of probe tuples with a match.
++template <JoinBuildTable Table>
++std::size_t append_joined_tuples_of_repeated_keys(const Table& table, std::span<const ProbeTuple> chunk,
++                                                  std::vector<JoinedTuple>& joined_tuples) {
++  // Nothing is assumed about the arguments: every key is legal, and an empty chunk appends nothing.
++  std::size_t matching_probe_tuple_count = 0;
++  for (const auto run : chunk | std::views::chunk_by([](const ProbeTuple& left, const ProbeTuple& right) {
++                          return left.key == right.key;
++                        })) {
++    // The joined tuples of the first probe tuple of the run start here. They are read by index, because appending can
++    // move the vector to other memory.
++    const std::size_t first_match_index = joined_tuples.size();
++    const ProbeTuple& first_probe_tuple = run.front();
++    table.for_each_match(first_probe_tuple.key, [&joined_tuples, &first_probe_tuple](Payload build_payload) {
++      joined_tuples.push_back(JoinedTuple{.build_payload = build_payload, .probe_payload = first_probe_tuple.payload});
++    });
++    const std::size_t match_count = joined_tuples.size() - first_match_index;
++    if (match_count == 0) {
++      continue;
++    }
++    matching_probe_tuple_count += run.size();
++    for (const ProbeTuple& probe_tuple : run | std::views::drop(1)) {
++      for (const std::size_t match_index : std::views::iota(first_match_index, first_match_index + match_count)) {
++        const Payload build_payload = joined_tuples[match_index].build_payload;
++        joined_tuples.push_back(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload});
++      }
++    }
++  }
++  return matching_probe_tuple_count;
++}
++
+ //______________________________________________________________________________________
+ // Append one joined tuple to `joined_tuples` for every pair of a probe tuple and a build tuple of `table` with the same
+ // key, in probe order. `hash_join` and every worker of `parallel_hash_join` use this function.
+@@ -70,20 +119,28 @@ void append_joined_tuples(const Table& table, std::span<const ProbeTuple> probe_
+   const auto append_match = [&joined_tuples](const ProbeTuple& probe_tuple, Payload build_payload) {
+     joined_tuples.push_back(JoinedTuple{.build_payload = build_payload, .probe_payload = probe_tuple.payload});
+   };
+-  if constexpr (BatchedProbeTable<Table>) {
+-    // Optimization E050 and E051: probe in blocks if many probe tuples match, because prefetching then hides the cache
+-    // misses, and key by key if few match, because the filter then rejects most keys before any tuple is loaded. The
+-    // number of keys that pass the filter in one chunk decides for the next chunk, so that the join also adapts to a
+-    // hit rate that changes on the way. Source: Chen et al., "Improving Hash Join Performance through Prefetching",
+-    // ICDE 2004 (group prefetching). Evidence: research/experiments/050-batched-join/ and
+-    // research/experiments/051-adaptive-join-probe/.
+-    constexpr std::size_t kChunkSize = 1024;
+-    constexpr std::size_t kLeastCandidateCountForBlocks = kChunkSize / 8;
+-    bool probe_in_blocks = true;
+-    for (const std::size_t chunk_start :
+-         std::views::iota(std::size_t{0}, probe_tuples.size()) | std::views::stride(kChunkSize)) {
+-      const std::span<const ProbeTuple> chunk =
+-          probe_tuples.subspan(chunk_start, std::min(kChunkSize, probe_tuples.size() - chunk_start));
++  // The decisions below hold for one chunk, so that the join adapts to keys that change on the way.
++  constexpr std::size_t kChunkSize = 1024;
++  constexpr std::size_t kLeastCandidateCountForBlocks = kChunkSize / 8;
++  bool probe_in_blocks = true;
++  for (const std::size_t chunk_start :
++       std::views::iota(std::size_t{0}, probe_tuples.size()) | std::views::stride(kChunkSize)) {
++    const std::span<const ProbeTuple> chunk =
++        probe_tuples.subspan(chunk_start, std::min(kChunkSize, probe_tuples.size() - chunk_start));
++    // Optimization E054: the probe side often holds several rows in a row with the same key, for example the line items
++    // of one order. The table is then probed once per run of equal keys.
++    // Evidence: research/experiments/053-repeated-probe-keys/ and research/experiments/054-reuse-in-the-join/.
++    if (has_many_repeated_keys(chunk)) {
++      probe_in_blocks =
++          append_joined_tuples_of_repeated_keys(table, chunk, joined_tuples) >= kLeastCandidateCountForBlocks;
++      continue;
++    }
++    if constexpr (BatchedProbeTable<Table>) {
++      // Optimization E050 and E051: probe in blocks if many probe tuples match, because prefetching then hides the
++      // cache misses, and key by key if few match, because the filter then rejects most keys before any tuple is
++      // loaded. The number of keys that pass the filter in one chunk decides for the next chunk. Source: Chen et al.,
++      // "Improving Hash Join Performance through Prefetching", ICDE 2004 (group prefetching). Evidence:
++      // research/experiments/050-batched-join/ and research/experiments/051-adaptive-join-probe/.
+       std::size_t candidate_count = 0;  // The probe tuples of this chunk whose key passed the filter.
+       if (probe_in_blocks) {
+         candidate_count = table.for_each_match_batched(chunk, append_match);
+@@ -96,14 +153,14 @@ void append_joined_tuples(const Table& table, std::span<const ProbeTuple> probe_
+         }
+       }
+       probe_in_blocks = candidate_count >= kLeastCandidateCountForBlocks;
++    } else {
++      for (const ProbeTuple& probe_tuple : chunk) {
++        // On a filter miss the probe returns before the visitor runs, so a rejected probe tuple touches no output.
++        table.for_each_match(probe_tuple.key, [&append_match, &probe_tuple](Payload build_payload) {
++          append_match(probe_tuple, build_payload);
++        });
++      }
+     }
+-    return;
+-  }
+-  for (const ProbeTuple& probe_tuple : probe_tuples) {
+-    // On a filter miss the probe returns before the visitor runs, so a rejected probe tuple touches no output.
+-    table.for_each_match(probe_tuple.key, [&append_match, &probe_tuple](Payload build_payload) {
+-      append_match(probe_tuple, build_payload);
+-    });
+   }
+ }
+ 

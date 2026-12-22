@@ -244,3 +244,13 @@ With hit rates of 0.5 and more, the unchained join gets 7 to 27 % faster. Withou
 
 All figures and the realistic workloads, measured with commit dd96d2f. The unchained probe is the fastest in Figures 3 and
 5; the chained build stays faster for 720'720 tuples with up to 8 threads. `experiments/030-final-figures-after-e029/`.
+
+## E053 repeated probe keys (2026-12-22): answered
+
+Reusing the count of the key before makes single probes with the keys of orders-lineitem 47 % faster and costs at most 2 %
+for other TPC-H joins. The slowdown of this probe by E045 stays unexplained. `experiments/053-repeated-probe-keys/`.
+
+## E054 reuse of repeated keys in the join (2026-12-22): rejected
+
+The unchained join over orders-lineitem gets 44 % slower, because the reuse replaces the probe in blocks.
+`experiments/054-reuse-in-the-join/`.

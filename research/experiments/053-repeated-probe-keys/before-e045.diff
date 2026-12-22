@@ -1,0 +1,24 @@
+--- src/unchained_hash_table.h	2026-12-22 19:06:22.213997872 +0100
++++ /home/user/tmp/claude-1000/s/105738873616/scratchpad/up23/e053old/src/unchained_hash_table.h	2026-12-22 20:29:32.282773885 +0100
+@@ -258,17 +258,10 @@
+   // Requires: `slot_tuples` is the range of a slot whose filter let a tag pass, so it is not empty.
+   [[nodiscard]] static std::size_t count_key_in_slot(std::span<const Tuple> slot_tuples, JoinKey key) {
+     assert(!slot_tuples.empty() && "A slot whose filter lets a tag pass must hold at least one tuple.");
+-    constexpr std::size_t kBranchFreeTupleCount = 2;
+-    // The padding tuple behind the last build tuple keeps this view inside the storage.
+-    const std::span<const Tuple, kBranchFreeTupleCount> first_tuples{slot_tuples.data(), kBranchFreeTupleCount};
+-    std::size_t matching_tuple_count =
+-        static_cast<std::size_t>(first_tuples[0].key == key) +
+-        (static_cast<std::size_t>(slot_tuples.size() > 1) & static_cast<std::size_t>(first_tuples[1].key == key));
+-    if (slot_tuples.size() > kBranchFreeTupleCount) {
+-      for (const Tuple& slot_tuple : slot_tuples.subspan(kBranchFreeTupleCount)) {
+-        if (slot_tuple.key == key) {
+-          ++matching_tuple_count;
+-        }
++    std::size_t matching_tuple_count = 0;
++    for (const Tuple& slot_tuple : slot_tuples) {
++      if (slot_tuple.key == key) {
++        ++matching_tuple_count;
+       }
+     }
+     return matching_tuple_count;

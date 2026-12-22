@@ -12,29 +12,34 @@
 // or, when the optional third argument is given, if the count differs from it (the manifest count of
 // `tools/dump_tpch_keys.sql`); exit status 2 on a wrong command line.
 
-#include <algorithm>    // std::ranges::max, std::ranges::sort, std::ranges::unique
+#include <algorithm>    // std::ranges::all_of, std::ranges::max, std::ranges::sort, std::ranges::unique
+#include <array>        // std::array
 #include <bit>          // std::countr_zero, std::has_single_bit
 #include <cassert>      // assert
 #include <charconv>     // std::from_chars
+#include <chrono>       // std::chrono::steady_clock
 #include <cmath>        // std::llround
 #include <cstddef>      // std::size_t
 #include <cstdint>      // std::uint64_t
 #include <filesystem>   // std::filesystem::path
 #include <iostream>     // std::cout, std::cerr, std::flush
 #include <memory>       // std::to_address
+#include <numeric>      // std::accumulate
 #include <optional>     // std::optional
 #include <ostream>      // std::ostream
-#include <ranges>       // std::views::drop, std::ranges::to
+#include <ranges>       // std::views::drop, std::views::iota, std::ranges::to
 #include <span>         // std::span
 #include <string>       // std::string
 #include <string_view>  // std::string_view
+#include <utility>      // std::pair
 #include <vector>       // std::vector
 
 #include "chained_hash_table.h"     // dse::ChainedHashTable
-#include "join_tuple.h"             // dse::BuildTuple, dse::JoinKey
+#include "hash_join.h"              // dse::hash_join
+#include "join_tuple.h"             // dse::BuildTuple, dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
 #include "key_hash.h"               // dse::compute_key_hash
 #include "key_trace.h"              // dse::build_tuples_from_keys, dse::load_key_column, dse::KeyTraceLoadError
-#include "perf_counters.h"          // dse::PerfCounterGroup
+#include "perf_counters.h"          // dse::PerfCounterGroup, dse::PerfCounterReading
 #include "probe_measurement.h"      // dse::measure_probes, dse::ProbeMeasurement
 #include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
 #include "unchained_hash_table.h"   // dse::UnchainedHashTable
@@ -47,6 +52,7 @@ using dse::JoinKey;
 using dse::KeyTraceLoadError;
 using dse::PerfCounterGroup;
 using dse::ProbeMeasurement;
+using dse::ProbeTuple;
 using dse::RobinHoodHashTable;
 using dse::UnchainedHashTable;
 
@@ -145,8 +151,96 @@ void write_result_row(std::ostream& output, std::string_view table_name, std::si
                       const ProbeMeasurement& measurement, const SlotOccupancy& slot_occupancy) {
   output << table_name << ',' << build_tuple_count << ',' << distinct_build_key_count << ',' << probe_count << ','
          << match_count << ',' << measurement.nanoseconds_per_probe << ',' << slot_occupancy.slot_count << ','
-         << slot_occupancy.mean_tuples_per_slot << ',' << slot_occupancy.maximum_tuples_per_slot << '\n'
+         << slot_occupancy.mean_tuples_per_slot << ',' << slot_occupancy.maximum_tuples_per_slot << ','
+         << measurement.cycles_per_probe << ',' << measurement.instructions_per_probe << ','
+         << measurement.branch_misses_per_probe << ',' << measurement.last_level_misses_per_probe << '\n'
          << std::flush;  // So that a long run shows its progress.
+}
+
+//______________________________________________________________________________________________________________________
+// Return the per-probe cost of `count_matches_batched` over all of `probe_keys`, as the repetition with the median
+// time, like `measure_probes`. Requires: `probe_keys` is not empty.
+ProbeMeasurement measure_batched_probes(const UnchainedHashTable& table, std::span<const JoinKey> probe_keys,
+                                        PerfCounterGroup& counters) {
+  assert(!probe_keys.empty() && "measure_batched_probes() needs at least one probe key to average over.");
+  const auto probe_count = static_cast<double>(probe_keys.size());
+  std::vector<std::size_t> match_counts(probe_keys.size(), std::size_t{0});
+  std::vector<ProbeMeasurement> measurements{};
+  measurements.reserve(kRepetitionCount);
+  for ([[maybe_unused]] const std::size_t repetition_index : std::views::iota(std::size_t{0}, kRepetitionCount)) {
+    counters.start();
+    const auto start_time = std::chrono::steady_clock::now();
+    table.count_matches_batched(probe_keys, match_counts);
+    const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
+    const dse::PerfCounterReading reading = counters.stop();
+    const std::size_t match_count = std::accumulate(match_counts.begin(), match_counts.end(), std::size_t{0});
+    measurements.push_back(ProbeMeasurement{
+        .nanoseconds_per_probe = elapsed_time.count() / probe_count,
+        .matches_per_probe = static_cast<double>(match_count) / probe_count,
+        .cycles_per_probe = static_cast<double>(reading.cycles) / probe_count,
+        .instructions_per_probe = static_cast<double>(reading.instructions) / probe_count,
+        .branch_misses_per_probe = static_cast<double>(reading.branch_misses) / probe_count,
+        .last_level_misses_per_probe = static_cast<double>(reading.last_level_misses) / probe_count,
+        .level1_data_misses_per_probe = static_cast<double>(reading.level1_data_misses) / probe_count,
+    });
+  }
+  std::ranges::sort(measurements, {}, &ProbeMeasurement::nanoseconds_per_probe);
+  return measurements[measurements.size() / 2];
+}
+
+//______________________________________________________________________________________________________________________
+// Return the median time of `hash_join` over `table` per tuple of `probe_tuples`, and its number of joined tuples per
+// probe tuple. The other fields stay 0, because the counters of the probe rows already describe the memory accesses.
+// No probe tuples give the zero measurement.
+template <typename Table>
+ProbeMeasurement measure_join(const Table& table, std::span<const ProbeTuple> probe_tuples) {
+  if (probe_tuples.empty()) {
+    return ProbeMeasurement{};
+  }
+  const auto probe_count = static_cast<double>(probe_tuples.size());
+  std::vector<ProbeMeasurement> measurements{};
+  measurements.reserve(kRepetitionCount);
+  for ([[maybe_unused]] const std::size_t repetition_index : std::views::iota(std::size_t{0}, kRepetitionCount)) {
+    const auto start_time = std::chrono::steady_clock::now();
+    const std::vector<dse::JoinedTuple> joined_tuples = dse::hash_join(table, probe_tuples);
+    const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
+    measurements.push_back(
+        ProbeMeasurement{.nanoseconds_per_probe = elapsed_time.count() / probe_count,
+                         .matches_per_probe = static_cast<double>(joined_tuples.size()) / probe_count});
+  }
+  std::ranges::sort(measurements, {}, &ProbeMeasurement::nanoseconds_per_probe);
+  return measurements[measurements.size() / 2];
+}
+
+//______________________________________________________________________________________________________________________
+// Return the per-probe cost of the unchained table if the count of the previous key is reused whenever a key repeats
+// (experiment 053).
+// Requires: `probe_keys` is not empty.
+ProbeMeasurement measure_probes_with_reuse(const UnchainedHashTable& table, std::span<const JoinKey> probe_keys,
+                                           PerfCounterGroup& counters) {
+  assert(!probe_keys.empty() && "measure_probes_with_reuse() needs at least one probe key.");
+  // The first key is probed before the loop, so that `previous_key` always has a count.
+  JoinKey previous_key = probe_keys.front();
+  std::size_t previous_match_count = table.count_matches(previous_key);
+  return dse::measure_probes(probe_keys, kRepetitionCount, counters,
+                             [&table, &previous_key, &previous_match_count](JoinKey key) {
+                               if (key != previous_key) {
+                                 previous_key = key;
+                                 previous_match_count = table.count_matches(key);
+                               }
+                               return previous_match_count;
+                             });
+}
+
+//______________________________________________________________________________________________________________________
+// Return one probe tuple per key of `probe_keys`, with the row number as payload.
+std::vector<ProbeTuple> make_probe_tuples(std::span<const JoinKey> probe_keys) {
+  std::vector<ProbeTuple> probe_tuples{};
+  probe_tuples.reserve(probe_keys.size());
+  for (const JoinKey probe_key : probe_keys) {
+    probe_tuples.push_back(ProbeTuple{.key = probe_key, .payload = dse::Payload{probe_tuples.size()}});
+  }
+  return probe_tuples;
 }
 
 }  // namespace
@@ -219,12 +313,20 @@ int main(int argc, char* argv[]) {
               return robin_hood_table.count_matches(probe_key);
             });
 
+  const ProbeMeasurement reuse_measurement =
+      probe_keys->empty() ? ProbeMeasurement{} : measure_probes_with_reuse(unchained_table, *probe_keys, counters);
+  const ProbeMeasurement batched_measurement =
+      probe_keys->empty() ? ProbeMeasurement{} : measure_batched_probes(unchained_table, *probe_keys, counters);
+
+  const std::size_t reuse_match_count = count_total_matches(reuse_measurement, probe_keys->size());
+  const std::size_t batched_match_count = count_total_matches(batched_measurement, probe_keys->size());
   const std::size_t chained_match_count = count_total_matches(chained_measurement, probe_keys->size());
   const std::size_t unchained_match_count = count_total_matches(unchained_measurement, probe_keys->size());
   const std::size_t robin_hood_match_count = count_total_matches(robin_hood_measurement, probe_keys->size());
 
   std::cout << "table,build_tuples,distinct_build_keys,probes,matches,ns_per_probe,unchained_slot_count,"
-               "unchained_slot_occupancy_mean,unchained_slot_occupancy_max\n";
+               "unchained_slot_occupancy_mean,unchained_slot_occupancy_max,cycles_per_probe,instructions_per_probe,"
+               "branch_misses_per_probe,llc_misses_per_probe\n";
   write_result_row(std::cout, "chained", build_tuples.size(), distinct_build_key_count, probe_keys->size(),
                    chained_match_count, chained_measurement, slot_occupancy);
   write_result_row(std::cout, "unchained", build_tuples.size(), distinct_build_key_count, probe_keys->size(),
@@ -232,6 +334,34 @@ int main(int argc, char* argv[]) {
   write_result_row(std::cout, "robin_hood", build_tuples.size(), distinct_build_key_count, probe_keys->size(),
                    robin_hood_match_count, robin_hood_measurement, slot_occupancy);
 
+  write_result_row(std::cout, "unchained_reuse", build_tuples.size(), distinct_build_key_count, probe_keys->size(),
+                   reuse_match_count, reuse_measurement, slot_occupancy);
+  write_result_row(std::cout, "unchained_batched", build_tuples.size(), distinct_build_key_count, probe_keys->size(),
+                   batched_match_count, batched_measurement, slot_occupancy);
+
+  // The other two probes of the unchained table must find the same matches as its single probe.
+  if (reuse_match_count != unchained_match_count || batched_match_count != unchained_match_count) {
+    std::cerr << "error: the probes of the unchained table disagree on the match count\n";
+    return 1;
+  }
+  // The hash join over every table must return one joined tuple per match.
+  const std::vector<ProbeTuple> probe_tuples = make_probe_tuples(*probe_keys);
+  const std::array<std::pair<std::string_view, ProbeMeasurement>, 3> join_measurements{{
+      {"chained_join", measure_join(chained_table, probe_tuples)},
+      {"unchained_join", measure_join(unchained_table, probe_tuples)},
+      {"robin_hood_join", measure_join(robin_hood_table, probe_tuples)},
+  }};
+  for (const auto& [table_name, join_measurement] : join_measurements) {
+    write_result_row(std::cout, table_name, build_tuples.size(), distinct_build_key_count, probe_keys->size(),
+                     count_total_matches(join_measurement, probe_keys->size()), join_measurement, slot_occupancy);
+  }
+  const bool every_join_is_complete = std::ranges::all_of(join_measurements, [&](const auto& named_measurement) {
+    return count_total_matches(named_measurement.second, probe_keys->size()) == unchained_match_count;
+  });
+  if (!every_join_is_complete) {
+    std::cerr << "error: a hash join returned a number of joined tuples other than " << unchained_match_count << '\n';
+    return 1;
+  }
   // All three tables must find the same partners; a difference is a bug, not a measurement.
   if (unchained_match_count != chained_match_count || robin_hood_match_count != chained_match_count) {
     std::cerr << "error: the tables disagree on the match count (chained " << chained_match_count << ", unchained "

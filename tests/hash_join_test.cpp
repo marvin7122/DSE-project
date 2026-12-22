@@ -5,6 +5,7 @@
 #include <algorithm>  // std::ranges::equal_range, std::ranges::sort
 #include <array>      // std::array
 #include <cstddef>    // std::size_t
+#include <ranges>     // std::views::iota
 #include <span>       // std::span
 #include <utility>    // std::move
 #include <vector>     // std::vector
@@ -288,4 +289,26 @@ TEST(HashJoin, parallelJoinMatchesSequentialJoin) {
       EXPECT_EQ(sort_joined_tuples(std::move(all_joined_tuples)), expected_joined_tuples);
     }
   }
+}
+
+//______________________________________________________________________________________
+// Intent: every table's joins match the reference joins when the probe side holds runs of equal keys, with several, one
+// or no match per key, runs that cross a chunk border, and a part without repeated keys.
+TEST(HashJoin, repeatedProbeKeysMatchReference) {
+  constexpr std::size_t kTupleCount = 1'800;
+  constexpr std::size_t kMultiplicity = 3;
+  const std::vector<BuildTuple> build_tuples =
+      dse::generate_build_tuples({.tuple_count = kTupleCount, .multiplicity = kMultiplicity, .seed = 9});
+  const std::vector<ProbeTuple> distinct_probe_tuples = dse::generate_probe_tuples(
+      {.distinct_build_key_count = kTupleCount / kMultiplicity, .probe_count = 1'500, .hit_fraction = 0.6, .seed = 10});
+  std::vector<ProbeTuple> probe_tuples{};
+  for (const ProbeTuple& distinct_probe_tuple : distinct_probe_tuples) {
+    // Runs of 1 to 7 tuples, so that no run length divides the chunk size of the join throughout.
+    const std::size_t run_length = 1 + (distinct_probe_tuple.payload.bits % 7);
+    for ([[maybe_unused]] const std::size_t run_index : std::views::iota(std::size_t{0}, run_length)) {
+      probe_tuples.push_back(ProbeTuple{.key = distinct_probe_tuple.key, .payload = Payload{probe_tuples.size()}});
+    }
+  }
+  probe_tuples.insert(probe_tuples.end(), distinct_probe_tuples.begin(), distinct_probe_tuples.end());
+  expect_all_tables_match_reference(build_tuples, probe_tuples);
 }
