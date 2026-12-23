@@ -40,7 +40,7 @@
 #include "key_hash.h"               // dse::compute_key_hash
 #include "key_trace.h"              // dse::build_tuples_from_keys, dse::load_key_column, dse::KeyTraceLoadError
 #include "partition_count.h"        // dse::PartitionCount
-#include "partitioned_hash_join.h"  // dse::partitioned_hash_join
+#include "partitioned_hash_join.h"  // dse::partitioned_hash_join, dse::unordered_hash_join
 #include "perf_counters.h"          // dse::PerfCounterGroup, dse::PerfCounterReading
 #include "probe_measurement.h"      // dse::measure_probes, dse::ProbeMeasurement
 #include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
@@ -359,12 +359,15 @@ int main(int argc, char* argv[]) {
       return dse::partitioned_hash_join(table, tuples, dse::PartitionCount::round_up(kJoinPartitionCount));
     });
   };
-  const std::array<std::pair<std::string_view, ProbeMeasurement>, 6> join_measurements{{
+  const std::array<std::pair<std::string_view, ProbeMeasurement>, 7> join_measurements{{
       {"chained_join", measure_plain_join(chained_table)},
       {"unchained_join", measure_plain_join(unchained_table)},
       {"robin_hood_join", measure_plain_join(robin_hood_table)},
       {"chained_partitioned_join", measure_partitioned_join(chained_table)},
       {"unchained_partitioned_join", measure_partitioned_join(unchained_table)},
+      {"unchained_unordered_join",
+       measure_join(probe_tuples,
+                    [&unchained_table](auto tuples) { return dse::unordered_hash_join(unchained_table, tuples); })},
       {"robin_hood_partitioned_join", measure_partitioned_join(robin_hood_table)},
   }};
   for (const auto& [table_name, join_measurement] : join_measurements) {

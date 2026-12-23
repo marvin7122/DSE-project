@@ -5,7 +5,8 @@
 // contains the partitioning; the column `partitioning_ns_per_probe` states it separately, from a run of its own.
 //
 // Output: one CSV row per hit fraction and partition count on standard output; 0 partitions stand for the plain join.
-// An unknown argument such as `--help` prints the options.
+// A row that starts with `chosen:` is the join that chooses itself (experiment 056). An unknown argument such as
+// `--help` prints the options.
 
 #include <algorithm>    // std::ranges::sort
 #include <array>        // std::array
@@ -24,7 +25,7 @@
 #include "hash_join.h"              // dse::hash_join
 #include "join_tuple.h"             // dse::BuildTuple, dse::JoinedTuple, dse::ProbeTuple
 #include "partition_count.h"        // dse::PartitionCount
-#include "partitioned_hash_join.h"  // dse::partitioned_hash_join, dse::partition_probe_tuples
+#include "partitioned_hash_join.h"  // dse::partitioned_hash_join, dse::unordered_hash_join
 #include "perf_counters.h"          // dse::PerfCounterGroup, dse::PerfCounterReading
 #include "unchained_hash_table.h"   // dse::UnchainedHashTable
 #include "workload.h"               // dse::generate_build_tuples, dse::generate_probe_tuples
@@ -91,7 +92,12 @@ void print_rows(std::ostream& output, const BenchmarkOptions& options, const dse
   };
 
   print_row(0, 0.0, measure(options, counters, [&] { return dse::hash_join(table, probe_tuples); }, check_join));
-  constexpr std::array<std::size_t, 5> kPartitionCounts{16, 64, 256, 1024, 4096};
+  // Experiment 056: the join that chooses itself. Its row holds the partition count that it chose.
+  const bool partitions = dse::should_partition_probe_side(table, probe_tuples);
+  output << "chosen:";
+  print_row(partitions ? 1024 : 0, 0.0,
+            measure(options, counters, [&] { return dse::unordered_hash_join(table, probe_tuples); }, check_join));
+  constexpr std::array<std::size_t, 2> kPartitionCounts{256, 1024};
   for (const std::size_t requested_count : kPartitionCounts) {
     const PartitionCount partition_count = PartitionCount::round_up(requested_count);
     const Measurement partitioning = measure(
@@ -124,7 +130,7 @@ int main(int argc, char* argv[]) {
     PerfCounterGroup counters{};
     std::cout << "build_tuples,hit_fraction,partitions,partitioning_ns_per_probe,join_ns_per_probe,cycles_per_probe,"
                  "instructions_per_probe,llc_misses_per_probe,l1d_misses_per_probe\n";
-    for (const double hit_fraction : {0.0, 0.5, 1.0}) {
+    for (const double hit_fraction : {0.0, 0.25, 0.5, 1.0}) {
       print_rows(std::cout, *parsed_options, table, hit_fraction, counters);
     }
   } catch (const std::exception& failure) {

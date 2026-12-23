@@ -280,3 +280,9 @@ regret is 1.1 %; always copying has 33.5 %. `experiments/044-auto-storage-choice
 The choice depends on the size of the build side. TPC-H at scale factor 10: customer-orders 46 % and part-lineitem 56 %
 faster, filtered orders-lineitem 8 % slower. At scale factor 1, three of the four joins get 20 to 54 % slower. `hash_join`
 does not use it. `experiments/036-partitioned-probe-join/`.
+
+## E056 join that chooses itself whether to partition the probe side (2026-12-23): kept as a separate function
+
+`unordered_hash_join` partitions for large tables with scattered, matching probe keys. It is at most 10 % slower than the
+better choice in 11 of 12 new cases, and halves the time of customer-orders and part-lineitem at scale factor 10.
+`experiments/056-choose-partitioning/`.

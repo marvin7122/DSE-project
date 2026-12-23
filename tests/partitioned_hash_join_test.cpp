@@ -1,15 +1,16 @@
-#include "partitioned_hash_join.h"  // dse::partitioned_hash_join, dse::partition_probe_tuples
+#include "partitioned_hash_join.h"  // dse::partitioned_hash_join, dse::partition_probe_tuples, dse::unordered_hash_join
 
 #include <gtest/gtest.h>  // TEST, ASSERT_EQ, EXPECT_EQ, EXPECT_TRUE
 
-#include <algorithm>  // std::ranges::is_sorted, std::ranges::sort
+#include <algorithm>  // std::ranges::fill, std::ranges::is_sorted, std::ranges::sort
 #include <cstddef>    // std::size_t
+#include <ranges>     // std::views::chunk, std::views::transform
 #include <span>       // std::span
 #include <tuple>      // std::tuple
 #include <vector>     // std::vector
 
 #include "hash_join.h"             // dse::hash_join
-#include "join_tuple.h"            // dse::BuildTuple, dse::JoinedTuple, dse::ProbeTuple
+#include "join_tuple.h"            // dse::BuildTuple, dse::JoinedTuple, dse::JoinKey, dse::ProbeTuple
 #include "key_hash.h"              // dse::compute_key_hash
 #include "partition_count.h"       // dse::PartitionCount
 #include "unchained_hash_table.h"  // dse::UnchainedHashTable
@@ -73,6 +74,59 @@ TEST(PartitionedHashJoin, partitioningIsStable) {
     return std::tuple{partition_count.get_partition_index(dse::compute_key_hash(probe_tuple.key)),
                       probe_tuple.payload.bits};
   }));
+}
+
+constexpr std::size_t kLargeTupleCount = 500'000;  // Gives a directory of 2^20 slots.
+
+//______________________________________________________________________________________
+// Return the build side of a table that is large enough for partitioning, with one tuple per key.
+std::vector<BuildTuple> generate_large_build_side() {
+  return dse::generate_build_tuples({.tuple_count = kLargeTupleCount, .multiplicity = 1, .seed = 13});
+}
+
+//______________________________________________________________________________________
+// Return enough probe tuples for partitioning, of which the share `hit_fraction` has a match.
+std::vector<ProbeTuple> generate_many_probes(double hit_fraction) {
+  return dse::generate_probe_tuples(
+      {.distinct_build_key_count = kLargeTupleCount, .probe_count = 600'000, .hit_fraction = hit_fraction, .seed = 14});
+}
+
+//______________________________________________________________________________________
+// Return `probe_tuples` with the key of the first tuple of every four in all four of them.
+std::vector<ProbeTuple> repeat_keys(std::vector<ProbeTuple> probe_tuples) {
+  for (const auto group : probe_tuples | std::views::chunk(4)) {
+    std::ranges::fill(group | std::views::transform(&ProbeTuple::key), dse::JoinKey{group.front().key});
+  }
+  return probe_tuples;
+}
+
+//______________________________________________________________________________________
+// Intent: the join partitions the probe side of a large table if there are many probes with matching, scattered keys,
+// and not if one of these conditions is missing.
+TEST(PartitionedHashJoin, partitionsOnlyIfEveryConditionHolds) {
+  const std::vector<BuildTuple> build_tuples = generate_large_build_side();
+  const dse::UnchainedHashTable large_table{std::span<const BuildTuple>{build_tuples}};
+  const dse::UnchainedHashTable small_table{std::span<const BuildTuple>{build_tuples}.first(1'000)};
+  const std::vector<ProbeTuple> matching_tuples = generate_many_probes(1.0);
+  EXPECT_TRUE(dse::should_partition_probe_side(large_table, matching_tuples));
+  EXPECT_FALSE(dse::should_partition_probe_side(small_table, matching_tuples));
+  EXPECT_FALSE(dse::should_partition_probe_side(large_table, std::span{matching_tuples}.first(1'000)));
+  EXPECT_FALSE(dse::should_partition_probe_side(large_table, generate_many_probes(0.0)));
+  EXPECT_FALSE(dse::should_partition_probe_side(large_table, repeat_keys(matching_tuples)));
+  EXPECT_FALSE(dse::should_partition_probe_side(large_table, {}));
+}
+
+//______________________________________________________________________________________
+// Intent: the join returns the pairs of the plain join, whether it partitions the probe side or not.
+TEST(PartitionedHashJoin, unorderedJoinMatchesPlainJoin) {
+  const std::vector<BuildTuple> build_tuples = generate_large_build_side();
+  const dse::UnchainedHashTable table{std::span<const BuildTuple>{build_tuples}};
+  const std::vector<ProbeTuple> matching_tuples = generate_many_probes(1.0);
+  EXPECT_EQ(sort_joined_tuples(dse::unordered_hash_join(table, matching_tuples)),
+            sort_joined_tuples(dse::hash_join(table, matching_tuples)));
+  const std::vector<ProbeTuple> repeated_tuples = repeat_keys(matching_tuples);
+  EXPECT_EQ(sort_joined_tuples(dse::unordered_hash_join(table, repeated_tuples)),
+            sort_joined_tuples(dse::hash_join(table, repeated_tuples)));
 }
 
 }  // namespace
