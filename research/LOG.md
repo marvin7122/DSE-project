@@ -286,3 +286,10 @@ does not use it. `experiments/036-partitioned-probe-join/`.
 `unordered_hash_join` partitions for large tables with scattered, matching probe keys. It is at most 10 % slower than the
 better choice in 11 of 12 new cases, and halves the time of customer-orders and part-lineitem at scale factor 10.
 `experiments/056-choose-partitioning/`.
+
+## E057 and E058 parallel join with a partitioned probe side (2026-12-23): kept as a separate function
+
+`parallel_partitioned_hash_join` is 14 to 37 % faster than `parallel_hash_join` on customer-orders and part-lineitem at scale
+factor 10 with 4 and 8 workers. With 16, only part-lineitem gains (14 %). The partitioning is the limit; full cache lines with
+streaming stores (E058) make it faster with several workers and slower with one, so one worker does not use them.
+`experiments/057-parallel-partitioned-join/`, `experiments/058-streaming-partitioning/`.

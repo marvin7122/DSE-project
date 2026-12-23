@@ -37,6 +37,21 @@ inline void stream_tuple(const SizedBuildTuple<kByteCount, Key>& source, SizedBu
   // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
 }
 
+//______________________________________________________________________________________________________________________
+// Copy the 64 bytes of `source` to `target` with non-temporal stores, as in `stream_tuple`.
+// Requires: `target` is one whole cache line, so its address is a multiple of 64 bytes.
+inline void stream_cache_line(std::span<const std::byte, 64> source, std::span<std::byte, 64> target) {
+  // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast): the intrinsics take the address as a vector pointer.
+  assert(reinterpret_cast<std::uintptr_t>(target.data()) % 64 == 0 &&
+         "stream_cache_line() got a target that does not start at a cache line.");
+  for (const std::size_t vector_index : std::views::iota(std::size_t{0}, source.size() / sizeof(__m128i))) {
+    const std::size_t first_byte = vector_index * sizeof(__m128i);
+    const __m128i vector = _mm_loadu_si128(reinterpret_cast<const __m128i*>(&source[first_byte]));
+    _mm_stream_si128(reinterpret_cast<__m128i*>(&target[first_byte]), vector);
+  }
+  // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
+}
+
 //______________________________________________________________________________________
 // Make all streaming stores of the calling thread visible before its later stores.
 inline void finish_streaming_stores() { _mm_sfence(); }

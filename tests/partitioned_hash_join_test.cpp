@@ -2,9 +2,9 @@
 
 #include <gtest/gtest.h>  // TEST, ASSERT_EQ, EXPECT_EQ, EXPECT_TRUE
 
-#include <algorithm>  // std::ranges::fill, std::ranges::is_sorted, std::ranges::sort
+#include <algorithm>  // std::ranges::equal, std::ranges::fill, std::ranges::is_sorted, std::ranges::sort
 #include <cstddef>    // std::size_t
-#include <ranges>     // std::views::chunk, std::views::transform
+#include <ranges>     // std::views::chunk, std::views::join, std::views::transform, std::ranges::to
 #include <span>       // std::span
 #include <tuple>      // std::tuple
 #include <vector>     // std::vector
@@ -14,6 +14,7 @@
 #include "key_hash.h"              // dse::compute_key_hash
 #include "partition_count.h"       // dse::PartitionCount
 #include "unchained_hash_table.h"  // dse::UnchainedHashTable
+#include "worker_team.h"           // dse::WorkerTeam
 #include "workload.h"              // dse::generate_build_tuples, dse::generate_probe_tuples
 
 namespace {
@@ -127,6 +128,35 @@ TEST(PartitionedHashJoin, unorderedJoinMatchesPlainJoin) {
   const std::vector<ProbeTuple> repeated_tuples = repeat_keys(matching_tuples);
   EXPECT_EQ(sort_joined_tuples(dse::unordered_hash_join(table, repeated_tuples)),
             sort_joined_tuples(dse::hash_join(table, repeated_tuples)));
+}
+
+//______________________________________________________________________________________
+// Intent: several workers partition exactly like one, also with fewer tuples than workers, and with no tuples.
+TEST(PartitionedHashJoin, parallelPartitioningMatchesSequential) {
+  const std::vector<ProbeTuple> probe_tuples = generate_probe_side();
+  const PartitionCount partition_count = PartitionCount::round_up(64);
+  dse::WorkerTeam team{7};
+  for (const std::size_t tuple_count : {probe_tuples.size(), std::size_t{3}, std::size_t{0}}) {
+    const std::span<const ProbeTuple> some_tuples = std::span{probe_tuples}.first(tuple_count);
+    const auto parallel_result = dse::partition_probe_tuples_in_parallel(some_tuples, partition_count, team);
+    const auto sequential_result = dse::partition_probe_tuples(some_tuples, partition_count);
+    EXPECT_TRUE(std::ranges::equal(parallel_result.get_elements(), sequential_result.get_elements())) << tuple_count;
+  }
+}
+
+//______________________________________________________________________________________
+// Intent: the parallel join returns the pairs of the plain join, split into one part per worker.
+TEST(PartitionedHashJoin, parallelJoinMatchesPlainJoin) {
+  const std::vector<BuildTuple> build_tuples =
+      dse::generate_build_tuples({.tuple_count = kTupleCount, .multiplicity = kMultiplicity, .seed = 11});
+  const std::vector<ProbeTuple> probe_tuples = generate_probe_side();
+  const dse::UnchainedHashTable table{std::span<const BuildTuple>{build_tuples}};
+  dse::WorkerTeam team{4};
+  const std::vector<std::vector<JoinedTuple>> joined_parts =
+      dse::parallel_partitioned_hash_join(table, probe_tuples, PartitionCount::round_up(64), team);
+  EXPECT_EQ(joined_parts.size(), 4);
+  EXPECT_EQ(sort_joined_tuples(joined_parts | std::views::join | std::ranges::to<std::vector<JoinedTuple>>()),
+            sort_joined_tuples(dse::hash_join(table, probe_tuples)));
 }
 
 }  // namespace
