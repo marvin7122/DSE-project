@@ -303,3 +303,9 @@ The table with 64-bit keys gains the same if the probe keys are stored with 4 by
 
 An extension for DuckDB 2.0.1 replaces inner joins on one integer key by a join with the unchained table, without a change of DuckDB.
 38 queries, among them all 22 of TPC-H, return the same results as DuckDB's join. `experiments/060-duckdb-extension/`.
+
+## E061 Faster build and scan filters for the DuckDB extension (2026-12-23): kept
+
+The first version of the extension made the TPC-H queries 11 to 20 % slower than DuckDB's join. Partitioning blocks of build tuples
+without an intermediate copy, build tuples of 16 instead of 32 bytes, and filters for the scan of the probe side turn this into 1 to 7 %
+faster. `experiments/061-extension-build-and-filter/`.

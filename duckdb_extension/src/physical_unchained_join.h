@@ -4,13 +4,9 @@
 #include <functional>  // std::reference_wrapper
 
 #include "duckdb.hpp"
-#include "duckdb/execution/operator/join/physical_join.hpp"  // duckdb::PhysicalJoin
+#include "duckdb/execution/operator/join/physical_comparison_join.hpp"  // duckdb::PhysicalComparisonJoin
 
 namespace dse {
-
-//______________________________________________________________________________________________________________________
-// Return whether a key column of physical type `type` can be converted to a `JoinKey` without loss.
-[[nodiscard]] bool is_supported_key_type(duckdb::PhysicalType type);
 
 // Represents the two inputs of a join.
 struct JoinSides {
@@ -35,7 +31,7 @@ struct JoinColumns {
 // addresses. Rows with a NULL key are dropped on both sides, because NULL is not equal to any key.
 //
 // The names of the overriding functions are dictated by DuckDB.
-class PhysicalUnchainedJoin : public duckdb::PhysicalJoin {
+class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
  private:
   JoinColumns join_columns_;                           // The columns that the join reads.
   duckdb::vector<duckdb::LogicalType> build_types_{};  // The types of `join_columns_.build_output_columns`.
@@ -47,9 +43,11 @@ class PhysicalUnchainedJoin : public duckdb::PhysicalJoin {
 
  public:
   //______________________________________________________________________________________
-  // Construct the join of `sides` that computes `logical_join`.
+  // Construct the join of `sides` that computes `logical_join`, whose only condition is `conditions[0]`. `scan_filters`
+  // names the scans that can use filters; DuckDB passes null if there is none.
   PhysicalUnchainedJoin(duckdb::PhysicalPlan& physical_plan, duckdb::LogicalOperator& logical_join, JoinSides sides,
-                        JoinColumns join_columns);
+                        JoinColumns join_columns, duckdb::vector<duckdb::JoinCondition> conditions,
+                        duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters);
 
   [[nodiscard]] duckdb::string GetName() const override { return "UNCHAINED_JOIN"; }
 

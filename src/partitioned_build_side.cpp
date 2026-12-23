@@ -116,6 +116,27 @@ void BasicPartitionedBuildSide<Tuple, CollectionPolicy>::collect_in_parallel(std
       collector.collect(tuple);
     }
   });
+  finish_collecting(team);
+}
+
+//______________________________________________________________________________________
+template <typename Tuple, typename CollectionPolicy>
+void BasicPartitionedBuildSide<Tuple, CollectionPolicy>::collect_blocks_in_parallel(
+    std::span<const std::vector<Tuple>> tuple_blocks, WorkerTeam& team) {
+  assert(collectors_.size() == team.get_worker_count() && "Every worker needs exactly one collector.");
+  team.run_jobs(tuple_blocks.size(), [this, tuple_blocks](std::size_t worker_index, std::size_t block_index) {
+    BasicTupleCollector<Tuple, CollectionPolicy>& collector = collectors_[worker_index];
+    for (const Tuple& tuple : tuple_blocks[block_index]) {
+      collector.collect(tuple);
+    }
+  });
+  finish_collecting(team);
+}
+
+//______________________________________________________________________________________
+template <typename Tuple, typename CollectionPolicy>
+void BasicPartitionedBuildSide<Tuple, CollectionPolicy>::finish_collecting(WorkerTeam& team) {
+  assert(collectors_.size() == team.get_worker_count() && "Every worker needs exactly one collector.");
   // The end of this step synchronizes the workers, so that each one can read the tuples of the others.
   team.run_on_every_worker([this](std::size_t worker_index) { collectors_[worker_index].finish_collecting(); });
 }
@@ -145,6 +166,14 @@ BasicPartitionedBuildSide<Tuple, CollectionPolicy>::BasicPartitionedBuildSide(st
 
 //______________________________________________________________________________________
 template <typename Tuple, typename CollectionPolicy>
+BasicPartitionedBuildSide<Tuple, CollectionPolicy>::BasicPartitionedBuildSide(
+    std::span<const std::vector<Tuple>> tuple_blocks, PartitionCount partition_count, WorkerTeam& team)
+    : partition_count_{partition_count}, collectors_{create_collectors(partition_count, team.get_worker_count())} {
+  collect_blocks_in_parallel(tuple_blocks, team);
+}
+
+//______________________________________________________________________________________
+template <typename Tuple, typename CollectionPolicy>
 std::size_t BasicPartitionedBuildSide<Tuple, CollectionPolicy>::count_tuples() const {
   return std::ranges::fold_left(count_tuples_per_partition(), std::size_t{0}, std::plus<>{});
 }
@@ -163,10 +192,12 @@ std::vector<std::size_t> BasicPartitionedBuildSide<Tuple, CollectionPolicy>::cou
 
 // The tables are compiled here for every size that `SizedBuildTuple` allows.
 template class BasicTupleCollector<SizedBuildTuple<32>>;
+template class BasicTupleCollector<SizedBuildTuple<16>>;
 template class BasicTupleCollector<SizedBuildTuple<64>>;
 template class BasicTupleCollector<SizedBuildTuple<128>>;
 template class BasicTupleCollector<SizedBuildTuple<256>>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<32>>;
+template class BasicPartitionedBuildSide<SizedBuildTuple<16>>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<64>>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<128>>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<256>>;

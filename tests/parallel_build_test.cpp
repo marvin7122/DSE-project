@@ -86,6 +86,33 @@ TEST_P(ParallelBuild, collectsEveryTupleIntoItsPartition) {
 }
 
 //______________________________________________________________________________________
+// Intent: a table of 16-byte tuples that are partitioned from blocks finds the same matches as a table over one array.
+TEST_P(ParallelBuild, findsTheSameMatchesFromBlocksOfSmallTuples) {
+  using SmallBuildTuple = dse::SizedBuildTuple<16>;
+  constexpr std::uint64_t kDistinctKeyCount = 1000;
+  const auto [tuple_count, requested_partition_count, worker_count] = GetParam();
+  const std::vector<BuildTuple> build_tuples =
+      generate_tuples({.tuple_count = tuple_count, .distinct_key_count = kDistinctKeyCount});
+  // The blocks are empty, partly filled and full.
+  std::vector<std::vector<SmallBuildTuple>> tuple_blocks(3 + (tuple_count / 1000));
+  for (const BuildTuple& build_tuple : build_tuples) {
+    const std::size_t block_index = 1 + (build_tuple.payload.bits / 1000);
+    tuple_blocks.at(block_index).push_back(SmallBuildTuple{.key = build_tuple.key, .payload = build_tuple.payload});
+  }
+  WorkerTeam team{worker_count};
+  const dse::BasicPartitionedBuildSide<SmallBuildTuple> build_side{
+      tuple_blocks, PartitionCount::round_up(requested_partition_count), team};
+  const dse::BasicUnchainedHashTable<SmallBuildTuple> small_table{build_side, team};
+  const UnchainedHashTable sequential_table{build_tuples};
+
+  EXPECT_EQ(build_side.count_tuples(), tuple_count);
+  for (const std::size_t key : std::views::iota(std::size_t{0}, 2 * kDistinctKeyCount)) {
+    EXPECT_THAT(small_table.lookup(JoinKey{key}), UnorderedElementsAreArray(sequential_table.lookup(JoinKey{key})))
+        << "key " << key;
+  }
+}
+
+//______________________________________________________________________________________
 // Intent: the parallel builds of both tables return the same matches as the single-threaded build, for present and
 // absent keys.
 TEST_P(ParallelBuild, findsTheSameMatchesAsTheSequentialBuild) {

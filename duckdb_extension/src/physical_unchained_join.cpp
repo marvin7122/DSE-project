@@ -1,10 +1,11 @@
 #include "physical_unchained_join.h"
 
-#include <algorithm>  // std::min, std::ranges::copy
+#include <algorithm>  // std::min, std::ranges::move
 #include <bit>        // std::bit_cast
 #include <cassert>    // assert
 #include <cstddef>    // std::size_t
 #include <cstdint>    // std::uint64_t, std::uintptr_t
+#include <iterator>   // std::back_inserter
 #include <mutex>      // std::mutex, std::scoped_lock
 #include <optional>   // std::optional
 #include <ranges>     // std::views::iota
@@ -15,16 +16,24 @@
 #include "duckdb/common/enums/memory_tag.hpp"                 // duckdb::MemoryTag
 #include "duckdb/common/types/row/tuple_data_collection.hpp"  // duckdb::TupleDataCollection
 #include "duckdb/parallel/task_scheduler.hpp"                 // duckdb::TaskScheduler
-#include "join_tuple.h"                                       // dse::BuildTuple, dse::ProbeTuple
+#include "join_tuple.h"                                       // dse::ProbeTuple, dse::SizedBuildTuple
+#include "key_types.h"                                        // dse::RowTuple, dse::call_with_key_type
 #include "partition_count.h"                                  // dse::PartitionCount
-#include "partitioned_build_side.h"                           // dse::PartitionedBuildSide
-#include "unchained_hash_table.h"                             // dse::UnchainedHashTable
-#include "uninitialized_array.h"                              // dse::UninitializedArray
+#include "partitioned_build_side.h"                           // dse::BasicPartitionedBuildSide
+#include "scan_filters.h"                                     // dse::push_scan_filters
+#include "unchained_hash_table.h"                             // dse::BasicUnchainedHashTable
 #include "worker_team.h"                                      // dse::WorkerTeam
 
 namespace dse {
 
 namespace {
+
+using RowTable = BasicUnchainedHashTable<RowTuple>;
+
+// The capacity of a block of build tuples: at least the rows of one chunk, and small enough that many workers share the
+// blocks evenly.
+constexpr std::size_t kTuplesPerBlock = 4096;
+static_assert(kTuplesPerBlock >= STANDARD_VECTOR_SIZE, "The tuples of one chunk must fit into one block.");
 
 //______________________________________________________________________________________
 // Call `on_key(row_index, key)` for every row of `key_column` whose key is not NULL, for a column of the C++ type `T`.
@@ -49,26 +58,8 @@ template <typename OnKey>
 void visit_keys(duckdb::DataChunk& chunk, duckdb::idx_t key_column_index, OnKey on_key) {
   duckdb::UnifiedVectorFormat key_column{};
   chunk.data[key_column_index].ToUnifiedFormat(key_column);
-  switch (chunk.data[key_column_index].GetType().InternalType()) {
-    case duckdb::PhysicalType::INT8:
-      return visit_typed_keys<std::int8_t>(key_column, chunk.size(), on_key);
-    case duckdb::PhysicalType::INT16:
-      return visit_typed_keys<std::int16_t>(key_column, chunk.size(), on_key);
-    case duckdb::PhysicalType::INT32:
-      return visit_typed_keys<std::int32_t>(key_column, chunk.size(), on_key);
-    case duckdb::PhysicalType::INT64:
-      return visit_typed_keys<std::int64_t>(key_column, chunk.size(), on_key);
-    case duckdb::PhysicalType::UINT8:
-      return visit_typed_keys<std::uint8_t>(key_column, chunk.size(), on_key);
-    case duckdb::PhysicalType::UINT16:
-      return visit_typed_keys<std::uint16_t>(key_column, chunk.size(), on_key);
-    case duckdb::PhysicalType::UINT32:
-      return visit_typed_keys<std::uint32_t>(key_column, chunk.size(), on_key);
-    case duckdb::PhysicalType::UINT64:
-      return visit_typed_keys<std::uint64_t>(key_column, chunk.size(), on_key);
-    default:
-      throw duckdb::InternalException("The unchained join got a key column of an unsupported type");
-  }
+  call_with_key_type(chunk.data[key_column_index].GetType().InternalType(),
+                     [&]<typename T>() { visit_typed_keys<T>(key_column, chunk.size(), on_key); });
 }
 
 //______________________________________________________________________________________
@@ -81,10 +72,12 @@ duckdb::shared_ptr<duckdb::TupleDataLayout> make_row_layout(const duckdb::vector
 
 // Represents the build side after all threads have finished, and before that the parts of the finished threads.
 struct BuildSideState : public duckdb::GlobalSinkState {
-  std::mutex mutex{};                                        // Protects the other members until `Finalize`.
-  duckdb::TupleDataCollection rows;                          // The output columns of all build rows, pinned in memory.
-  std::vector<std::vector<BuildTuple>> build_tuple_parts{};  // The build tuples of every finished thread.
-  std::optional<UnchainedHashTable> table{};                 // The table; has a value after `Finalize`.
+  std::mutex mutex{};                                 // Protects the other members until `Finalize`.
+  duckdb::TupleDataCollection rows;                   // The output columns of all build rows, pinned in memory.
+  std::vector<std::vector<RowTuple>> tuple_blocks{};  // The build tuples of all finished threads.
+  duckdb::unique_ptr<duckdb::JoinFilterGlobalState> filter_state{};  // The key range; null if no scan can be filtered.
+  duckdb::unique_ptr<duckdb::PrefixRangeFilter> key_bitmap{};        // The bitmap that the scans refer to; can be null.
+  std::optional<RowTable> table{};                                   // The table; has a value after `Finalize`.
 
   //______________________________________________________________________________________
   // Construct an empty build side for rows with the layout `layout`.
@@ -94,12 +87,14 @@ struct BuildSideState : public duckdb::GlobalSinkState {
 
 // Represents the part of the build side that one thread has read.
 struct BuildPartState : public duckdb::LocalSinkState {
-  duckdb::TupleDataCollection rows;             // The output columns of the rows of this thread.
-  duckdb::TupleDataAppendState append_state{};  // The place in `rows` where the next rows go.
-  std::vector<BuildTuple> build_tuples{};       // One tuple per row, with the key and the address of the row.
-  std::vector<JoinKey> chunk_keys{};            // The keys of the current chunk that are not NULL.
+  duckdb::TupleDataCollection rows;                          // The output columns of the rows of this thread.
+  duckdb::TupleDataAppendState append_state{};               // The place in `rows` where the next rows go.
+  std::vector<std::vector<RowTuple>> tuple_blocks{};         // One tuple per row; only the last block has free places.
+  std::vector<JoinKey> chunk_keys{};                         // The keys of the current chunk that are not NULL.
   duckdb::SelectionVector chunk_rows{STANDARD_VECTOR_SIZE};  // `chunk_rows[i]` = the row of `chunk_keys[i]`.
-  duckdb::DataChunk output_columns{};                        // The output columns of the current chunk.
+  duckdb::unique_ptr<duckdb::JoinFilterLocalState> filter_state{};  // The key range; null if no scan can be filtered.
+  duckdb::DataChunk key_chunk{};                                    // The key column of the current chunk.
+  duckdb::DataChunk output_columns{};                               // The output columns of the current chunk.
 
   //______________________________________________________________________________________
   // Construct an empty part for rows with columns of the types `column_types`.
@@ -123,47 +118,29 @@ struct ProbeState : public duckdb::CachingOperatorState {
 };
 
 //______________________________________________________________________________________
-// Return the table over the tuples of all `build_tuple_parts`, which hold `tuple_count` tuples together, built by
-// `thread_count` threads if the build side is large.
-//
-// The threads are the ones of a `WorkerTeam` and not DuckDB's: DuckDB calls `Finalize` on one thread, while its other
-// threads wait for the table or work on independent parts of the query.
-UnchainedHashTable build_table(const std::vector<std::vector<BuildTuple>>& build_tuple_parts, std::size_t tuple_count,
-                               std::size_t thread_count) {
-  // Starting the threads takes longer than building a small table.
-  constexpr std::size_t kLeastParallelTupleCount = 100'000;
+// Return the table over the tuples of all `tuple_blocks`, which hold `tuple_count` tuples together, built by `team`.
+RowTable build_table(const std::vector<std::vector<RowTuple>>& tuple_blocks, std::size_t tuple_count,
+                     WorkerTeam& team) {
   // The best or nearly the best count for 7 and 72 million tuples. Evidence: research/experiments/030-*/final/.
   constexpr std::size_t kPartitionCount = 1024;
-  const std::size_t worker_count = tuple_count < kLeastParallelTupleCount ? 1 : thread_count;
-
-  // `first_places[p]` = the place of the first tuple of part `p` in `build_tuples`.
-  std::vector<std::size_t> first_places{};
-  first_places.reserve(build_tuple_parts.size());
-  std::size_t next_place = 0;
-  for (const std::vector<BuildTuple>& build_tuple_part : build_tuple_parts) {
-    first_places.push_back(next_place);
-    next_place += build_tuple_part.size();
+  if (team.get_worker_count() > 1) {
+    const BasicPartitionedBuildSide<RowTuple> build_side{tuple_blocks, PartitionCount::round_up(kPartitionCount), team};
+    assert(build_side.count_tuples() == tuple_count && "Every build row needs exactly one build tuple.");
+    return RowTable{build_side, team};
   }
-  assert(next_place == tuple_count && "Every build row needs exactly one build tuple.");
 
-  WorkerTeam team{worker_count};
-  UninitializedArray<BuildTuple> build_tuples{tuple_count};
-  team.run_jobs(build_tuple_parts.size(), [&](std::size_t /*worker_index*/, std::size_t part_index) {
-    const std::vector<BuildTuple>& build_tuple_part = build_tuple_parts[part_index];
-    std::ranges::copy(build_tuple_part, build_tuples.get_elements().subspan(first_places[part_index]).begin());
-  });
-  const std::span<const BuildTuple> all_tuples = build_tuples.get_elements();
-  if (worker_count == 1) {
-    return UnchainedHashTable{all_tuples};
+  std::vector<RowTuple> build_tuples{};
+  build_tuples.reserve(tuple_count);
+  for (const std::vector<RowTuple>& tuple_block : tuple_blocks) {
+    build_tuples.insert(build_tuples.end(), tuple_block.begin(), tuple_block.end());
   }
-  const PartitionedBuildSide partitioned_build_side{all_tuples, PartitionCount::round_up(kPartitionCount), team};
-  return UnchainedHashTable{partitioned_build_side, team};
+  assert(build_tuples.size() == tuple_count && "Every build row needs exactly one build tuple.");
+  return RowTable{build_tuples};
 }
 
 //______________________________________________________________________________________
 // Replace the matches in `state` by all matches of the keys of `input` in `table`.
-void probe_chunk(const UnchainedHashTable& table, duckdb::DataChunk& input, duckdb::idx_t key_column_index,
-                 ProbeState& state) {
+void probe_chunk(const RowTable& table, duckdb::DataChunk& input, duckdb::idx_t key_column_index, ProbeState& state) {
   state.probe_tuples.clear();
   state.matched_rows.clear();
   state.matched_addresses.clear();
@@ -180,28 +157,18 @@ void probe_chunk(const UnchainedHashTable& table, duckdb::DataChunk& input, duck
 }  // namespace
 
 //______________________________________________________________________________________________________________________
-bool is_supported_key_type(duckdb::PhysicalType type) {
-  switch (type) {
-    case duckdb::PhysicalType::INT8:
-    case duckdb::PhysicalType::INT16:
-    case duckdb::PhysicalType::INT32:
-    case duckdb::PhysicalType::INT64:
-    case duckdb::PhysicalType::UINT8:
-    case duckdb::PhysicalType::UINT16:
-    case duckdb::PhysicalType::UINT32:
-    case duckdb::PhysicalType::UINT64:
-      return true;
-    default:
-      return false;
-  }
-}
-
-//______________________________________________________________________________________________________________________
 PhysicalUnchainedJoin::PhysicalUnchainedJoin(duckdb::PhysicalPlan& physical_plan, duckdb::LogicalOperator& logical_join,
-                                             JoinSides sides, JoinColumns join_columns)
-    : PhysicalJoin{physical_plan, logical_join, duckdb::PhysicalOperatorType::EXTENSION, duckdb::JoinType::INNER,
-                   logical_join.estimated_cardinality},
+                                             JoinSides sides, JoinColumns join_columns,
+                                             duckdb::vector<duckdb::JoinCondition> conditions,
+                                             duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters)
+    : PhysicalComparisonJoin{physical_plan,
+                             logical_join,
+                             duckdb::PhysicalOperatorType::EXTENSION,
+                             std::move(conditions),
+                             duckdb::JoinType::INNER,
+                             logical_join.estimated_cardinality},
       join_columns_{std::move(join_columns)} {
+  filter_pushdown = std::move(scan_filters);
   children.push_back(sides.probe_side);
   children.push_back(sides.build_side);
   for (const duckdb::idx_t column_index : join_columns_.build_output_columns) {
@@ -212,13 +179,22 @@ PhysicalUnchainedJoin::PhysicalUnchainedJoin(duckdb::PhysicalPlan& physical_plan
 //______________________________________________________________________________________________________________________
 duckdb::unique_ptr<duckdb::GlobalSinkState> PhysicalUnchainedJoin::GetGlobalSinkState(
     duckdb::ClientContext& context) const {
-  return duckdb::make_uniq<BuildSideState>(context, make_row_layout(build_types_));
+  auto build_side = duckdb::make_uniq<BuildSideState>(context, make_row_layout(build_types_));
+  if (filter_pushdown != nullptr) {
+    build_side->filter_state = filter_pushdown->GetGlobalState(context, *this);
+  }
+  return build_side;
 }
 
 //______________________________________________________________________________________________________________________
 duckdb::unique_ptr<duckdb::LocalSinkState> PhysicalUnchainedJoin::GetLocalSinkState(
     duckdb::ExecutionContext& context) const {
-  return duckdb::make_uniq<BuildPartState>(context.client, build_types_);
+  auto part = duckdb::make_uniq<BuildPartState>(context.client, build_types_);
+  if (filter_pushdown != nullptr) {
+    part->filter_state = filter_pushdown->GetLocalState(*sink_state->Cast<BuildSideState>().filter_state);
+    part->key_chunk.InitializeEmpty({conditions[0].GetRHS().GetReturnType()});
+  }
+  return part;
 }
 
 //______________________________________________________________________________________________________________________
@@ -234,16 +210,24 @@ duckdb::SinkResultType PhysicalUnchainedJoin::Sink(duckdb::ExecutionContext& /*c
     return duckdb::SinkResultType::NEED_MORE_INPUT;
   }
 
+  if (part.filter_state != nullptr) {
+    // The filters expect the keys in the first column. They ignore NULL.
+    part.key_chunk.ReferenceColumns(chunk, {join_columns_.build_key_column});
+    filter_pushdown->Sink(part.key_chunk, *part.filter_state);
+  }
   part.output_columns.ReferenceColumns(chunk, join_columns_.build_output_columns);
   part.rows.Append(part.append_state, part.output_columns, part.chunk_rows, part.chunk_keys.size());
   // `Append` leaves the address of every new row in the append state.
   const std::span<const duckdb::data_ptr_t> row_addresses{
       duckdb::FlatVector::GetData<duckdb::data_ptr_t>(part.append_state.chunk_state.row_locations),
       part.chunk_keys.size()};
+  if (part.tuple_blocks.empty() || part.tuple_blocks.back().size() + part.chunk_keys.size() > kTuplesPerBlock) {
+    part.tuple_blocks.emplace_back().reserve(kTuplesPerBlock);
+  }
+  std::vector<RowTuple>& tuple_block = part.tuple_blocks.back();
   for (const std::size_t key_index : std::views::iota(std::size_t{0}, part.chunk_keys.size())) {
-    part.build_tuples.push_back(
-        BuildTuple{.key = part.chunk_keys[key_index],
-                   .payload = Payload{std::bit_cast<std::uintptr_t>(row_addresses[key_index])}});
+    tuple_block.push_back(RowTuple{.key = part.chunk_keys[key_index],
+                                   .payload = Payload{std::bit_cast<std::uintptr_t>(row_addresses[key_index])}});
   }
   return duckdb::SinkResultType::NEED_MORE_INPUT;
 }
@@ -256,8 +240,11 @@ duckdb::SinkCombineResultType PhysicalUnchainedJoin::Combine(duckdb::ExecutionCo
   // The pins move into the collection, so that the rows stay in memory when the part is destroyed.
   part.rows.FinalizePinState(part.append_state.pin_state);
   const std::scoped_lock lock{build_side.mutex};
+  if (part.filter_state != nullptr) {
+    filter_pushdown->Combine(*build_side.filter_state, *part.filter_state);
+  }
   build_side.rows.Combine(part.rows);
-  build_side.build_tuple_parts.push_back(std::move(part.build_tuples));
+  std::ranges::move(part.tuple_blocks, std::back_inserter(build_side.tuple_blocks));
   return duckdb::SinkCombineResultType::FINISHED;
 }
 
@@ -267,9 +254,19 @@ duckdb::SinkFinalizeType PhysicalUnchainedJoin::Finalize(duckdb::Pipeline& /*pip
                                                          duckdb::OperatorSinkFinalizeInput& input) const {
   auto& build_side = input.global_state.Cast<BuildSideState>();
   const std::size_t row_count = build_side.rows.Count();
+  // The threads are the ones of a `WorkerTeam` and not DuckDB's: DuckDB calls `Finalize` on one thread, while its other
+  // threads wait for the table or work on independent parts of the query. For a small build side, starting the threads
+  // takes longer than the work.
+  constexpr std::size_t kLeastParallelTupleCount = 100'000;
   const auto thread_count = static_cast<std::size_t>(duckdb::TaskScheduler::GetScheduler(context).NumberOfThreads());
-  build_side.table.emplace(build_table(build_side.build_tuple_parts, row_count, thread_count));
-  build_side.build_tuple_parts.clear();
+  WorkerTeam team{row_count < kLeastParallelTupleCount ? 1 : thread_count};
+  if (build_side.filter_state != nullptr && row_count > 0) {
+    build_side.key_bitmap =
+        push_scan_filters(context, *this, *build_side.filter_state,
+                          BuildKeys{.tuple_blocks = build_side.tuple_blocks, .tuple_count = row_count}, team);
+  }
+  build_side.table.emplace(build_table(build_side.tuple_blocks, row_count, team));
+  build_side.tuple_blocks.clear();
   return row_count == 0 ? duckdb::SinkFinalizeType::NO_OUTPUT_POSSIBLE : duckdb::SinkFinalizeType::READY;
 }
 

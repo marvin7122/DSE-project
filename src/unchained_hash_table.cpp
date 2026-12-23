@@ -252,6 +252,7 @@ std::size_t BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::get_s
 
 // The tables are compiled here for every size that `SizedBuildTuple` allows.
 template class BasicUnchainedHashTable<SizedBuildTuple<32>>;
+template class BasicUnchainedHashTable<SizedBuildTuple<16>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<64>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<128>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<256>>;

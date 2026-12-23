@@ -23,6 +23,7 @@ class LogicalUnchainedJoin : public duckdb::LogicalExtensionOperator {
   // `expressions[0]` and `expressions[1]` of the base class = the key columns of the probe side and the build side.
   duckdb::vector<duckdb::ProjectionIndex> probe_projection_{};  // The probe columns of the result; empty means all.
   duckdb::vector<duckdb::ProjectionIndex> build_projection_{};  // The build columns of the result; empty means all.
+  duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters_{};  // The scans that can use filters; can be null.
 
  protected:
   void ResolveTypes() override;

@@ -6,6 +6,7 @@
 #include "duckdb/execution/column_binding_resolver.hpp"              // duckdb::ColumnBindingResolver
 #include "duckdb/execution/physical_plan_generator.hpp"              // duckdb::PhysicalPlanGenerator
 #include "duckdb/planner/expression/bound_reference_expression.hpp"  // duckdb::BoundReferenceExpression
+#include "key_types.h"                                               // dse::is_supported_key_type
 #include "physical_unchained_join.h"                                 // dse::PhysicalUnchainedJoin
 
 namespace dse {
@@ -31,7 +32,9 @@ bool can_use_unchained_join(const duckdb::LogicalComparisonJoin& join) {
 
 //______________________________________________________________________________________________________________________
 LogicalUnchainedJoin::LogicalUnchainedJoin(duckdb::LogicalComparisonJoin& join)
-    : probe_projection_{join.left_projection_map}, build_projection_{join.right_projection_map} {
+    : probe_projection_{join.left_projection_map},
+      build_projection_{join.right_projection_map},
+      scan_filters_{std::move(join.filter_pushdown)} {
   assert(can_use_unchained_join(join) && "LogicalUnchainedJoin got a join that it cannot compute.");
   children = std::move(join.children);
   expressions.push_back(std::move(join.conditions[0].LeftReference()));
@@ -77,8 +80,10 @@ duckdb::PhysicalOperator& LogicalUnchainedJoin::CreatePlan(duckdb::ClientContext
       .build_key_column = expressions[1]->Cast<duckdb::BoundReferenceExpression>().Index(),
       .probe_output_columns = duckdb::PhysicalJoin::FillProjectionMap(probe_side, probe_projection_),
       .build_output_columns = duckdb::PhysicalJoin::FillProjectionMap(build_side, build_projection_)};
+  duckdb::vector<duckdb::JoinCondition> conditions{};
+  conditions.emplace_back(expressions[0]->Copy(), expressions[1]->Copy(), duckdb::ExpressionType::COMPARE_EQUAL);
   return planner.Make<PhysicalUnchainedJoin>(*this, JoinSides{.probe_side = probe_side, .build_side = build_side},
-                                             join_columns);
+                                             join_columns, std::move(conditions), std::move(scan_filters_));
 }
 
 }  // namespace dse
