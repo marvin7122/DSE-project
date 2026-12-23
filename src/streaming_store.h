@@ -20,8 +20,8 @@ namespace dse {
 // Another thread may read `target` only after the writing thread has called `finish_streaming_stores` and the two
 // threads have synchronized, because non-temporal stores are not ordered with other stores. Requires: the address of
 // `target` is a multiple of 16 bytes.
-template <std::size_t kByteCount>
-inline void stream_tuple(const SizedBuildTuple<kByteCount>& source, SizedBuildTuple<kByteCount>& target) {
+template <std::size_t kByteCount, typename Key>
+inline void stream_tuple(const SizedBuildTuple<kByteCount, Key>& source, SizedBuildTuple<kByteCount, Key>& target) {
   const std::span<const std::byte, kByteCount> source_bytes{std::as_bytes(std::span{&source, 1})};
   const std::span<std::byte, kByteCount> target_bytes{std::as_writable_bytes(std::span{&target, 1})};
 

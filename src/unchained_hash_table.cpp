@@ -227,7 +227,7 @@ BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::BasicUnchainedHas
 
 //______________________________________________________________________________________
 template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
-std::vector<Payload> BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::lookup(JoinKey key) const {
+std::vector<Payload> BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::lookup(Key key) const {
   // Nothing is assumed about the argument: every key is legal.
   std::vector<Payload> matching_payloads{};
   for_each_match<true>(key, [&matching_payloads](Payload payload) { matching_payloads.push_back(payload); });
@@ -238,7 +238,7 @@ std::vector<Payload> BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolic
 
 //______________________________________________________________________________________
 template <typename Tuple, typename BuildPolicy, typename CollectionPolicy>
-bool BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::could_contain(JoinKey key) const {
+bool BasicUnchainedHashTable<Tuple, BuildPolicy, CollectionPolicy>::could_contain(Key key) const {
   // Nothing is assumed about the argument: every key is legal.
   const KeyHash hash = compute_key_hash(key);
   return get_slot_entry(hash).could_contain(kBloomTagTable.get_tag(hash));
@@ -255,6 +255,7 @@ template class BasicUnchainedHashTable<SizedBuildTuple<32>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<64>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<128>>;
 template class BasicUnchainedHashTable<SizedBuildTuple<256>>;
+template class BasicUnchainedHashTable<NarrowBuildTuple>;
 template class BasicUnchainedHashTable<SizedBuildTuple<32>, PaperBuildPolicy, PaperCollectionPolicy>;
 
 }  // namespace dse

@@ -264,3 +264,13 @@ program layout). `experiments/055-runs-in-the-block-probe/`.
 
 Large builds with one thread get 6.7 % faster, with 8 threads 0.8 %; with 2 threads they get 0.7 % slower.
 `experiments/041-collector-hot-metadata/ab.csv`.
+
+## E043 unchained table with 32-bit keys (2026-12-23): kept as a feature
+
+Single probes with a match are 21 % faster with 720'720 tuples and 2 to 3 % with 7'207'200. With 720'720 dense keys, twice as
+many absent keys pass the filter. The table with 64-bit keys is unchanged. `experiments/043-narrow-key-tables/`.
+
+## E044 automatic choice between linked and copied tuples (2026-12-23): kept as a feature
+
+A cost model from older measurements chooses the faster table, or one at most 5 % slower, in 67 of 72 joins. Its mean
+regret is 1.1 %; always copying has 33.5 %. `experiments/044-auto-storage-choice/`.

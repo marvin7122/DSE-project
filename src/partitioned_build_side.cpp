@@ -170,6 +170,8 @@ template class BasicPartitionedBuildSide<SizedBuildTuple<32>>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<64>>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<128>>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<256>>;
+template class BasicTupleCollector<NarrowBuildTuple>;
+template class BasicPartitionedBuildSide<NarrowBuildTuple>;
 template class BasicTupleCollector<SizedBuildTuple<32>, PaperCollectionPolicy>;
 template class BasicPartitionedBuildSide<SizedBuildTuple<32>, PaperCollectionPolicy>;
 

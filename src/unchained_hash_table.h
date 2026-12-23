@@ -12,7 +12,7 @@
 #include <vector>     // std::vector
 
 #include "bloom_tag.h"               // dse::BloomTag, dse::kBloomTagTable
-#include "join_tuple.h"              // dse::BuildTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
+#include "join_tuple.h"              // dse::BuildTuple, dse::NarrowBuildTuple, dse::Payload, dse::ProbeTuple
 #include "key_hash.h"                // dse::KeyHash, dse::compute_key_hash
 #include "partition_count.h"         // dse::PartitionCount
 #include "partitioned_build_side.h"  // dse::PartitionedBuildSide
@@ -55,6 +55,9 @@ struct PaperBuildPolicy {
 template <typename Tuple, typename BuildPolicy = OptimizedBuildPolicy,
           typename CollectionPolicy = OptimizedCollectionPolicy>
 class BasicUnchainedHashTable {
+ public:
+  using Key = decltype(Tuple::key);  // The key type of the build tuples, which is also the type of the probe keys.
+
  private:
   // Represents one directory entry: the end address of the tuple range of one slot in the upper 48 bits, and the
   // Bloom filter of the slot in the lower 16 bits (Section 3.1). User-space addresses on x86-64 Linux fit into 48 bits.
@@ -256,7 +259,7 @@ class BasicUnchainedHashTable {
   // Source: Ross, "Conjunctive Selection Conditions in Main Memory", PODS 2002 (`&` instead of a branch).
   // Evidence: research/experiments/045-branch-free-scan/ab.csv.
   // Requires: `slot_tuples` is the range of a slot whose filter let a tag pass, so it is not empty.
-  [[nodiscard]] static std::size_t count_key_in_slot(std::span<const Tuple> slot_tuples, JoinKey key) {
+  [[nodiscard]] static std::size_t count_key_in_slot(std::span<const Tuple> slot_tuples, Key key) {
     assert(!slot_tuples.empty() && "A slot whose filter lets a tag pass must hold at least one tuple.");
     constexpr std::size_t kBranchFreeTupleCount = 2;
     // The padding tuple behind the last build tuple keeps this view inside the storage.
@@ -337,7 +340,7 @@ class BasicUnchainedHashTable {
   // if the test passes, a scan over the contiguous range of the slot. `kUseFilter = false` skips the filter test, for
   // the ablation of Figure 5; an empty slot then yields an empty range, so the result stays the same.
   template <bool kUseFilter, typename OnMatch>
-  bool for_each_match(JoinKey key, OnMatch on_match) const {
+  bool for_each_match(Key key, OnMatch on_match) const {
     const KeyHash hash = compute_key_hash(key);
     // The entry of the slot is loaded once (experiment 029): it carries the filter test and the end of the
     // range, and the entry before it carries the start, so no second load of the same entry follows.
@@ -395,7 +398,7 @@ class BasicUnchainedHashTable {
   //
   // Return whether `key` passed the filter. A key with a match always passes; a key without a match rarely does.
   template <typename OnMatch>
-  bool for_each_match(JoinKey key, OnMatch on_match) const {
+  bool for_each_match(Key key, OnMatch on_match) const {
     // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
     // The second explicit template argument selects the private filtered probe over this overload.
     return for_each_match<true, OnMatch>(key, on_match);
@@ -428,7 +431,7 @@ class BasicUnchainedHashTable {
       visit_candidate_slots<kBlockSize>(
           std::span<const std::size_t>{run_starts}.first(run_count),
           [step_tuples](std::size_t run_start) { return step_tuples[run_start].key; },
-          [&](std::size_t run_index, JoinKey key, std::span<const Tuple> slot_tuples) {
+          [&](std::size_t run_index, Key key, std::span<const Tuple> slot_tuples) {
             const std::size_t run_start = run_starts[run_index];
             const std::size_t run_length = run_starts[run_index + 1] - run_start;
             candidate_count += run_length;
@@ -446,7 +449,7 @@ class BasicUnchainedHashTable {
 
   //______________________________________________________________________________________
   // Return all payloads stored under `key`, in no particular order; empty if `key` was never inserted.
-  [[nodiscard]] std::vector<Payload> lookup(JoinKey key) const;
+  [[nodiscard]] std::vector<Payload> lookup(Key key) const;
 
   //______________________________________________________________________________________
   // Return the number of tuples stored under `key`, without allocating memory.
@@ -454,7 +457,7 @@ class BasicUnchainedHashTable {
   // Defined here, next to `for_each_match`, so that a caller with a probe loop (a benchmark, a query operator)
   // can inline the probe and keep the hash seeds, the mixing constant and the tag table address in registers
   // across probes (experiment 029), as the operator of Birler et al. does.
-  [[nodiscard]] std::size_t count_matches(JoinKey key) const {
+  [[nodiscard]] std::size_t count_matches(Key key) const {
     // Nothing is assumed about the argument: every key is legal.
     //
     // The filter is tested on its own entry load, before any range is formed (experiment 029), so that the probe
@@ -485,14 +488,14 @@ class BasicUnchainedHashTable {
   // Evidence: research/experiments/039-batched-probe-tuning/.
   // Requires: `match_counts` has as many elements as `probe_keys`.
   template <std::size_t kBlockSize = 32>
-  void count_matches_batched(std::span<const JoinKey> probe_keys, std::span<std::size_t> match_counts) const {
+  void count_matches_batched(std::span<const Key> probe_keys, std::span<std::size_t> match_counts) const {
     assert(match_counts.size() == probe_keys.size() &&
            "count_matches_batched() needs exactly one place per probe key for the match counts.");
     // A key that does not pass the filter is not visited below, so its count has to be zero already.
     std::ranges::fill(match_counts, std::size_t{0});
     visit_candidate_slots<kBlockSize>(
-        probe_keys, [](JoinKey key) { return key; },
-        [match_counts](std::size_t probe_index, JoinKey key, std::span<const Tuple> slot_tuples) {
+        probe_keys, [](Key key) { return key; },
+        [match_counts](std::size_t probe_index, Key key, std::span<const Tuple> slot_tuples) {
           match_counts[probe_index] = count_key_in_slot(slot_tuples, key);
         });
   }
@@ -506,7 +509,7 @@ class BasicUnchainedHashTable {
     // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
     return visit_candidate_slots<kBlockSize>(
         probe_tuples, [](const ProbeTuple& probe_tuple) { return probe_tuple.key; },
-        [&on_match, probe_tuples](std::size_t probe_index, JoinKey key, std::span<const Tuple> slot_tuples) {
+        [&on_match, probe_tuples](std::size_t probe_index, Key key, std::span<const Tuple> slot_tuples) {
           for (const Tuple& slot_tuple : slot_tuples) {
             if (slot_tuple.key == key) {
               on_match(probe_tuples[probe_index], slot_tuple.payload);
@@ -517,7 +520,7 @@ class BasicUnchainedHashTable {
 
   //______________________________________________________________________________________
   // Return the match counts of every key in `probe_keys`, in input order.
-  [[nodiscard]] std::vector<std::size_t> count_matches_batched(std::span<const JoinKey> probe_keys) const {
+  [[nodiscard]] std::vector<std::size_t> count_matches_batched(std::span<const Key> probe_keys) const {
     std::vector<std::size_t> match_counts(probe_keys.size(), std::size_t{0});
     count_matches_batched(probe_keys, match_counts);
     return match_counts;
@@ -526,7 +529,7 @@ class BasicUnchainedHashTable {
   //______________________________________________________________________________________
   // Return the same count as `count_matches`, but without testing the Bloom filter first, so that the benchmark of
   // Figure 5 can measure what the filter saves. Defined here for the same reason as `count_matches`.
-  [[nodiscard]] std::size_t count_matches_without_filter(JoinKey key) const {
+  [[nodiscard]] std::size_t count_matches_without_filter(Key key) const {
     // Nothing is assumed about the argument: every key is legal.
     std::size_t matching_tuple_count = 0;
     for (const Tuple& slot_tuple : get_slot_tuples(compute_key_hash(key))) {
@@ -540,7 +543,7 @@ class BasicUnchainedHashTable {
   //______________________________________________________________________________________
   // Return whether the Bloom filter of the slot of `key` lets `key` pass: `false` proves that `key` has no match;
   // `true` for a key without a match is a false positive. Exposed to measure the false-positive rate (Figure 7).
-  [[nodiscard]] bool could_contain(JoinKey key) const;
+  [[nodiscard]] bool could_contain(Key key) const;
 
   //______________________________________________________________________________________
   // Return the number of directory slots, a power of two.
@@ -549,6 +552,9 @@ class BasicUnchainedHashTable {
 
 // The table with the 32-byte tuples of the paper.
 using UnchainedHashTable = BasicUnchainedHashTable<BuildTuple>;
+
+// The table for 32-bit keys, with tuples of the same size (experiment 043).
+using NarrowUnchainedHashTable = BasicUnchainedHashTable<NarrowBuildTuple>;
 
 // The table as Birler et al. describe it, with the 32-byte tuples of the paper: paper build, paper collection,
 // and no optimization of this project. The hash seeds and the chunk size are labelled assumptions (see

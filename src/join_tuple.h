@@ -33,16 +33,19 @@ struct Payload {
 };
 
 // Represents one tuple of the build side of a join: the join key, the payload that a match produces, and further
-// attributes that the join carries along to its output. `kByteCount` is the size of the tuple.
-template <std::size_t kByteCount>
+// attributes that the join carries along to its output. `kByteCount` is the size of the tuple. A tuple with a 32-bit
+// key has the same size and the same columns as one with a 64-bit key; the 4 bytes behind its key are unused.
+template <std::size_t kByteCount, typename Key = JoinKey>
 struct SizedBuildTuple {
   static_assert(kByteCount == 32 || kByteCount == 64 || kByteCount == 128 || kByteCount == 256,
                 "The hash tables are compiled for build tuples of 32, 64, 128 and 256 bytes.");
 
-  JoinKey key{};      // The join attribute that probes compare against.
+  static_assert(sizeof(Key) <= sizeof(std::uint64_t), "The key must fit into the first 8 bytes of the tuple.");
+
+  Key key{};          // The join attribute that probes compare against.
   Payload payload{};  // The data that a matching probe receives.
   // Further build-side attributes, for example the columns that the query projects; tables copy them with the tuple.
-  std::array<std::uint64_t, (kByteCount - sizeof(JoinKey) - sizeof(Payload)) / sizeof(std::uint64_t)> carried_columns{};
+  std::array<std::uint64_t, (kByteCount - (2 * sizeof(std::uint64_t))) / sizeof(std::uint64_t)> carried_columns{};
 
   // Compare two tuples by all attributes.
   friend bool operator==(const SizedBuildTuple&, const SizedBuildTuple&) = default;
@@ -72,7 +75,11 @@ struct JoinedTuple {
 // tuple as in the paper: half a cache line, two tuples per 64-byte line.
 using BuildTuple = SizedBuildTuple<32>;
 
+// The same tuple with a 32-bit key, so that both key types are compared at the same tuple size.
+using NarrowBuildTuple = SizedBuildTuple<32, NarrowJoinKey>;
+
 static_assert(sizeof(BuildTuple) == 32 && sizeof(SizedBuildTuple<256>) == 256, "A build tuple must have no padding.");
+static_assert(sizeof(NarrowBuildTuple) == sizeof(BuildTuple), "The key type must not change the size of a tuple.");
 static_assert(sizeof(ProbeTuple) == 16 && sizeof(JoinedTuple) == 16,
               "A probe tuple and a joined tuple are two 64-bit words each and must have no padding.");
 
