@@ -309,3 +309,9 @@ An extension for DuckDB 2.0.1 replaces inner joins on one integer key by a join 
 The first version of the extension made the TPC-H queries 11 to 20 % slower than DuckDB's join. Partitioning blocks of build tuples
 without an intermediate copy, build tuples of 16 instead of 32 bytes, and filters for the scan of the probe side turn this into 1 to 7 %
 faster. `experiments/061-extension-build-and-filter/`.
+
+## E062 DuckDB with and without the unchained join (2026-12-23): answered
+
+Scale factor 10, one thread: single joins 15 to 30 % faster than with DuckDB's join, the 22 TPC-H queries 2.5 %. With 16 threads the
+total does not change (-0.2 %; this replaces the 3 % of E061). Joins with dense keys at scale factor 1 are 3 to 5 times slower, because
+DuckDB uses an array there. `experiments/062-duckdb-evaluation/`.
