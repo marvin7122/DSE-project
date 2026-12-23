@@ -3,7 +3,7 @@
 #include <algorithm>   // std::min, std::ranges::fold_left
 #include <functional>  // std::plus
 #include <limits>      // std::numeric_limits
-#include <ranges>      // std::views::iota, std::views::zip
+#include <ranges>      // std::views::iota
 
 namespace dse {
 
@@ -20,34 +20,36 @@ auto BasicTupleCollector<Tuple, CollectionPolicy>::take_small_chunk() -> SmallCh
 
 //______________________________________________________________________________________
 template <typename Tuple, typename CollectionPolicy>
-void BasicTupleCollector<Tuple, CollectionPolicy>::add_small_chunk(Partition& partition) {
-  assert(partition.free_tuples.empty() && "add_small_chunk() got a partition whose last chunk is not full.");
+void BasicTupleCollector<Tuple, CollectionPolicy>::add_small_chunk(std::size_t partition_index) {
+  assert(free_tuples_[partition_index].empty() && "add_small_chunk() got a partition whose last chunk is not full.");
   SmallChunk& new_chunk = take_small_chunk();
-  if (partition.chunk_list.has_value()) {
-    partition.chunk_list->last_chunk.get().next_chunk = new_chunk;
-    partition.chunk_list->last_chunk = new_chunk;
-    partition.chunk_list->tuple_count_before_last_chunk += kTuplesPerSmallChunk;
+  std::optional<ChunkList>& chunk_list = chunk_lists_[partition_index];
+  if (chunk_list.has_value()) {
+    chunk_list->last_chunk.get().next_chunk = new_chunk;
+    chunk_list->last_chunk = new_chunk;
+    chunk_list->tuple_count_before_last_chunk += kTuplesPerSmallChunk;
   } else {
-    partition.chunk_list = ChunkList{.first_chunk = new_chunk, .last_chunk = new_chunk};
+    chunk_list = ChunkList{.first_chunk = new_chunk, .last_chunk = new_chunk};
   }
-  partition.free_tuples = new_chunk.tuples;
-  partition.write_mode = large_chunks_.size() > cached_large_chunk_count_ ? WriteMode::kStreaming : WriteMode::kCached;
+  free_tuples_[partition_index] = new_chunk.tuples;
+  write_modes_[partition_index] =
+      large_chunks_.size() > cached_large_chunk_count_ ? WriteMode::kStreaming : WriteMode::kCached;
 }
 
 //______________________________________________________________________________________
 template <typename Tuple, typename CollectionPolicy>
 void BasicTupleCollector<Tuple, CollectionPolicy>::stream_or_wait(const Tuple& tuple, std::size_t partition_index) {
-  const Partition& partition = partitions_[partition_index];
-  assert(partition.write_mode == WriteMode::kStreaming && !partition.free_tuples.empty() &&
+  const std::span<Tuple> free_tuples = free_tuples_[partition_index];
+  assert(write_modes_[partition_index] == WriteMode::kStreaming && !free_tuples.empty() &&
          "stream_or_wait() needs a chunk in streaming mode with a free place.");
   if constexpr (!kTwoTuplesPerCacheLine) {
-    stream_tuple(tuple, partition.free_tuples.front());
-  } else if (has_waiting_tuple(partition)) {
-    stream_tuple(waiting_tuples_[partition_index], get_waiting_place(partition));
-    stream_tuple(tuple, partition.free_tuples.front());
-  } else if (partition.free_tuples.size() == 1) {
+    stream_tuple(tuple, free_tuples.front());
+  } else if (has_waiting_tuple(partition_index)) {
+    stream_tuple(waiting_tuples_[partition_index], get_waiting_place(partition_index));
+    stream_tuple(tuple, free_tuples.front());
+  } else if (free_tuples.size() == 1) {
     // The last cache line of a chunk holds one tuple and the link to the next chunk, so no second tuple will come.
-    partition.free_tuples.front() = tuple;
+    free_tuples.front() = tuple;
   } else {
     waiting_tuples_[partition_index] = tuple;
   }
@@ -56,9 +58,9 @@ void BasicTupleCollector<Tuple, CollectionPolicy>::stream_or_wait(const Tuple& t
 //______________________________________________________________________________________
 template <typename Tuple, typename CollectionPolicy>
 void BasicTupleCollector<Tuple, CollectionPolicy>::write_waiting_tuples() {
-  for (auto&& [partition, waiting_tuple] : std::views::zip(partitions_, waiting_tuples_)) {
-    if (has_waiting_tuple(partition)) {
-      get_waiting_place(partition) = waiting_tuple;
+  for (const std::size_t partition_index : std::views::iota(std::size_t{0}, waiting_tuples_.size())) {
+    if (has_waiting_tuple(partition_index)) {
+      get_waiting_place(partition_index) = waiting_tuples_[partition_index];
     }
   }
   finish_streaming_stores();
@@ -91,7 +93,9 @@ template <typename Tuple, typename CollectionPolicy>
 BasicTupleCollector<Tuple, CollectionPolicy>::BasicTupleCollector(PartitionCount partition_count,
                                                                   std::size_t worker_count)
     : partition_count_{partition_count},
-      partitions_(partition_count.get_count()),
+      free_tuples_(partition_count.get_count()),
+      write_modes_(partition_count.get_count(), WriteMode::kCached),
+      chunk_lists_(partition_count.get_count()),
       waiting_tuples_(partition_count.get_count()),
       cached_large_chunk_count_{cached_large_chunk_count_for(worker_count)} {}
 

@@ -90,19 +90,21 @@ class alignas(64) BasicTupleCollector {
     kStreaming,  // Every cache line is written at once; a tuple of 32 bytes waits for the second one of its line.
   };
 
-  // Represents the tuples of one partition.
-  struct Partition {
-    std::span<Tuple> free_tuples{};            // The part of the last chunk that is not written yet.
-    WriteMode write_mode{WriteMode::kCached};  // How the last chunk is written.
-    std::optional<ChunkList> chunk_list{};     // Absent as long as the partition has no tuple.
-  };
-
   PartitionCount partition_count_;                              // Selects the partition of a tuple.
   std::vector<UninitializedArray<SmallChunk>> large_chunks_{};  // Own the memory of all small chunks.
   std::span<SmallChunk> free_small_chunks_{};                   // The part of the last large chunk not handed out yet.
-  std::vector<Partition> partitions_;                           // Indexed by the partition index.
+
+  // The three arrays below have one element per partition, indexed by the partition index.
+  //
+  // Optimization E041: every appended tuple needs only the free places and the write mode of its partition, 17 bytes.
+  // They lie apart from the chunk list, which changes once per chunk, so that the data of 1'024 partitions fits into
+  // the L1 cache. Source: Chilimbi et al., "Cache-Conscious Structure Definition", PLDI 1999 (hot/cold splitting).
+  // Evidence: research/experiments/041-collector-hot-metadata/ab.csv.
+  std::vector<std::span<Tuple>> free_tuples_;          // The part of the last chunk that is not written yet.
+  std::vector<WriteMode> write_modes_;                 // How the last chunk is written.
+  std::vector<std::optional<ChunkList>> chunk_lists_;  // Absent as long as the partition has no tuple.
   // `waiting_tuples_[p]` = the first tuple of the half-filled cache line of partition `p`; meaningless unless
-  // `has_waiting_tuple(partitions_[p])`.
+  // `has_waiting_tuple(p)`.
   std::vector<Tuple> waiting_tuples_;
   std::size_t cached_large_chunk_count_;  // The number of large chunks that are written with ordinary stores.
 
@@ -117,28 +119,30 @@ class alignas(64) BasicTupleCollector {
   [[nodiscard]] SmallChunk& take_small_chunk();
 
   //______________________________________________________________________________________
-  // Append an unused small chunk to the chunk list of `partition`.
-  // Requires: the last chunk of `partition` is full, or `partition` has no chunk.
-  void add_small_chunk(Partition& partition);
+  // Append an unused small chunk to the chunk list of partition `partition_index`.
+  // Requires: the last chunk of the partition is full, or the partition has no chunk.
+  void add_small_chunk(std::size_t partition_index);
 
   //______________________________________________________________________________________
-  // Return whether the first tuple of a cache line of `partition` waits for the second one.
+  // Return whether the first tuple of a cache line of partition `partition_index` waits for the second one.
   //
   // Chunks start at a cache line and hold an odd number of tuples, so a line is half filled if and only if the number
   // of free tuples is even. A full chunk has no half-filled line. Tuples of 64 bytes or more never wait.
-  [[nodiscard]] static bool has_waiting_tuple(const Partition& partition) {
+  [[nodiscard]] bool has_waiting_tuple(std::size_t partition_index) const {
     static_assert(kTuplesPerSmallChunk % 2 == 1);
-    return kTwoTuplesPerCacheLine && partition.write_mode == WriteMode::kStreaming && !partition.free_tuples.empty() &&
-           partition.free_tuples.size() % 2 == 0;
+    const std::size_t free_tuple_count = free_tuples_[partition_index].size();
+    return kTwoTuplesPerCacheLine && write_modes_[partition_index] == WriteMode::kStreaming && free_tuple_count > 0 &&
+           free_tuple_count % 2 == 0;
   }
 
   //______________________________________________________________________________________
-  // Return the place in the last chunk of `partition` where its waiting tuple belongs.
-  // Requires: `has_waiting_tuple(partition)`.
-  [[nodiscard]] static Tuple& get_waiting_place(const Partition& partition) {
-    assert(has_waiting_tuple(partition) && partition.chunk_list.has_value() &&
+  // Return the place in the last chunk of partition `partition_index` where its waiting tuple belongs.
+  // Requires: `has_waiting_tuple(partition_index)`.
+  [[nodiscard]] Tuple& get_waiting_place(std::size_t partition_index) const {
+    const std::optional<ChunkList>& chunk_list = chunk_lists_[partition_index];
+    assert(has_waiting_tuple(partition_index) && chunk_list.has_value() &&
            "get_waiting_place() got a partition without a waiting tuple.");
-    return partition.chunk_list->last_chunk.get().tuples[kTuplesPerSmallChunk - partition.free_tuples.size() - 1];
+    return chunk_list->last_chunk.get().tuples[kTuplesPerSmallChunk - free_tuples_[partition_index].size() - 1];
   }
 
   //______________________________________________________________________________________
@@ -155,24 +159,32 @@ class alignas(64) BasicTupleCollector {
   // Add `tuple` behind the last tuple of its partition.
   void append(const Tuple& tuple) {
     const std::size_t partition_index = partition_count_.get_partition_index(compute_key_hash(tuple.key));
-    Partition& partition = partitions_[partition_index];
-    if (partition.free_tuples.empty()) {
-      add_small_chunk(partition);
+    std::span<Tuple>& free_tuples = free_tuples_[partition_index];
+    if (free_tuples.empty()) {
+      add_small_chunk(partition_index);
     }
-    if (partition.write_mode == WriteMode::kCached) {
-      partition.free_tuples.front() = tuple;
+    if (write_modes_[partition_index] == WriteMode::kCached) {
+      free_tuples.front() = tuple;
     } else {
       stream_or_wait(tuple, partition_index);
     }
-    partition.free_tuples = partition.free_tuples.subspan(1);
+    free_tuples = free_tuples.subspan(1);
   }
 
   //______________________________________________________________________________________
-  // Return the partition with index `partition_index`.
+  // Return the chunk list of partition `partition_index`; it is absent if the partition has no tuple.
   // Requires: `partition_index` is below the partition count.
-  [[nodiscard]] const Partition& view_partition(std::size_t partition_index) const {
-    assert(partition_index < partitions_.size() && "view_partition() got an index behind the last partition.");
-    return partitions_[partition_index];
+  [[nodiscard]] const std::optional<ChunkList>& view_chunk_list(std::size_t partition_index) const {
+    assert(partition_index < chunk_lists_.size() && "view_chunk_list() got an index behind the last partition.");
+    return chunk_lists_[partition_index];
+  }
+
+  //______________________________________________________________________________________
+  // Return the number of tuples that still fit into the last chunk of partition `partition_index`.
+  // Requires: `partition_index` is below the partition count.
+  [[nodiscard]] std::size_t count_free_tuples(std::size_t partition_index) const {
+    assert(partition_index < free_tuples_.size() && "count_free_tuples() got an index behind the last partition.");
+    return free_tuples_[partition_index].size();
   }
 
  public:
@@ -197,11 +209,11 @@ class alignas(64) BasicTupleCollector {
   // Requires: `partition_index` is below the partition count.
   [[nodiscard]] std::size_t get_tuple_count(std::size_t partition_index) const {
     // Figure 9 counts every tuple; the chunk list already determines the number.
-    const Partition& partition = view_partition(partition_index);
-    if (!partition.chunk_list.has_value()) {
+    const std::optional<ChunkList>& chunk_list = view_chunk_list(partition_index);
+    if (!chunk_list.has_value()) {
       return 0;
     }
-    return partition.chunk_list->tuple_count_before_last_chunk + kTuplesPerSmallChunk - partition.free_tuples.size();
+    return chunk_list->tuple_count_before_last_chunk + kTuplesPerSmallChunk - count_free_tuples(partition_index);
   }
 
   //______________________________________________________________________________________
@@ -209,11 +221,11 @@ class alignas(64) BasicTupleCollector {
   // Requires: `partition_index` is below the partition count, and `finish_collecting` was called after the last tuple.
   template <typename VisitTuple>
   void for_each_tuple(std::size_t partition_index, VisitTuple visit_tuple) const {
-    const Partition& partition = view_partition(partition_index);
-    if (!partition.chunk_list.has_value()) {
+    const std::optional<ChunkList>& chunk_list = view_chunk_list(partition_index);
+    if (!chunk_list.has_value()) {
       return;
     }
-    std::reference_wrapper<const SmallChunk> chunk = partition.chunk_list->first_chunk;
+    std::reference_wrapper<const SmallChunk> chunk = chunk_list->first_chunk;
     std::size_t remaining_tuple_count = get_tuple_count(partition_index);
     // Only the last chunk may be partly filled, and only its link must not be read.
     while (remaining_tuple_count > kTuplesPerSmallChunk) {
@@ -221,7 +233,7 @@ class alignas(64) BasicTupleCollector {
       remaining_tuple_count -= kTuplesPerSmallChunk;
       chunk = chunk.get().next_chunk;
     }
-    assert(&chunk.get() == &partition.chunk_list->last_chunk.get() &&
+    assert(&chunk.get() == &chunk_list->last_chunk.get() &&
            "The chunk list of a partition holds more or fewer full chunks than its tuple count says.");
     std::ranges::for_each(std::span{chunk.get().tuples}.first(remaining_tuple_count), std::ref(visit_tuple));
   }

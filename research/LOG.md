@@ -259,3 +259,8 @@ The unchained join over orders-lineitem gets 44 % slower, because the reuse repl
 
 The unchained join over filtered orders-lineitem gets 27 % faster, over orders-lineitem 5 % (within the effect of the
 program layout). `experiments/055-runs-in-the-block-probe/`.
+
+## E041 hot and cold data of the tuple collector (2026-12-23): kept
+
+Large builds with one thread get 6.7 % faster, with 8 threads 0.8 %; with 2 threads they get 0.7 % slower.
+`experiments/041-collector-hot-metadata/ab.csv`.
