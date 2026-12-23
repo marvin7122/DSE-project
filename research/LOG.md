@@ -274,3 +274,9 @@ many absent keys pass the filter. The table with 64-bit keys is unchanged. `expe
 
 A cost model from older measurements chooses the faster table, or one at most 5 % slower, in 67 of 72 joins. Its mean
 regret is 1.1 %; always copying has 33.5 %. `experiments/044-auto-storage-choice/`.
+
+## E036 probe side ordered by hash partition (2026-12-23): kept as a separate function
+
+The choice depends on the size of the build side. TPC-H at scale factor 10: customer-orders 46 % and part-lineitem 56 %
+faster, filtered orders-lineitem 8 % slower. At scale factor 1, three of the four joins get 20 to 54 % slower. `hash_join`
+does not use it. `experiments/036-partitioned-probe-join/`.

@@ -39,6 +39,8 @@
 #include "join_tuple.h"             // dse::BuildTuple, dse::JoinedTuple, dse::JoinKey, dse::Payload, dse::ProbeTuple
 #include "key_hash.h"               // dse::compute_key_hash
 #include "key_trace.h"              // dse::build_tuples_from_keys, dse::load_key_column, dse::KeyTraceLoadError
+#include "partition_count.h"        // dse::PartitionCount
+#include "partitioned_hash_join.h"  // dse::partitioned_hash_join
 #include "perf_counters.h"          // dse::PerfCounterGroup, dse::PerfCounterReading
 #include "probe_measurement.h"      // dse::measure_probes, dse::ProbeMeasurement
 #include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
@@ -59,6 +61,7 @@ using dse::UnchainedHashTable;
 // The repetitions per table of which the median is reported; the same count as the default of
 // `BenchmarkOptions`, so that the numbers are gathered like the figure benchmarks gather theirs.
 constexpr std::size_t kRepetitionCount = 5;
+constexpr std::size_t kJoinPartitionCount = 1024;  // The partitions of the probe side in the partitioned joins.
 
 // The command line this program accepts.
 constexpr std::string_view kUsage = "usage: tpch_replay_bench <build_keys.u64> <probe_keys.u64> [expected_matches]";
@@ -189,11 +192,11 @@ ProbeMeasurement measure_batched_probes(const UnchainedHashTable& table, std::sp
 }
 
 //______________________________________________________________________________________________________________________
-// Return the median time of `hash_join` over `table` per tuple of `probe_tuples`, and its number of joined tuples per
-// probe tuple. The other fields stay 0, because the counters of the probe rows already describe the memory accesses.
+// Return the median time of `join(probe_tuples)` per tuple of `probe_tuples`, and its number of joined tuples per probe
+// tuple. The other fields stay 0, because the counters of the probe rows already describe the memory accesses.
 // No probe tuples give the zero measurement.
-template <typename Table>
-ProbeMeasurement measure_join(const Table& table, std::span<const ProbeTuple> probe_tuples) {
+template <typename Join>
+ProbeMeasurement measure_join(std::span<const ProbeTuple> probe_tuples, Join join) {
   if (probe_tuples.empty()) {
     return ProbeMeasurement{};
   }
@@ -202,7 +205,7 @@ ProbeMeasurement measure_join(const Table& table, std::span<const ProbeTuple> pr
   measurements.reserve(kRepetitionCount);
   for ([[maybe_unused]] const std::size_t repetition_index : std::views::iota(std::size_t{0}, kRepetitionCount)) {
     const auto start_time = std::chrono::steady_clock::now();
-    const std::vector<dse::JoinedTuple> joined_tuples = dse::hash_join(table, probe_tuples);
+    const std::vector<dse::JoinedTuple> joined_tuples = join(probe_tuples);
     const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
     measurements.push_back(
         ProbeMeasurement{.nanoseconds_per_probe = elapsed_time.count() / probe_count,
@@ -346,10 +349,23 @@ int main(int argc, char* argv[]) {
   }
   // The hash join over every table must return one joined tuple per match.
   const std::vector<ProbeTuple> probe_tuples = make_probe_tuples(*probe_keys);
-  const std::array<std::pair<std::string_view, ProbeMeasurement>, 3> join_measurements{{
-      {"chained_join", measure_join(chained_table, probe_tuples)},
-      {"unchained_join", measure_join(unchained_table, probe_tuples)},
-      {"robin_hood_join", measure_join(robin_hood_table, probe_tuples)},
+  // Experiment 036: the partitioned joins first order the probe tuples by hash partition; their time contains this
+  // step.
+  const auto measure_plain_join = [&probe_tuples](const auto& table) {
+    return measure_join(probe_tuples, [&table](auto tuples) { return dse::hash_join(table, tuples); });
+  };
+  const auto measure_partitioned_join = [&probe_tuples](const auto& table) {
+    return measure_join(probe_tuples, [&table](auto tuples) {
+      return dse::partitioned_hash_join(table, tuples, dse::PartitionCount::round_up(kJoinPartitionCount));
+    });
+  };
+  const std::array<std::pair<std::string_view, ProbeMeasurement>, 6> join_measurements{{
+      {"chained_join", measure_plain_join(chained_table)},
+      {"unchained_join", measure_plain_join(unchained_table)},
+      {"robin_hood_join", measure_plain_join(robin_hood_table)},
+      {"chained_partitioned_join", measure_partitioned_join(chained_table)},
+      {"unchained_partitioned_join", measure_partitioned_join(unchained_table)},
+      {"robin_hood_partitioned_join", measure_partitioned_join(robin_hood_table)},
   }};
   for (const auto& [table_name, join_measurement] : join_measurements) {
     write_result_row(std::cout, table_name, build_tuples.size(), distinct_build_key_count, probe_keys->size(),
