@@ -298,3 +298,8 @@ streaming stores (E058) make it faster with several workers and slower with one,
 
 Not the table is faster, but the list of probe keys is half as large and evicts less of a table that just fits into the L3 cache.
 The table with 64-bit keys gains the same if the probe keys are stored with 4 bytes. `experiments/059-narrow-probe-reason/`.
+
+## E060 DuckDB extension that replaces joins (2026-12-23): works
+
+An extension for DuckDB 2.0.1 replaces inner joins on one integer key by a join with the unchained table, without a change of DuckDB.
+38 queries, among them all 22 of TPC-H, return the same results as DuckDB's join. `experiments/060-duckdb-extension/`.

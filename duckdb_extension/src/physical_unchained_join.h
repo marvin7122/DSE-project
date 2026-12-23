@@ -1,0 +1,75 @@
+#ifndef DSE_PHYSICAL_UNCHAINED_JOIN_H
+#define DSE_PHYSICAL_UNCHAINED_JOIN_H
+
+#include <functional>  // std::reference_wrapper
+
+#include "duckdb.hpp"
+#include "duckdb/execution/operator/join/physical_join.hpp"  // duckdb::PhysicalJoin
+
+namespace dse {
+
+//______________________________________________________________________________________________________________________
+// Return whether a key column of physical type `type` can be converted to a `JoinKey` without loss.
+[[nodiscard]] bool is_supported_key_type(duckdb::PhysicalType type);
+
+// Represents the two inputs of a join.
+struct JoinSides {
+  std::reference_wrapper<duckdb::PhysicalOperator> probe_side;  // The operator whose rows look for matches.
+  std::reference_wrapper<duckdb::PhysicalOperator> build_side;  // The operator whose rows go into the table.
+};
+
+// Represents which columns of its two inputs a join reads.
+struct JoinColumns {
+  duckdb::idx_t probe_key_column{};                      // The key in the chunks of the probe side.
+  duckdb::idx_t build_key_column{};                      // The key in the chunks of the build side.
+  duckdb::vector<duckdb::idx_t> probe_output_columns{};  // The probe columns of the result, which come first.
+  duckdb::vector<duckdb::idx_t> build_output_columns{};  // The build columns of the result.
+};
+
+//______________________________________________________________________________________________________________________
+// Represents the inner join of two DuckDB operators on one integer key with `dse::UnchainedHashTable`.
+//
+// The build side is a sink: every thread stores the output columns in DuckDB's row format and collects one build tuple
+// per row, with the key and the address of the row. `Finalize` builds the table over all build tuples. The probe side
+// is a streaming operator: it probes the table with one chunk at a time and reads the build columns through the row
+// addresses. Rows with a NULL key are dropped on both sides, because NULL is not equal to any key.
+//
+// The names of the overriding functions are dictated by DuckDB.
+class PhysicalUnchainedJoin : public duckdb::PhysicalJoin {
+ private:
+  JoinColumns join_columns_;                           // The columns that the join reads.
+  duckdb::vector<duckdb::LogicalType> build_types_{};  // The types of `join_columns_.build_output_columns`.
+
+ protected:
+  duckdb::OperatorResultType ExecuteInternal(duckdb::ExecutionContext& context, duckdb::DataChunk& input,
+                                             duckdb::DataChunk& chunk, duckdb::GlobalOperatorState& global_state,
+                                             duckdb::OperatorState& state) const override;
+
+ public:
+  //______________________________________________________________________________________
+  // Construct the join of `sides` that computes `logical_join`.
+  PhysicalUnchainedJoin(duckdb::PhysicalPlan& physical_plan, duckdb::LogicalOperator& logical_join, JoinSides sides,
+                        JoinColumns join_columns);
+
+  [[nodiscard]] duckdb::string GetName() const override { return "UNCHAINED_JOIN"; }
+
+  // The probe side.
+  duckdb::unique_ptr<duckdb::OperatorState> GetOperatorState(duckdb::ExecutionContext& context) const override;
+  [[nodiscard]] bool ParallelOperator() const override { return true; }
+
+  // The build side.
+  [[nodiscard]] bool IsSink() const override { return true; }
+  [[nodiscard]] bool ParallelSink() const override { return true; }
+  duckdb::unique_ptr<duckdb::GlobalSinkState> GetGlobalSinkState(duckdb::ClientContext& context) const override;
+  duckdb::unique_ptr<duckdb::LocalSinkState> GetLocalSinkState(duckdb::ExecutionContext& context) const override;
+  duckdb::SinkResultType Sink(duckdb::ExecutionContext& context, duckdb::DataChunk& chunk,
+                              duckdb::OperatorSinkInput& input) const override;
+  duckdb::SinkCombineResultType Combine(duckdb::ExecutionContext& context,
+                                        duckdb::OperatorSinkCombineInput& input) const override;
+  duckdb::SinkFinalizeType Finalize(duckdb::Pipeline& pipeline, duckdb::Event& event, duckdb::ClientContext& context,
+                                    duckdb::OperatorSinkFinalizeInput& input) const override;
+};
+
+}  // namespace dse
+
+#endif  // DSE_PHYSICAL_UNCHAINED_JOIN_H

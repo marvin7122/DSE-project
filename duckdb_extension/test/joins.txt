@@ -1,0 +1,17 @@
+# name|expected number of unchained joins|query. The results are sorted or aggregated, because a join has no order.
+rows|1|SELECT p.id, p.bucket, b.id, b.long_text, b.nullable_value FROM probe_rows p JOIN build_rows b ON p.k = b.k ORDER BY ALL
+count|1|SELECT count(*), sum(p.id), sum(b.id) FROM probe_rows p JOIN build_rows b ON p.k = b.k
+large_build|1|SELECT count(*), count(a.k), sum(a.k * b.bucket) FROM probe_rows a JOIN probe_rows b ON a.id = b.id
+many_matches|1|SELECT count(*), sum(a.id), sum(b.id), min(a.id + b.id), max(a.id - b.id) FROM same_key a JOIN same_key b ON a.k = b.k
+empty_side|any|SELECT count(*) FROM probe_rows p JOIN no_rows b ON p.k = b.k
+int8|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.k8 = b.k8
+int16|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.k16 = b.k16
+int32|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.k32 = b.k32
+uint32|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.u32 = b.u32
+uint64|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.u64 = b.u64
+date|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.day = b.day
+int128_not_replaced|0|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.k128 = b.k128
+left_join_not_replaced|0|SELECT count(*), count(b.id) FROM probe_rows p LEFT JOIN build_rows b ON p.k = b.k
+two_keys_not_replaced|0|SELECT count(*) FROM probe_rows p JOIN build_rows b ON p.k = b.k AND p.id = b.id
+two_joins|2|SELECT count(*), sum(p.id), sum(b.id), sum(c.id) FROM probe_rows p JOIN build_rows b ON p.k = b.k JOIN typed_rows c ON p.id = c.id
+limit_stops_early|1|SELECT count(*) FROM (SELECT p.id FROM probe_rows p JOIN build_rows b ON p.k = b.k LIMIT 1000)
