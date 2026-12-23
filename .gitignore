@@ -2,6 +2,9 @@
 build/
 cmake-build-*/
 
+# Local configuration of research/bench_server.sh (host alias, reservation sheet URL).
+research/bench_server.env
+
 # LaTeX build artifacts of the presentation (the report builds into report/build/).
 presentation/*.aux
 presentation/*.log

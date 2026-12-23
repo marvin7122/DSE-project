@@ -67,6 +67,19 @@ void keep_released_memory() {
 }
 
 //______________________________________________________________________________________
+// Return the median of `values`, which sorts them, or NaN (printed as "nan") if there are none. The repetition count
+// is at least 1 (`BenchmarkOptions` rejects 0), so the check never fires; it is there because GCC 16 otherwise reports
+// a null pointer dereference for the index into a possibly empty vector, which -Werror turns into a build failure.
+// NaN instead of an exception, because `main` must not throw (clang-tidy bugprone-exception-escape).
+double take_median(std::vector<double>& values) {
+  if (values.empty()) {
+    return std::numeric_limits<double>::quiet_NaN();
+  }
+  std::ranges::sort(values);
+  return values[values.size() / 2];
+}
+
+//______________________________________________________________________________________
 // Return the median wall-clock time in nanoseconds per tuple of building a table from `build_tuples`,
 // over `repetition_count` builds.
 double measure_median_build_nanoseconds_per_tuple(const std::vector<BuildTuple>& build_tuples,
@@ -78,8 +91,7 @@ double measure_median_build_nanoseconds_per_tuple(const std::vector<BuildTuple>&
     const std::chrono::duration<double, std::nano> elapsed_time = std::chrono::steady_clock::now() - start_time;
     build_nanoseconds_per_tuple.push_back(elapsed_time.count() / static_cast<double>(build_tuples.size()));
   }
-  std::ranges::sort(build_nanoseconds_per_tuple);
-  return build_nanoseconds_per_tuple[build_nanoseconds_per_tuple.size() / 2];
+  return take_median(build_nanoseconds_per_tuple);
 }
 
 //______________________________________________________________________________________
@@ -102,8 +114,7 @@ double measure_median_parallel_build_nanoseconds_per_tuple(const std::vector<Bui
       build_nanoseconds_per_tuple.push_back(elapsed_time.count() / static_cast<double>(build_tuples.size()));
     }
   }
-  std::ranges::sort(build_nanoseconds_per_tuple);
-  return build_nanoseconds_per_tuple[build_nanoseconds_per_tuple.size() / 2];
+  return take_median(build_nanoseconds_per_tuple);
 }
 
 // Represents one probe KPI: which keys probe which table, and the match count that proves the probes correct.

@@ -15,6 +15,7 @@
 #   make micro      build and run the Google Benchmark suite bench/micro/ (the cases that CodSpeed tracks in CI)
 #   make tsan       ThreadSanitizer build + all tests (race detection for the parallel build)
 #   make coverage   gcov-instrumented build + all tests + coverage report in build/coverage/ (needs gcovr)
+#   make perf-report  quick performance report of this machine in build/perf-report/ (as the perf workflow; trends only)
 #   make test       Debug build + all tests
 #   make format     auto-format in place (helper, NOT part of any gate)
 #   make format-check   formatting check without changes (for hooks and CI)
@@ -50,6 +51,10 @@ release:
 profile:
 	cmake --preset profile
 	cmake --build --preset profile
+
+perf-report: release profile
+	PROFILE_BENCH_DIR=build/profile/bench tools/perf/run_perf_report.sh build/release/bench build/perf-report --quick
+	python3 tools/perf/plot_figures.py build/perf-report
 
 micro:
 	cmake --preset micro
@@ -108,4 +113,4 @@ setup-hooks:
 	git config core.hooksPath tools/githooks
 	@echo "hooks active: tools/githooks (pre-commit: format + clang-tidy on staged C++, pre-push: daily)"
 
-.PHONY: all check daily weekly debug release profile micro tsan coverage test check-includes format format-check lint setup-hooks clean
+.PHONY: all check daily weekly debug release profile micro perf-report tsan coverage test check-includes format format-check lint setup-hooks clean
