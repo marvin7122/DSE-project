@@ -293,3 +293,8 @@ better choice in 11 of 12 new cases, and halves the time of customer-orders and 
 factor 10 with 4 and 8 workers. With 16, only part-lineitem gains (14 %). The partitioning is the limit; full cache lines with
 streaming stores (E058) make it faster with several workers and slower with one, so one worker does not use them.
 `experiments/057-parallel-partitioned-join/`, `experiments/058-streaming-partitioning/`.
+
+## E059 why probes with 32-bit keys are faster (2026-12-23): answered
+
+Not the table is faster, but the list of probe keys is half as large and evicts less of a table that just fits into the L3 cache.
+The table with 64-bit keys gains the same if the probe keys are stored with 4 bytes. `experiments/059-narrow-probe-reason/`.

@@ -41,7 +41,8 @@ Nanoseconds per build tuple or per probe, 64-bit keys to 32-bit keys:
 | Absent keys that pass the filter | 0.66 to 1.30 % | 0.66 to 0.65 % | 0.96 to 0.96 % | 0.94 to 0.95 % |
 
 1. Refuted: single probes with a match are 21 % faster with 720'720 tuples, and several other cases differ by 4 to 7 %.
-   The instructions of the two probe loops were not compared, so the reason is unknown.
+   E059 found the reason: the list of 32-bit probe keys is half as large and evicts less of the table from the L3 cache. The
+   table itself is not faster.
 2. Refuted: with 720'720 dense keys, twice as many absent keys pass the filter; with 7'207'200 dense keys, the share is
    the same. The weakness of `hash32` for dense keys therefore remains and depends on the number of keys.
 3. Holds: all KPIs are "same" (`kpis/ab.csv`), so the table with 64-bit keys is unchanged.
