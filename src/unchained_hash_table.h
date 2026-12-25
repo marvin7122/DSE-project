@@ -507,12 +507,23 @@ class BasicUnchainedHashTable {
   template <std::size_t kBlockSize = 32, typename OnMatch>
   std::size_t for_each_match_batched(std::span<const ProbeTuple> probe_tuples, OnMatch on_match) const {
     // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
+    return for_each_tuple_match_batched<kBlockSize>(
+        probe_tuples, [&on_match](const ProbeTuple& probe_tuple, const Tuple& build_tuple) {
+          on_match(probe_tuple, build_tuple.payload);
+        });
+  }
+
+  //______________________________________________________________________________________
+  // Do the same as `for_each_match_batched`, but call `on_match(probe_tuple, build_tuple)` with the whole build tuple.
+  template <std::size_t kBlockSize = 32, typename OnMatch>
+  std::size_t for_each_tuple_match_batched(std::span<const ProbeTuple> probe_tuples, OnMatch on_match) const {
+    // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
     return visit_candidate_slots<kBlockSize>(
         probe_tuples, [](const ProbeTuple& probe_tuple) { return probe_tuple.key; },
         [&on_match, probe_tuples](std::size_t probe_index, Key key, std::span<const Tuple> slot_tuples) {
           for (const Tuple& slot_tuple : slot_tuples) {
             if (slot_tuple.key == key) {
-              on_match(probe_tuples[probe_index], slot_tuple.payload);
+              on_match(probe_tuples[probe_index], slot_tuple);
             }
           }
         });

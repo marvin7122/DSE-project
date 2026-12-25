@@ -1,9 +1,12 @@
 #ifndef DSE_JOIN_TUPLE_H
 #define DSE_JOIN_TUPLE_H
 
-#include <array>    // std::array
-#include <cstddef>  // std::size_t
-#include <cstdint>  // std::uint32_t, std::uint64_t
+#include <algorithm>  // std::ranges::copy
+#include <array>      // std::array
+#include <cassert>    // assert
+#include <cstddef>    // std::size_t
+#include <cstdint>    // std::uint32_t, std::uint64_t
+#include <iterator>   // std::next
 
 namespace dse {
 
@@ -63,6 +66,33 @@ struct SizedBuildTuple<16, Key> {
   // Compare two tuples by both attributes.
   friend bool operator==(const SizedBuildTuple&, const SizedBuildTuple&) = default;
 };
+
+//______________________________________________________________________________________________________________________
+// Return the payload and the carried columns of `tuple` as one list of values.
+template <std::size_t kByteCount, typename Key>
+[[nodiscard]] std::array<std::uint64_t, (kByteCount / sizeof(std::uint64_t)) - 1> collect_values(
+    const SizedBuildTuple<kByteCount, Key>& tuple) {
+  std::array<std::uint64_t, (kByteCount / sizeof(std::uint64_t)) - 1> values{};
+  values.front() = tuple.payload.bits;
+  if constexpr (kByteCount > 2 * sizeof(std::uint64_t)) {
+    std::ranges::copy(tuple.carried_columns, std::next(values.begin()));
+  }
+  return values;
+}
+
+//______________________________________________________________________________________________________________________
+// Return the place of value `value_index` of `tuple`, in the order of `collect_values`.
+// Requires: the tuple has more than `value_index` values.
+template <std::size_t kByteCount, typename Key>
+[[nodiscard]] std::uint64_t& get_value(SizedBuildTuple<kByteCount, Key>& tuple, std::size_t value_index) {
+  assert(value_index < (kByteCount / sizeof(std::uint64_t)) - 1 && "get_value() got the index of a missing value.");
+  if constexpr (kByteCount > 2 * sizeof(std::uint64_t)) {
+    if (value_index > 0) {
+      return tuple.carried_columns[value_index - 1];
+    }
+  }
+  return tuple.payload.bits;
+}
 
 // Represents one tuple of the probe side of a join: the join key that the table is probed with, and the payload that
 // every match of the probe tuple carries into the join output.

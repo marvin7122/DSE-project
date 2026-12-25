@@ -53,20 +53,21 @@ bool can_filter_column(const duckdb::JoinFilterPushdownColumn& column, const duc
 
 //______________________________________________________________________________________
 // Let the workers of `team` call `on_keys(keys)` for vectors of type `key_type` that hold all keys of `build_keys`.
-template <typename OnKeys>
-void visit_key_vectors(BuildKeys build_keys, const duckdb::LogicalType& key_type, WorkerTeam& team, OnKeys on_keys) {
+template <typename Tuple, typename OnKeys>
+void visit_key_vectors(BuildKeys<Tuple> build_keys, const duckdb::LogicalType& key_type, WorkerTeam& team,
+                       OnKeys on_keys) {
   team.run_jobs(build_keys.tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
     duckdb::Vector keys{key_type};
-    std::span<const RowTuple> remaining_tuples = build_keys.tuple_blocks[block_index];
+    std::span<const Tuple> remaining_tuples = build_keys.tuple_blocks[block_index];
     while (!remaining_tuples.empty()) {
-      const std::span<const RowTuple> tuples =
+      const std::span<const Tuple> tuples =
           remaining_tuples.first(std::min(remaining_tuples.size(), std::size_t{STANDARD_VECTOR_SIZE}));
       remaining_tuples = remaining_tuples.subspan(tuples.size());
       call_with_key_type(key_type.InternalType(), [&]<typename T>() {
         const std::span<T> values{duckdb::FlatVector::GetDataMutable<T>(keys), tuples.size()};
         // The conversion undoes the one from the column to `JoinKey`.
         std::ranges::transform(tuples, values.begin(),
-                               [](const RowTuple& tuple) { return static_cast<T>(tuple.key.bits); });
+                               [](const Tuple& tuple) { return static_cast<T>(tuple.key.bits); });
       });
       duckdb::FlatVector::SetSize(keys, tuples.size());
       on_keys(keys);
@@ -137,10 +138,11 @@ duckdb::unique_ptr<duckdb::Expression> make_filter_call(const duckdb::ScalarFunc
 }  // namespace
 
 //______________________________________________________________________________________________________________________
+template <typename Tuple>
 duckdb::unique_ptr<duckdb::PrefixRangeFilter> push_scan_filters(duckdb::ClientContext& context,
                                                                 const duckdb::PhysicalComparisonJoin& join,
                                                                 duckdb::JoinFilterGlobalState& filter_state,
-                                                                BuildKeys build_keys, WorkerTeam& team) {
+                                                                BuildKeys<Tuple> build_keys, WorkerTeam& team) {
   assert(join.filter_pushdown != nullptr && "The join has no scan that could use a filter.");
   assert(build_keys.tuple_count > 0 && "An empty build side has no key range.");
   auto smallest_and_largest = join.filter_pushdown->FinalizeMinMax(filter_state);
@@ -197,5 +199,15 @@ duckdb::unique_ptr<duckdb::PrefixRangeFilter> push_scan_filters(duckdb::ClientCo
   }
   return nullptr;
 }
+
+// The function is compiled here for the two kinds of build tuples.
+template duckdb::unique_ptr<duckdb::PrefixRangeFilter> push_scan_filters(duckdb::ClientContext&,
+                                                                         const duckdb::PhysicalComparisonJoin&,
+                                                                         duckdb::JoinFilterGlobalState&,
+                                                                         BuildKeys<NarrowTuple>, WorkerTeam&);
+template duckdb::unique_ptr<duckdb::PrefixRangeFilter> push_scan_filters(duckdb::ClientContext&,
+                                                                         const duckdb::PhysicalComparisonJoin&,
+                                                                         duckdb::JoinFilterGlobalState&,
+                                                                         BuildKeys<WideTuple>, WorkerTeam&);
 
 }  // namespace dse

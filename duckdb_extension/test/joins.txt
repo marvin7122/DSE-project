@@ -41,3 +41,7 @@ value_only_null|1|SELECT count(*), count(b.only_null), sum(hash(p.id, b.only_nul
 value_long_text|1|SELECT count(*), count(b.long_text), sum(hash(p.id, b.long_text)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
 value_small_build_with_null|1|SELECT p.id, b.v FROM probe_rows p JOIN (SELECT k, CASE WHEN id % 7 <> 0 THEN id END AS v FROM build_rows WHERE id < 9000) b ON p.k = b.k ORDER BY ALL
 value_and_key|1|SELECT p.id, b.k, b.id FROM probe_rows p JOIN build_rows b ON p.k = b.k ORDER BY ALL
+value_two_columns|1|SELECT count(*), sum(hash(p.id, b.null_i64, b.one_null)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_three_columns_and_key|1|SELECT count(*), sum(hash(p.id, b.k, b.null_flag, b.null_f64, b.null_i64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_three_columns_sparse|1|SELECT count(*), sum(hash(p.id, b.x, b.y, b.z)) FROM (SELECT id, k * 1000003 AS wide_k FROM probe_rows) p JOIN (SELECT k * 1000003 AS wide_k, id AS x, CASE WHEN id % 5 <> 0 THEN id END AS y, id * 0.5::DOUBLE AS z FROM build_rows) b ON p.wide_k = b.wide_k
+value_four_columns|1|SELECT count(*), sum(hash(p.id, b.null_i64, b.null_flag, b.null_f64, b.one_null)) FROM probe_rows p JOIN value_rows b ON p.k = b.k

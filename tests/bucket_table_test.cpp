@@ -1,0 +1,157 @@
+#include "bucket_table.h"  // dse::BasicBucketTable
+
+#include <gtest/gtest.h>  // TEST, TYPED_TEST
+
+#include <algorithm>  // std::ranges::transform
+#include <array>      // std::array
+#include <cstddef>    // std::size_t
+#include <cstdint>    // std::uint32_t, std::uint64_t
+#include <optional>   // std::optional
+#include <ranges>     // std::views::iota, std::views::zip
+#include <span>       // std::span
+#include <vector>     // std::vector
+
+#include "join_tuple.h"              // dse::JoinKey, dse::SizedBuildTuple, dse::collect_values, dse::get_value
+#include "key_hash.h"                // dse::KeyHash, dse::compute_key_hash
+#include "partition_count.h"         // dse::PartitionCount
+#include "partitioned_build_side.h"  // dse::BasicPartitionedBuildSide
+#include "worker_team.h"             // dse::WorkerTeam
+
+namespace {
+
+using dse::BasicBucketTable;
+using dse::JoinKey;
+using dse::PartitionCount;
+
+constexpr JoinKey kAbsentKey{1};  // The tests use even build keys.
+
+//______________________________________________________________________________________
+// Return the build key with number `key_number`; different numbers give different keys that are spread over 64 bits.
+JoinKey make_build_key(std::uint64_t key_number) { return JoinKey{key_number * 0x9e37'79b9'7f4a'7c16}; }
+
+//______________________________________________________________________________________
+// Return `tuple_count` tuples with the build keys 0, 1, ...; value `v` of the tuple with number `n` is `10 * n + v`.
+template <typename Tuple>
+std::vector<Tuple> make_tuples(std::size_t tuple_count) {
+  std::vector<Tuple> tuples(tuple_count);
+  std::uint64_t tuple_number = 0;
+  for (Tuple& tuple : tuples) {
+    tuple.key = make_build_key(tuple_number);
+    for (const std::size_t value_index : std::views::iota(std::size_t{0}, BasicBucketTable<Tuple>::kValueCount)) {
+      dse::get_value(tuple, value_index) = (10 * tuple_number) + value_index;
+    }
+    ++tuple_number;
+  }
+  return tuples;
+}
+
+//______________________________________________________________________________________
+// Return the table over `tuples` in `partition_count` partitions, built by `worker_count` workers, or nothing if the
+// table refuses them.
+template <typename Tuple>
+std::optional<BasicBucketTable<Tuple>> try_build(std::span<const Tuple> tuples, PartitionCount partition_count,
+                                                 std::size_t worker_count) {
+  dse::WorkerTeam team{worker_count};
+  const dse::BasicPartitionedBuildSide<Tuple> build_side{tuples, partition_count, team};
+  return BasicBucketTable<Tuple>::try_build(build_side, kAbsentKey, team);
+}
+
+template <typename Tuple>
+class BucketTable : public ::testing::Test {};
+using TupleTypes = ::testing::Types<dse::SizedBuildTuple<16>, dse::SizedBuildTuple<32>>;
+TYPED_TEST_SUITE(BucketTable, TupleTypes);
+
+//______________________________________________________________________________________
+// Represents one match: the index of the probe key and the values of the build tuple.
+template <typename Tuple>
+struct Match {
+  std::uint32_t probe_index{};
+  BasicBucketTable<Tuple>::Values values{};
+
+  // Compare two matches by both parts.
+  friend bool operator==(const Match&, const Match&) = default;
+};
+
+//______________________________________________________________________________________
+// Return the matches of `probe_keys` in `table`.
+template <typename Tuple>
+std::vector<Match<Tuple>> find_matches(const BasicBucketTable<Tuple>& table, const std::vector<JoinKey>& probe_keys) {
+  constexpr std::size_t kValueCount = BasicBucketTable<Tuple>::kValueCount;
+  std::vector<std::uint32_t> matched_indices(probe_keys.size());
+  std::array<std::vector<std::uint64_t>, kValueCount> matched_values{};
+  std::array<std::span<std::uint64_t>, kValueCount> value_spans{};
+  for (auto [value_list, value_span] : std::views::zip(matched_values, value_spans)) {
+    value_list.resize(probe_keys.size());
+    value_span = value_list;
+  }
+  const std::size_t match_count = table.find_unique_matches(
+      probe_keys.size(), [&probe_keys](std::size_t index) { return probe_keys[index]; }, matched_indices, value_spans);
+  std::vector<Match<Tuple>> matches(match_count);
+  for (const std::size_t match_index : std::views::iota(std::size_t{0}, match_count)) {
+    matches[match_index].probe_index = matched_indices[match_index];
+    std::ranges::transform(matched_values, matches[match_index].values.begin(),
+                           [match_index](const auto& value_list) { return value_list[match_index]; });
+  }
+  return matches;
+}
+
+//______________________________________________________________________________________
+// Intent: every build key returns all of its values, and absent keys, the marker of free places included, return
+// nothing; for tables of one bucket up to many partitions.
+TYPED_TEST(BucketTable, findsExactlyTheBuildKeys) {
+  for (const std::size_t tuple_count : {std::size_t{0}, std::size_t{1}, std::size_t{7}, std::size_t{100'000}}) {
+    const std::vector<TypeParam> tuples = make_tuples<TypeParam>(tuple_count);
+    const auto table =
+        try_build<TypeParam>(tuples, PartitionCount::round_up(tuple_count / 5'000), tuple_count > 1'000 ? 4 : 1);
+    if (!table.has_value()) {
+      FAIL() << "Unique keys must not be refused.";
+    }
+
+    // The probe keys are the build keys, as many other keys, and the marker of free places.
+    std::vector<JoinKey> probe_keys(2 * tuple_count);
+    std::ranges::transform(std::views::iota(std::size_t{0}, 2 * tuple_count), probe_keys.begin(), make_build_key);
+    probe_keys.push_back(kAbsentKey);
+    std::vector<Match<TypeParam>> expected_matches{};
+    expected_matches.reserve(tuple_count);
+    for (const TypeParam& tuple : tuples) {
+      expected_matches.push_back(
+          {.probe_index = static_cast<std::uint32_t>(expected_matches.size()), .values = dse::collect_values(tuple)});
+    }
+    EXPECT_EQ(find_matches(*table, probe_keys), expected_matches);
+  }
+}
+
+//______________________________________________________________________________________
+// Intent: a single duplicate in a large build side is noticed, wherever it is.
+TYPED_TEST(BucketTable, refusesDuplicates) {
+  std::vector<TypeParam> tuples = make_tuples<TypeParam>(50'000);
+  tuples.back().key = tuples.front().key;
+  EXPECT_FALSE(try_build<TypeParam>(tuples, PartitionCount::round_up(16), 4).has_value());
+  EXPECT_FALSE(try_build<TypeParam>(tuples, PartitionCount::round_up(1), 1).has_value());
+}
+
+//______________________________________________________________________________________
+// Intent: different keys with equal hashes would form one long chain, so the table refuses them instead of becoming
+// slow. The hash has 32 bits of information, so such keys exist: a CRC is linear, and the keys differ by a multiple of
+// its polynomial.
+TYPED_TEST(BucketTable, refusesManyEqualHashes) {
+  std::vector<TypeParam> tuples{};
+  const dse::KeyHash first_hash = dse::compute_key_hash(JoinKey{0});
+  // The difference of two keys with equal hashes: any 33-bit pattern of the CRC polynomial, shifted. It is found by
+  // trying the bit-reflected polynomial of CRC-32C at every position.
+  constexpr std::uint64_t kReflectedPolynomial = (std::uint64_t{0x82F6'3B78} << 1U) | 1U;
+  for (const std::uint64_t factor : std::views::iota(std::uint64_t{0}, std::uint64_t{1} << 12U)) {
+    // Combine shifted copies of the polynomial according to the bits of `factor`; every combination keeps the hash.
+    JoinKey key{0};
+    for (const unsigned bit : std::views::iota(0U, 12U)) {
+      key.bits ^= ((factor >> bit) & 1U) != 0 ? kReflectedPolynomial << bit : 0;
+    }
+    if (dse::compute_key_hash(key).bits == first_hash.bits) {
+      tuples.push_back(TypeParam{.key = key});
+    }
+  }
+  ASSERT_GT(tuples.size(), 1'000) << "The test needs many different keys with equal hashes.";
+  EXPECT_FALSE(try_build<TypeParam>(tuples, PartitionCount::round_up(1), 1).has_value());
+}
+
+}  // namespace

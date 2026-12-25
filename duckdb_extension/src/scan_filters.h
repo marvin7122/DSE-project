@@ -8,15 +8,16 @@
 #include "duckdb/execution/operator/join/join_filter_pushdown.hpp"      // duckdb::JoinFilterGlobalState
 #include "duckdb/execution/operator/join/physical_comparison_join.hpp"  // duckdb::PhysicalComparisonJoin
 #include "duckdb/planner/filter/table_filter_functions.hpp"             // duckdb::PrefixRangeFilter
-#include "key_types.h"                                                  // dse::RowTuple
+#include "key_types.h"                                                  // dse::NarrowTuple, dse::WideTuple
 #include "worker_team.h"                                                // dse::WorkerTeam
 
 namespace dse {
 
 // Represents the finished build side of a join, from which the filters are made.
+template <typename Tuple>
 struct BuildKeys {
-  std::span<const std::vector<RowTuple>> tuple_blocks{};  // The build tuples; none has a NULL key.
-  std::size_t tuple_count{};                              // The number of tuples in all blocks.
+  std::span<const std::vector<Tuple>> tuple_blocks{};  // The build tuples; none has a NULL key.
+  std::size_t tuple_count{};                           // The number of tuples in all blocks.
 };
 
 //______________________________________________________________________________________________________________________
@@ -28,9 +29,11 @@ struct BuildKeys {
 // query ends. The type is a nullable pointer because DuckDB hands out the bitmap this way. Requires: `join` has a
 // `filter_pushdown`, `filter_state` holds the smallest and the largest key of all build threads, and there is at least
 // one build tuple.
-[[nodiscard]] duckdb::unique_ptr<duckdb::PrefixRangeFilter> push_scan_filters(
-    duckdb::ClientContext& context, const duckdb::PhysicalComparisonJoin& join,
-    duckdb::JoinFilterGlobalState& filter_state, BuildKeys build_keys, WorkerTeam& team);
+template <typename Tuple>
+duckdb::unique_ptr<duckdb::PrefixRangeFilter> push_scan_filters(duckdb::ClientContext& context,
+                                                                const duckdb::PhysicalComparisonJoin& join,
+                                                                duckdb::JoinFilterGlobalState& filter_state,
+                                                                BuildKeys<Tuple> build_keys, WorkerTeam& team);
 
 }  // namespace dse
 

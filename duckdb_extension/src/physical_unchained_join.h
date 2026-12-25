@@ -2,7 +2,6 @@
 #define DSE_PHYSICAL_UNCHAINED_JOIN_H
 
 #include <functional>  // std::reference_wrapper
-#include <optional>    // std::optional
 
 #include "duckdb.hpp"
 #include "duckdb/execution/operator/join/physical_comparison_join.hpp"  // duckdb::PhysicalComparisonJoin
@@ -23,34 +22,41 @@ struct JoinColumns {
   duckdb::vector<duckdb::idx_t> build_output_columns{};  // The build columns of the result.
 };
 
-// Represents the build column whose values are the payloads of the table.
+// // Represents a build column whose values the build tuples hold.
 struct ValueColumn {
   duckdb::idx_t input_column{};   // The column in the chunks of the build side.
   duckdb::idx_t output_column{};  // The column of the result.
 };
 
+// Represents where the build columns of the result come from.
+struct BuildOutput {
+  duckdb::vector<duckdb::idx_t> key_output_columns{};  // The columns of the result that hold the build key.
+  duckdb::vector<ValueColumn> value_columns{};         // Element `v` = the column of value `v` of the build tuples.
+  duckdb::vector<duckdb::idx_t> row_input_columns{};   // The columns of the build side that the rows store.
+  duckdb::vector<duckdb::idx_t> row_output_columns{};  // `row_output_columns[c]` = where column `c` of the rows goes.
+  duckdb::vector<duckdb::LogicalType> row_types{};     // The types of the columns of the rows.
+};
+
 //______________________________________________________________________________________________________________________
 // Represents the inner join of two DuckDB operators on one integer key with `dse::UnchainedHashTable`.
 //
-// The build side is a sink: every thread stores the output columns in DuckDB's row format and collects one build tuple
-// per row, with the key and the address of the row. `Finalize` builds the table over all build tuples. The probe side
-// is a streaming operator: it probes the table with one chunk at a time and reads the build columns through the row
-// addresses. Rows with a NULL key are dropped on both sides, because NULL is not equal to any key.
+// The build side is a sink: every thread collects one build tuple per row. `Finalize` builds the table over all build
+// tuples. The probe side is a streaming operator: it probes the table with one chunk at a time. Rows with a NULL key
+// are dropped on both sides, because NULL is not equal to any key.
 //
 // The rows do not contain the build key: it equals the probe key of a match, so the output takes the key from the probe
-// side. If the output has no other build column, the join stores no rows. Evidence: research/experiments/066-*.
-// If it has one that fits into 64 bits, the join stores no rows either: the build tuple holds the value instead of the
-// address of a row, as in the paper. Evidence: research/experiments/064-*.
+// side. Evidence: research/experiments/066-*. If the output has at most three other build columns, and each fits into
+// 64 bits, the build tuple holds their values, as in the paper. Evidence: research/experiments/064-* and 070-*.
+// Otherwise, every thread stores the columns in DuckDB's row format, and the build tuple holds the address of the row.
+//
+// `Tuple` is `NarrowTuple` or `WideTuple`; `plan_unchained_join` chooses the smaller one that is sufficient.
 //
 // The names of the overriding functions are dictated by DuckDB.
+template <typename Tuple>
 class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
  private:
-  JoinColumns join_columns_;                            // The columns that the join reads.
-  duckdb::vector<duckdb::idx_t> key_output_columns_{};  // The columns of the result that hold the build key.
-  std::optional<ValueColumn> value_column_{};  // The column in the tuples; if there is one, the join stores no rows.
-  duckdb::vector<duckdb::idx_t> row_input_columns_{};   // The columns of the build side that the rows store.
-  duckdb::vector<duckdb::idx_t> row_output_columns_{};  // `row_output_columns_[c]` = where column `c` of the rows goes.
-  duckdb::vector<duckdb::LogicalType> row_types_{};     // The types of the columns of the rows.
+  JoinColumns join_columns_;  // The columns that the join reads.
+  BuildOutput build_output_;  // Where the build columns of the result come from; all value columns fit into a tuple.
 
  protected:
   duckdb::OperatorResultType ExecuteInternal(duckdb::ExecutionContext& context, duckdb::DataChunk& input,
@@ -62,7 +68,8 @@ class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
   // Construct the join of `sides` that computes `logical_join`, whose only condition is `conditions[0]`. `scan_filters`
   // names the scans that can use filters; DuckDB passes null if there is none.
   PhysicalUnchainedJoin(duckdb::PhysicalPlan& physical_plan, duckdb::LogicalOperator& logical_join, JoinSides sides,
-                        JoinColumns join_columns, duckdb::vector<duckdb::JoinCondition> conditions,
+                        JoinColumns join_columns, BuildOutput build_output,
+                        duckdb::vector<duckdb::JoinCondition> conditions,
                         duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters);
 
   [[nodiscard]] duckdb::string GetName() const override { return "UNCHAINED_JOIN"; }
@@ -83,6 +90,14 @@ class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
   duckdb::SinkFinalizeType Finalize(duckdb::Pipeline& pipeline, duckdb::Event& event, duckdb::ClientContext& context,
                                     duckdb::OperatorSinkFinalizeInput& input) const override;
 };
+
+//______________________________________________________________________________________________________________________
+// Return a new operator of `planner` that joins `sides` and computes `logical_join`, whose only condition is
+// `conditions[0]`. `scan_filters` names the scans that can use filters; DuckDB passes null if there is none.
+[[nodiscard]] duckdb::PhysicalOperator& plan_unchained_join(
+    duckdb::PhysicalPlanGenerator& planner, duckdb::LogicalOperator& logical_join, JoinSides sides,
+    JoinColumns join_columns, duckdb::vector<duckdb::JoinCondition> conditions,
+    duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters);
 
 }  // namespace dse
 

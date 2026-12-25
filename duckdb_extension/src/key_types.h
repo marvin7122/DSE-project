@@ -8,8 +8,12 @@
 
 namespace dse {
 
-// The tuple of the table: the key and, as the payload, the address of the row with the output columns or a value.
-using RowTuple = SizedBuildTuple<16>;
+// // The tuple for a join that needs at most one value per build row: the key and, as the payload, the value of a build
+// column or the address of the row with the output columns.
+using NarrowTuple = SizedBuildTuple<16>;
+
+// The tuple for a join that needs two or three values per build row: the key and the values of the build columns.
+using WideTuple = SizedBuildTuple<32>;
 
 //______________________________________________________________________________________________________________________
 // Return whether a key column of physical type `type` can be converted to a `JoinKey` without loss.

@@ -1,10 +1,13 @@
 #include "tuple_values.h"
 
+#include <algorithm>    // std::ranges::any_of, std::ranges::transform
+#include <atomic>       // std::atomic, std::memory_order_relaxed
 #include <bit>          // std::bit_cast
 #include <cassert>      // assert
 #include <concepts>     // std::same_as
-#include <ranges>       // std::views::zip
 #include <type_traits>  // std::is_integral_v
+
+#include "key_types.h"  // dse::NarrowTuple, dse::WideTuple, dse::call_with_key_type, dse::is_supported_key_type
 
 namespace dse {
 
@@ -62,76 +65,86 @@ bool fits_into_payload(duckdb::PhysicalType type) {
 }
 
 //______________________________________________________________________________________________________________________
-void append_value_tuples(const duckdb::Vector& column, const duckdb::SelectionVector& rows,
-                         std::span<const JoinKey> keys, std::vector<std::vector<RowTuple>>& tuple_blocks,
-                         std::vector<TuplePosition>& null_positions) {
-  assert(!tuple_blocks.empty() && "The caller must provide the block for the tuples.");
-  std::vector<RowTuple>& tuple_block = tuple_blocks.back();
+template <typename Tuple>
+std::vector<std::size_t> write_tuple_values(const duckdb::Vector& column, const duckdb::SelectionVector& rows,
+                                            std::size_t value_index, std::span<Tuple> tuples) {
+  std::vector<std::size_t> null_indices{};
   duckdb::UnifiedVectorFormat values{};
   column.ToUnifiedFormat(values);
   call_with_value_type(column.GetType().InternalType(), [&]<typename T>() {
     // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
     const T* const value_data = duckdb::UnifiedVectorFormat::GetData<T>(values);
-    duckdb::idx_t key_index = 0;
-    for (const JoinKey key : keys) {
-      const duckdb::idx_t value_index = values.sel->get_index(rows.get_index(key_index));
-      const bool is_null = !values.validity.RowIsValid(value_index);
+    std::size_t tuple_index = 0;
+    for (Tuple& tuple : tuples) {
+      const duckdb::idx_t row_index = values.sel->get_index(rows.get_index(tuple_index));
+      const bool is_null = !values.validity.RowIsValid(row_index);
       if (is_null) {
-        null_positions.push_back(
-            TuplePosition{.block_index = tuple_blocks.size() - 1, .tuple_index = tuple_block.size()});
+        null_indices.push_back(tuple_index);
       }
       // The memory of a NULL can be uninitialized, so it is not read.
-      const T value =
-          is_null ? T{} : value_data[value_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-      tuple_block.push_back(RowTuple{.key = key, .payload = Payload{convert_to_payload(value)}});
-      ++key_index;
+      const T value = is_null ? T{} : value_data[row_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      get_value(tuple, value_index) = convert_to_payload(value);
+      ++tuple_index;
     }
   });
+  return null_indices;
 }
 
 //______________________________________________________________________________________________________________________
-std::vector<std::vector<NullableValue>> move_values_out_of_tuples(std::vector<std::vector<RowTuple>>& tuple_blocks,
-                                                                  std::span<const TuplePosition> null_positions,
-                                                                  WorkerTeam& team) {
-  std::vector<std::vector<NullableValue>> value_blocks(tuple_blocks.size());
-  team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
-    std::vector<RowTuple>& tuple_block = tuple_blocks[block_index];
-    std::vector<NullableValue>& value_block = value_blocks[block_index];
-    // The list gets its final size first, because the tuples refer to its elements.
-    value_block.resize(tuple_block.size());
-    for (auto [tuple, value] : std::views::zip(tuple_block, value_block)) {
-      value.bits = tuple.payload.bits;
-      tuple.payload = Payload{std::bit_cast<std::uint64_t>(&value)};
-    }
-  });
-  for (const TuplePosition& position : null_positions) {
-    value_blocks.at(position.block_index).at(position.tuple_index).is_null = true;
+template <typename Tuple>
+Payload mark_nulls(std::vector<std::vector<Tuple>>& tuple_blocks, std::span<const TuplePosition> null_positions,
+                   std::size_t value_index, WorkerTeam& team) {
+  assert(!null_positions.empty() && "A column without NULL needs no marker.");
+  // The tuples have far fewer than 2^64 different values, so the search ends, usually with the first candidate.
+  constexpr std::uint64_t kFirstCandidate = 0x9e37'79b9'7f4a'7c15;  // An arbitrary odd number with many different bits.
+  Payload null_marker{kFirstCandidate};
+  const auto is_marker_in_use = [&tuple_blocks, value_index, &team, &null_marker] {
+    std::atomic<bool> is_in_use{false};
+    team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
+      if (std::ranges::any_of(tuple_blocks[block_index], [value_index, null_marker](Tuple& tuple) {
+            return get_value(tuple, value_index) == null_marker.bits;
+          })) {
+        is_in_use.store(true, std::memory_order_relaxed);
+      }
+    });
+    return is_in_use.load(std::memory_order_relaxed);
+  };
+  while (is_marker_in_use()) {
+    null_marker.bits += kFirstCandidate;  // The number is odd, so the candidates do not repeat.
   }
-  return value_blocks;
+  for (const TuplePosition& position : null_positions) {
+    get_value(tuple_blocks.at(position.block_index).at(position.tuple_index), value_index) = null_marker.bits;
+  }
+  return null_marker;
 }
 
 //______________________________________________________________________________________________________________________
-void write_values(std::span<const std::uint64_t> payloads, ValuePayload payload_kind, duckdb::Vector& result) {
+void write_values(std::span<const std::uint64_t> payloads, std::optional<Payload> null_marker, duckdb::Vector& result) {
   assert(payloads.size() <= STANDARD_VECTOR_SIZE && "The values must fit into one vector.");
   call_with_value_type(result.GetType().InternalType(), [&]<typename T>() {
     const std::span<T> values{duckdb::FlatVector::GetDataMutable<T>(result), payloads.size()};
-    if (payload_kind == ValuePayload::kValue) {
-      for (auto [value, payload] : std::views::zip(values, payloads)) {
-        value = convert_to_value<T>(payload);
-      }
-      return;
-    }
+    std::ranges::transform(payloads, values.begin(), convert_to_value<T>);
+  });
+  if (null_marker.has_value()) {
     duckdb::idx_t row_index = 0;
-    for (auto [value, payload] : std::views::zip(values, payloads)) {
-      const NullableValue& nullable_value = *std::bit_cast<const NullableValue*>(payload);
-      value = convert_to_value<T>(nullable_value.bits);
-      if (nullable_value.is_null) {
+    for (const std::uint64_t payload : payloads) {
+      if (payload == null_marker->bits) {
         duckdb::FlatVector::SetNull(result, row_index, true);
       }
       ++row_index;
     }
-  });
+  }
   duckdb::FlatVector::SetSize(result, payloads.size());
 }
+
+// The functions are compiled here for the two kinds of build tuples.
+template std::vector<std::size_t> write_tuple_values(const duckdb::Vector&, const duckdb::SelectionVector&, std::size_t,
+                                                     std::span<NarrowTuple>);
+template std::vector<std::size_t> write_tuple_values(const duckdb::Vector&, const duckdb::SelectionVector&, std::size_t,
+                                                     std::span<WideTuple>);
+template Payload mark_nulls(std::vector<std::vector<NarrowTuple>>&, std::span<const TuplePosition>, std::size_t,
+                            WorkerTeam&);
+template Payload mark_nulls(std::vector<std::vector<WideTuple>>&, std::span<const TuplePosition>, std::size_t,
+                            WorkerTeam&);
 
 }  // namespace dse

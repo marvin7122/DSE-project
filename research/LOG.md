@@ -338,3 +338,45 @@ Output chunks that refer directly to the list of matches make the join 1 to 2 % 
 The extension stored the join key in the rows and read it back for every match, even if the query used no build column. The key now comes
 from the probe side: 23 to 30 % less time with 16 threads for two of three joins without a build column, 1.2 % for the TPC-H queries.
 `experiments/066-extension-key-from-probe-side/`.
+
+## E067 Table without hashing for dense keys (2026-12-25): kept, deviates from the paper
+
+A bitmap with counts turns a key into a position (concise array table of Barber et al.). In the DuckDB extension, single joins at scale
+factor 10 take 43 to 70 % less time than before and 49 to 81 % less than with DuckDB's join; the 22 TPC-H queries with 16 threads
+10.8 % less. `experiments/067-dense-key-table/`.
+
+## E068 Unused bit pattern for NULL in the build tuple (2026-12-25): kept
+
+One NULL among 8 million build rows no longer costs another memory access: 146 instead of 193 ms. `experiments/068-null-marker/`.
+
+## E069 Less work around the probe in the DuckDB extension (2026-12-25): kept
+
+Keys are read directly from the column, and probe columns are passed on without a list of rows if every row matches once. Up to 30 % less
+time for single joins. `experiments/069-operator-overhead/`.
+
+## E070 Two or three build columns in the tuple (2026-12-25): kept for E072
+
+Alone, no clear gain: 5 % less time for sparse keys, 26 % more for a dense build side with 15 million rows.
+`experiments/070-several-columns-in-tuple/`.
+
+## E071 Key range while the build side is collected (2026-12-25): kept
+
+One pass over the build tuples less: 5 % less time for that dense build side. `experiments/071-key-range-while-collecting/`.
+
+## E072 Buckets of one cache line for unique, sparse keys (2026-12-25): kept, deviates from the paper
+
+One access to main memory per probe instead of two: 37 % less time with one build column and 26 % with three. DuckDB's join is slower
+in all ten join shapes of the test. Duplicates keep the unchained table. `experiments/072-bucket-table/`.
+
+## E073 Limit for the dense table (2026-12-25): kept
+
+At most 128 instead of 32 possible keys per tuple; query 3 gains 10 %. Huge pages for the collected tuples do not help.
+`experiments/073-dense-limit/`.
+
+## E074 No bitmap for keys without gaps (2026-12-25): kept
+
+Part-lineitem at scale factor 1 with one thread takes 17 % less time, as long as with DuckDB's array.
+`experiments/074-keys-without-gaps/`.
+
+E067 to E074 together, scale factor 10, against DuckDB's join: single joins 67 to 89 % less time with one thread and 58 to 85 % with 16;
+the 22 TPC-H queries 7.2 and 10.6 %. Query 21 stays 4 to 6 % slower.

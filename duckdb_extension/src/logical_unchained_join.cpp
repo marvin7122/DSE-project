@@ -7,7 +7,7 @@
 #include "duckdb/execution/physical_plan_generator.hpp"              // duckdb::PhysicalPlanGenerator
 #include "duckdb/planner/expression/bound_reference_expression.hpp"  // duckdb::BoundReferenceExpression
 #include "key_types.h"                                               // dse::is_supported_key_type
-#include "physical_unchained_join.h"                                 // dse::PhysicalUnchainedJoin
+#include "physical_unchained_join.h"                                 // dse::plan_unchained_join
 
 namespace dse {
 
@@ -82,8 +82,8 @@ duckdb::PhysicalOperator& LogicalUnchainedJoin::CreatePlan(duckdb::ClientContext
       .build_output_columns = duckdb::PhysicalJoin::FillProjectionMap(build_side, build_projection_)};
   duckdb::vector<duckdb::JoinCondition> conditions{};
   conditions.emplace_back(expressions[0]->Copy(), expressions[1]->Copy(), duckdb::ExpressionType::COMPARE_EQUAL);
-  return planner.Make<PhysicalUnchainedJoin>(*this, JoinSides{.probe_side = probe_side, .build_side = build_side},
-                                             join_columns, std::move(conditions), std::move(scan_filters_));
+  return plan_unchained_join(planner, *this, JoinSides{.probe_side = probe_side, .build_side = build_side},
+                             join_columns, std::move(conditions), std::move(scan_filters_));
 }
 
 }  // namespace dse
