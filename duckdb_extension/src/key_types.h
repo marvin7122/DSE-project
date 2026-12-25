@@ -8,7 +8,7 @@
 
 namespace dse {
 
-// // The tuple for a join that needs at most one value per build row: the key and, as the payload, the value of a build
+// The tuple for a join that needs at most one value per build row: the key and, as the payload, the value of a build
 // column or the address of the row with the output columns.
 using NarrowTuple = SizedBuildTuple<16>;
 

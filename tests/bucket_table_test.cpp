@@ -1,4 +1,4 @@
-#include "bucket_table.h"  // dse::BasicBucketTable
+#include "bucket_table.h"  // dse::BasicBucketTable, dse::DuplicateKeys
 
 #include <gtest/gtest.h>  // TEST, TYPED_TEST
 
@@ -20,6 +20,7 @@
 namespace {
 
 using dse::BasicBucketTable;
+using dse::DuplicateKeys;
 using dse::JoinKey;
 using dse::PartitionCount;
 
@@ -50,10 +51,11 @@ std::vector<Tuple> make_tuples(std::size_t tuple_count) {
 // table refuses them.
 template <typename Tuple>
 std::optional<BasicBucketTable<Tuple>> try_build(std::span<const Tuple> tuples, PartitionCount partition_count,
-                                                 std::size_t worker_count) {
+                                                 std::size_t worker_count,
+                                                 DuplicateKeys duplicate_keys = DuplicateKeys::kRefuse) {
   dse::WorkerTeam team{worker_count};
   const dse::BasicPartitionedBuildSide<Tuple> build_side{tuples, partition_count, team};
-  return BasicBucketTable<Tuple>::try_build(build_side, kAbsentKey, team);
+  return BasicBucketTable<Tuple>::try_build(build_side, kAbsentKey, duplicate_keys, team);
 }
 
 template <typename Tuple>
@@ -128,6 +130,25 @@ TYPED_TEST(BucketTable, refusesDuplicates) {
   tuples.back().key = tuples.front().key;
   EXPECT_FALSE(try_build<TypeParam>(tuples, PartitionCount::round_up(16), 4).has_value());
   EXPECT_FALSE(try_build<TypeParam>(tuples, PartitionCount::round_up(1), 1).has_value());
+}
+
+//______________________________________________________________________________________
+// Intent: with `kKeepOne`, a key that occurs many times is found once, and the other keys keep their values.
+TYPED_TEST(BucketTable, keepsOneOfTheDuplicates) {
+  std::vector<TypeParam> tuples = make_tuples<TypeParam>(50'000);
+  for (TypeParam& tuple : std::span{tuples}.last(20'000)) {
+    tuple.key = tuples.front().key;
+  }
+  const auto table = try_build<TypeParam>(tuples, PartitionCount::round_up(16), 4, DuplicateKeys::kKeepOne);
+  if (!table.has_value()) {
+    FAIL() << "The table must accept duplicates.";
+  }
+  const std::vector<Match<TypeParam>> matches =
+      find_matches(*table, {make_build_key(0), make_build_key(1), make_build_key(29'999), make_build_key(30'000)});
+  ASSERT_EQ(matches.size(), 3);
+  EXPECT_EQ(matches[0].probe_index, 0);
+  EXPECT_EQ(matches[1], (Match<TypeParam>{.probe_index = 1, .values = dse::collect_values(tuples[1])}));
+  EXPECT_EQ(matches[2], (Match<TypeParam>{.probe_index = 2, .values = dse::collect_values(tuples[29'999])}));
 }
 
 //______________________________________________________________________________________

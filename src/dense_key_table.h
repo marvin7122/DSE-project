@@ -168,6 +168,46 @@ class BasicDenseKeyTable {
   [[nodiscard]] bool has_unique_keys() const { return !range_ends_.has_value(); }
 
   //______________________________________________________________________________________
+  // Find out which of the `probe_count` keys `get_key(0)`, `get_key(1)`, ... occur in the build side, no matter how
+  // often; write their indices to the start of `matched_indices`, in ascending order, and their ranks among the
+  // different build keys to the same places of `matched_ranks`. Return their number. Both lists may be overwritten
+  // behind the last key. Requires: both lists have at least `probe_count` elements.
+  template <typename GetKey>
+  std::size_t find_present_keys(std::size_t probe_count, GetKey get_key, std::span<std::uint32_t> matched_indices,
+                                std::span<std::uint64_t> matched_ranks) const {
+    assert((matched_indices.size() >= probe_count && matched_ranks.size() >= probe_count) &&
+           "find_present_keys() needs one place per probe key in both lists.");
+    // Write the index and the rank of every key that `find_rank(offset, rank)` finds, and return the number of these
+    // keys.
+    const auto collect_ranks = [&](auto find_rank) {
+      std::size_t found_key_count = 0;
+      for (const std::size_t probe_index : std::views::iota(std::size_t{0}, probe_count)) {
+        matched_indices[found_key_count] = static_cast<std::uint32_t>(probe_index);
+        const bool is_found = find_rank(key_range_.get_offset(get_key(probe_index)), matched_ranks[found_key_count]);
+        found_key_count += static_cast<std::size_t>(is_found);
+      }
+      return found_key_count;
+    };
+
+    const std::uint64_t key_span = key_range_.get_span();
+    if (has_no_gaps()) {
+      // Optimization E074: the rank of a key is its offset, so the bitmap is not read.
+      // Evidence: research/experiments/074-keys-without-gaps/.
+      return collect_ranks([key_span](std::uint64_t key_offset, std::uint64_t& rank) {
+        rank = key_offset;
+        return key_offset <= key_span;
+      });
+    }
+    return collect_ranks([key_span, blocks = blocks_.get_elements()](std::uint64_t key_offset, std::uint64_t& rank) {
+      const std::uint64_t mapped_offset =
+          std::min(key_offset, key_span + 1);  // The bit of `key_span + 1` is never set.
+      const KeyBlock block = blocks[mapped_offset / kKeysPerBlock];
+      rank = compute_rank(block, mapped_offset);
+      return is_present(block, mapped_offset);
+    });
+  }
+
+  //______________________________________________________________________________________
   // Find the match of each of the `probe_count` keys `get_key(0)`, `get_key(1)`, ...; write the indices of the keys
   // with a match to the start of `matched_indices`, in ascending order, and value `v` of the matches to the same places
   // of `matched_values[v]`. Return the number of matches. All lists may be overwritten behind the last match.
@@ -181,38 +221,8 @@ class BasicDenseKeyTable {
     assert((matched_indices.size() >= probe_count &&
             std::ranges::all_of(matched_values, [=](auto list) { return list.size() >= probe_count; })) &&
            "find_unique_matches() needs one place per probe key in every list.");
-    // Write the index and the rank of every key that `find_rank(offset, rank)` finds, and return the number of these
-    // keys.
-    const std::span<std::uint64_t> matched_ranks = matched_values.front();  // The last loop replaces the ranks.
-    const auto collect_ranks = [&](auto find_rank) {
-      std::size_t found_key_count = 0;
-      for (const std::size_t probe_index : std::views::iota(std::size_t{0}, probe_count)) {
-        matched_indices[found_key_count] = static_cast<std::uint32_t>(probe_index);
-        const bool is_found = find_rank(key_range_.get_offset(get_key(probe_index)), matched_ranks[found_key_count]);
-        found_key_count += static_cast<std::size_t>(is_found);
-      }
-      return found_key_count;
-    };
-
-    std::size_t match_count = 0;
-    const std::uint64_t key_span = key_range_.get_span();
-    if (has_no_gaps()) {
-      // Optimization E074: the rank of a key is its offset, so the bitmap is not read.
-      // Evidence: research/experiments/074-keys-without-gaps/.
-      match_count = collect_ranks([key_span](std::uint64_t key_offset, std::uint64_t& rank) {
-        rank = key_offset;
-        return key_offset <= key_span;
-      });
-    } else {
-      match_count =
-          collect_ranks([key_span, blocks = blocks_.get_elements()](std::uint64_t key_offset, std::uint64_t& rank) {
-            const std::uint64_t mapped_offset =
-                std::min(key_offset, key_span + 1);  // The bit of `key_span + 1` is never set.
-            const KeyBlock block = blocks[mapped_offset / kKeysPerBlock];
-            rank = compute_rank(block, mapped_offset);
-            return is_present(block, mapped_offset);
-          });
-    }
+    const std::span<std::uint64_t> matched_ranks = matched_values.front();  // The loop below replaces the ranks.
+    const std::size_t match_count = find_present_keys(probe_count, get_key, matched_indices, matched_ranks);
     const std::span<const Values> values = values_.get_elements();
     for (const std::size_t match_index : std::views::iota(std::size_t{0}, match_count)) {
       const Values& match_values = values[matched_ranks[match_index]];

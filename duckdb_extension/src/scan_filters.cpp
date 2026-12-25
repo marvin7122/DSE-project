@@ -151,6 +151,13 @@ duckdb::unique_ptr<duckdb::PrefixRangeFilter> push_scan_filters(duckdb::ClientCo
   // Without DuckDB's hash table, this function sends only the range of the keys.
   join.filter_pushdown->FinalizeFilters(context, join, std::move(smallest_and_largest));
 
+  // The filters below need the values of the only key column; a tuple with several key columns holds them packed.
+  const auto is_equality = [](const duckdb::JoinCondition& condition) {
+    return condition.GetComparisonType() == duckdb::ExpressionType::COMPARE_EQUAL;
+  };
+  if (std::ranges::count_if(join.conditions, is_equality) > 1) {
+    return nullptr;
+  }
   const std::size_t build_count = build_keys.tuple_count;
   const bool is_worthwhile = std::ranges::any_of(join.filter_pushdown->probe_info, [&](const auto& target) {
     return is_key_filter_worthwhile(join, target, build_count);

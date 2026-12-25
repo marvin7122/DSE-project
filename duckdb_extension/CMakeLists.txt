@@ -5,7 +5,8 @@ project(UnchainedExtension LANGUAGES CXX)
 
 set(DSE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src")
 file(GLOB DSE_SOURCES CONFIGURE_DEPENDS "${DSE_SOURCE_DIR}/*.cpp")
-set(EXTENSION_SOURCES src/key_types.cpp src/logical_unchained_join.cpp src/physical_unchained_join.cpp
+set(EXTENSION_SOURCES src/join_table.cpp src/key_packing.cpp src/key_types.cpp src/logical_right_join.cpp src/logical_unchained_join.cpp src/physical_right_join.cpp src/physical_unchained_join.cpp
+                      src/row_storage.cpp
                       src/scan_filters.cpp src/tuple_values.cpp src/unchained_extension.cpp)
 
 # DuckDB's functions use the names `<name>_extension` (static) and `<name>_loadable_extension`.

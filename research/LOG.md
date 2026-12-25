@@ -380,3 +380,24 @@ Part-lineitem at scale factor 1 with one thread takes 17 % less time, as long as
 
 E067 to E074 together, scale factor 10, against DuckDB's join: single joins 67 to 89 % less time with one thread and 58 to 85 % with 16;
 the 22 TPC-H queries 7.2 and 10.6 %. Query 21 stays 4 to 6 % slower.
+
+## E075 Instruction set of the extension and of DuckDB (2026-12-25): answered
+
+AVX-512 through the compiler alone brings nothing. With DuckDB compiled for the same processor, the lead over its join changes by at most 2
+percentage points at scale factor 10, so it comes from the tables. `experiments/075-instruction-set/`.
+
+## E076 Joins on several key columns (2026-12-25): kept
+
+The columns are packed into one 64-bit key with the ranges from DuckDB's statistics. The join of lineitem with partsupp takes half the time of
+DuckDB's join, and TPC-H query 9 takes 11 % less than before. `experiments/076-several-key-columns/`.
+
+## E077 Semi joins (2026-12-25): kept
+
+One tuple per key is enough for a semi join. A semi join of lineitem with orders takes 40 % less time than with DuckDB's join with 16 threads and
+47 % less with one. TPC-H query 22 gains 15 %, query 20 only 3 %. `experiments/077-semi-join/`.
+
+## E078 Semi and anti joins that return the build side (2026-12-25): kept
+
+A new operator marks the build rows with a match and returns the rows with or without a mark. TPC-H query 21 takes 15 % less time and query 4 33 %
+less, and both are now faster than with DuckDB's join. The 22 queries take 15.3 % less time than with DuckDB's join (16 threads, scale factor 10).
+Lesson: a comparison of results does not show that the new code ran; the test must also check the plan. `experiments/078-right-semi-anti-join/`.

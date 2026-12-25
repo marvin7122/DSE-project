@@ -5,6 +5,7 @@
 #include "duckdb/main/config.hpp"                               // duckdb::DBConfig
 #include "duckdb/optimizer/optimizer_extension.hpp"             // duckdb::OptimizerExtension
 #include "duckdb/planner/operator/logical_comparison_join.hpp"  // duckdb::LogicalComparisonJoin
+#include "logical_right_join.h"                                 // dse::LogicalRightJoin, dse::can_use_right_join
 #include "logical_unchained_join.h"  // dse::LogicalUnchainedJoin, dse::can_use_unchained_join
 
 namespace {
@@ -22,6 +23,11 @@ void replace_joins(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
   if (dse::can_use_unchained_join(join)) {
     auto unchained_join = duckdb::make_uniq<dse::LogicalUnchainedJoin>(join);
     plan = std::move(unchained_join);
+    return;
+  }
+  if (dse::can_use_right_join(join)) {
+    auto right_join = duckdb::make_uniq<dse::LogicalRightJoin>(join);
+    plan = std::move(right_join);
   }
 }
 

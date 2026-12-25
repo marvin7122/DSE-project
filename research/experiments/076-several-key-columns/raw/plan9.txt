@@ -1,0 +1,89 @@
+╭─ Projection ──────────────────────────────────────────────────────╮
+│ Projections:                                                      │
+│ __internal_decompress_string(#0),                                 │
+│ __internal_decompress_integral_bigint(#1, 1992), #2               │
+│ ~44,099 rows                                                      │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Order By ──────────────────────┴─────────────────────────────────╮
+│ Order By: nation ASC, o_year DESC                                 │
+│ ~44,099 rows                                                      │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Projection ────────────────────┴─────────────────────────────────╮
+│ Projections:                                                      │
+│ __internal_compress_string_uhugeint(#0),                          │
+│ __internal_compress_integral_utinyint(#1, 1992), #2               │
+│ ~44,099 rows                                                      │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Projection ────────────────────┴─────────────────────────────────╮
+│ Projections:                                                      │
+│ __internal_decompress_string(#0),                                 │
+│ __internal_decompress_integral_bigint(#1, 1992), #2               │
+│ ~44,099 rows                                                      │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Hash Group By ─────────────────┴─────────────────────────────────╮
+│ Groups: #0, #1                                                    │
+│ Aggregates: sum(#2)                                               │
+│ ~44,099 rows                                                      │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Projection ────────────────────┴─────────────────────────────────╮
+│ Projections:                                                      │
+│ nation,                                                           │
+│ __internal_compress_integral_utinyint("year"(o_orderdate), 1992), │
+│ amount                                                            │
+│ ~12,211,448 rows                                                  │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Projection ────────────────────┴─────────────────────────────────╮
+│ Projections:                                                      │
+│ #0, __internal_compress_string_uhugeint(#1), #2, #3, #4, #5       │
+│ ~12,211,448 rows                                                  │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Projection ────────────────────┴─────────────────────────────────╮
+│ Projections: #3, #4, #0, #1, #2, #5                               │
+│ ~12,211,448 rows                                                  │
+╰─────────────────────────────────┬─────────────────────────────────╯
+╭─ Unchained Join ────────────────┴─────────────────────────────────╮
+│ Join Type: INNER                                                  │
+│ Conditions: l_orderkey = o_orderkey                               │
+│ ~12,211,448 rows                                                  │
+╰─────────────────────────────────┬─────────────────────────────────╯
+                                  ├──────────────────────────────────────────────────────╮
+╭─ Projection ────────────────────┴─────────────────────────────────╮  ╭─ Projection ────┴─────────────────╮
+│ Projections: CAST(#0 AS INTEGER), #1, #2, #3, #4, #5              │  │ Projections: CAST(#0 AS INTEGER), │
+│ ~12,111,777 rows                                                  │  │              #1                   │
+╰─────────────────────────────────┬─────────────────────────────────╯  │ ~15,000,000 rows                  │
+╭─ Projection ────────────────────┴─────────────────────────────────╮  ╰─────────────────┬─────────────────╯
+│ Projections:                                                      │  ╭─ Seq Scan ──────┴─────────────────╮
+│ #0, #1, #2, #3, #4, __internal_decompress_string(#5)              │  │ Table: tpch.main.orders           │
+│ ~12,111,777 rows                                                  │  │ Type: Sequential Scan             │
+╰─────────────────────────────────┬─────────────────────────────────╯  │ Projections: o_orderkey,          │
+╭─ Unchained Join ────────────────┴─────────────────────────────────╮  │              o_orderdate          │
+│ Join Type: INNER                                                  │  │ ~15,000,000 rows                  │
+│ Conditions: l_partkey = p_partkey, l_suppkey = s_suppkey          │  ╰───────────────────────────────────╯
+│ ~12,111,777 rows                                                  │
+╰─────────────────────────────────┬─────────────────────────────────╯
+                                  ├──────────────────────────────────────────────────────────╮
+╭─ Seq Scan ──────────────────────┴─────────────────────────────────╮  ╭─ Projection ────────┴────────────────────╮
+│ Table: tpch.main.lineitem                                         │  │ Projections:                             │
+│ Type: Sequential Scan                                             │  │ #0, #1, #2,                              │
+│ Projections: l_suppkey, l_partkey, l_orderkey, l_extendedprice,   │  │ __internal_compress_string_uhugeint(#3)  │
+│              l_discount, l_quantity                               │  │ ~1,615,279 rows                          │
+│ ~59,986,052 rows                                                  │  ╰─────────────────────┬────────────────────╯
+╰───────────────────────────────────────────────────────────────────╯  ╭─ Unchained Join ────┴────────────────────╮
+                                                                       │ Join Type: INNER                         │
+                                                                       │ Conditions: ps_suppkey = s_suppkey       │
+                                                                       │ ~1,615,279 rows                          │
+                                                                       ╰─────────────────────┬────────────────────╯
+                                                                                             ├───────────────────────────────────────────────────────────────────────────────────╮
+                                                                       ╭─ Unchained Join ────┴────────────────────╮                                          ╭─ Unchained Join ──┴───────────────────╮
+                                                                       │ Join Type: INNER                         │                                          │ Join Type: INNER                      │
+                                                                       │ Conditions: ps_partkey = p_partkey       │                                          │ Conditions: s_nationkey = n_nationkey │
+                                                                       │ ~1,613,215 rows                          │                                          │ ~96,153 rows                          │
+                                                                       ╰─────────────────────┬────────────────────╯                                          ╰───────────────────┬───────────────────╯
+                                                                                             ├──────────────────────────────────────────╮                                        ├────────────────────────────────────╮
+                                                                       ╭─ Seq Scan ──────────┴────────────────────╮  ╭─ Seq Scan ───────┴─────────────────╮  ╭─ Seq Scan ────────┴───────────────────╮  ╭─ Seq Scan ──┴─────────────╮
+                                                                       │ Table: tpch.main.partsupp                │  │ Table: tpch.main.part              │  │ Table: tpch.main.supplier             │  │ Table: tpch.main.nation   │
+                                                                       │ Type: Sequential Scan                    │  │ Type: Sequential Scan              │  │ Type: Sequential Scan                 │  │ Type: Sequential Scan     │
+                                                                       │ Projections: ps_suppkey, ps_partkey,     │  │ Projections: p_partkey             │  │ Projections: s_suppkey, s_nationkey   │  │ Projections: n_nationkey, │
+                                                                       │              ps_supplycost               │  │ Filters: contains(p_name, 'green') │  │ ~100,000 rows                         │  │              n_name       │
+                                                                       │ ~8,000,000 rows                          │  │ ~400,000 rows                      │  ╰───────────────────────────────────────╯  │ ~25 rows                  │
+                                                                       ╰──────────────────────────────────────────╯  ╰────────────────────────────────────╯                                             ╰───────────────────────────╯

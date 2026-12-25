@@ -23,7 +23,8 @@ struct BuildKeys {
 //______________________________________________________________________________________________________________________
 // Send filters for the keys of `build_keys` to the scans of the probe side of `join`, so that the scans drop rows
 // without a match: the range of the keys and, where DuckDB's hash join would also send one, a bitmap of the key range
-// or a Bloom filter. The workers of `team` fill the bitmap or the Bloom filter.
+// or a Bloom filter. A join with several key columns sends only their ranges. The workers of `team` fill the bitmap or
+// the Bloom filter.
 //
 // Return the bitmap, or null if none was made. The scans refer to the bitmap, so the caller must keep it until the
 // query ends. The type is a nullable pointer because DuckDB hands out the bitmap this way. Requires: `join` has a

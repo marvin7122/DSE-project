@@ -204,6 +204,25 @@ TEST(DenseKeyTable, refusesLargeRanges) {
 }
 
 //______________________________________________________________________________________
+// Intent: a key is present once, no matter how often it occurs, and its rank counts the smaller different keys.
+TEST(DenseKeyTable, findsPresentKeysOnce) {
+  std::vector<std::vector<Tuple>> blocks(1);
+  for (const std::int64_t key : {7, 3, 7, 7, 10}) {
+    blocks.front().push_back(Tuple{.key = make_key(key)});
+  }
+  dse::WorkerTeam team{1};
+  const DenseKeyTable table{blocks, 5, make_key_range({3, 10}), team};
+  const std::vector<JoinKey> probe_keys{make_key(2), make_key(3), make_key(7), make_key(8), make_key(10), make_key(11)};
+  std::vector<std::uint32_t> indices(probe_keys.size());
+  std::vector<std::uint64_t> ranks(probe_keys.size());
+  ASSERT_EQ(table.find_present_keys(
+                probe_keys.size(), [&probe_keys](std::size_t index) { return probe_keys[index]; }, indices, ranks),
+            3);
+  EXPECT_TRUE(std::ranges::equal(std::span{indices}.first(3), std::array<std::uint32_t, 3>{1, 2, 4}));
+  EXPECT_TRUE(std::ranges::equal(std::span{ranks}.first(3), std::array<std::uint64_t, 3>{0, 1, 2}));
+}
+
+//______________________________________________________________________________________
 // Intent: every range but the largest possible one has an absent key, which is never inside of the range.
 TEST(KeyRange, findsAnAbsentKey) {
   constexpr std::int64_t kSmallest = std::numeric_limits<std::int64_t>::min();

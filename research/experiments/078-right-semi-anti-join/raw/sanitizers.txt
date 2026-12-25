@@ -1,0 +1,12 @@
+rc 0 21:17:33
+address/undefined: 0 failures, 194 ok, instrumented 12
+instrumented symbols: 37
+
+real	1m32.114s
+user	5m39.045s
+sys	1m8.546s
+0 failures
+194
+reports: 0
+control reports (must be above 0): 39
+Fri Dec 25 09:21:06 PM UTC 2026

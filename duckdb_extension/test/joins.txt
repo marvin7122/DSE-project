@@ -12,7 +12,7 @@ uint64|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b O
 date|1|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.day = b.day
 int128_not_replaced|0|SELECT count(*), sum(a.id * b.id) FROM typed_rows a JOIN typed_rows b ON a.k128 = b.k128
 left_join_not_replaced|0|SELECT count(*), count(b.id) FROM probe_rows p LEFT JOIN build_rows b ON p.k = b.k
-two_keys_not_replaced|0|SELECT count(*) FROM probe_rows p JOIN build_rows b ON p.k = b.k AND p.id = b.id
+two_keys|any|SELECT count(*) FROM probe_rows p JOIN build_rows b ON p.k = b.k AND p.id = b.id
 two_joins|2|SELECT count(*), sum(p.id), sum(b.id), sum(c.id) FROM probe_rows p JOIN build_rows b ON p.k = b.k JOIN typed_rows c ON p.id = c.id
 limit_stops_early|1|SELECT count(*) FROM (SELECT p.id FROM probe_rows p JOIN build_rows b ON p.k = b.k LIMIT 1000)
 bloom_filter|1|SELECT count(*), sum(a.id), sum(b.id) FROM sparse_probe a JOIN sparse_build b ON a.k = b.k
@@ -45,3 +45,32 @@ value_two_columns|1|SELECT count(*), sum(hash(p.id, b.null_i64, b.one_null)) FRO
 value_three_columns_and_key|1|SELECT count(*), sum(hash(p.id, b.k, b.null_flag, b.null_f64, b.null_i64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
 value_three_columns_sparse|1|SELECT count(*), sum(hash(p.id, b.x, b.y, b.z)) FROM (SELECT id, k * 1000003 AS wide_k FROM probe_rows) p JOIN (SELECT k * 1000003 AS wide_k, id AS x, CASE WHEN id % 5 <> 0 THEN id END AS y, id * 0.5::DOUBLE AS z FROM build_rows) b ON p.wide_k = b.wide_k
 value_four_columns|1|SELECT count(*), sum(hash(p.id, b.null_i64, b.null_flag, b.null_f64, b.one_null)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+two_keys_unique|1|SELECT count(*), sum(hash(l_orderkey, ps_partkey, ps_suppkey, ps_availqty, ps_supplycost)) FROM lineitem JOIN partsupp ON l_partkey = ps_partkey AND l_suppkey = ps_suppkey
+two_keys_null_and_negative|1|SELECT count(*), sum(hash(p.id, b.k, b.bucket, b.id, b.nullable_value)) FROM probe_rows p JOIN (SELECT k, id % 100 AS bucket, id, nullable_value FROM build_rows) b ON p.k = b.k AND p.bucket = b.bucket
+two_keys_duplicates|1|SELECT count(*), sum(hash(a.id, b.id)) FROM (SELECT id, k % 1000 AS x, bucket FROM probe_rows) a JOIN (SELECT id, k % 1000 AS x, bucket FROM probe_rows WHERE id < 20000) b ON a.x = b.x AND a.bucket = b.bucket
+three_keys_mixed_types|1|SELECT count(*), sum(hash(a.id, b.id, b.k8, b.k16, b.day)) FROM typed_rows a JOIN typed_rows b ON a.k8 = b.k8 AND a.k16 = b.k16 AND a.day = b.day
+two_keys_outside_of_range|1|SELECT count(*), sum(hash(p.id, v.k, v.i32)) FROM probe_rows p JOIN value_rows v ON p.k = v.k AND p.id = v.one_null
+two_keys_too_wide|0|SELECT count(*) FROM value_rows a JOIN value_rows b ON a.i64 = b.i64 AND a.k = b.k
+semi_dense_duplicates|1|SELECT count(*), sum(id), sum(k) FROM probe_rows WHERE k IN (SELECT k FROM build_rows WHERE k IS NOT NULL)
+semi_sparse_duplicates|1|SELECT count(*), sum(p.id) FROM sparse_probe p WHERE EXISTS (SELECT 1 FROM (SELECT * FROM sparse_build UNION ALL SELECT * FROM sparse_build) b WHERE b.k = p.k)
+semi_many_duplicates|1|SELECT count(*), sum(a.id) FROM same_key a WHERE EXISTS (SELECT 1 FROM same_key b WHERE a.k = b.k)
+semi_two_keys|any|SELECT count(*), sum(l_quantity), sum(l_orderkey) FROM lineitem WHERE EXISTS (SELECT 1 FROM partsupp WHERE l_partkey = ps_partkey AND l_suppkey = ps_suppkey AND ps_availqty < 500)
+semi_empty_side|any|SELECT count(*) FROM probe_rows p WHERE EXISTS (SELECT 1 FROM no_rows b WHERE p.k = b.k)
+right_semi|1|SELECT count(*), sum(id), sum(k) FROM build_rows b WHERE EXISTS (SELECT 1 FROM probe_rows p WHERE p.k = b.k)
+right_anti|1|SELECT count(*), sum(id), count(k), sum(nullable_value) FROM (SELECT * FROM build_rows WHERE id < 20000) b ANTI JOIN probe_rows p ON p.k = b.k
+right_semi_different|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b SEMI JOIN (SELECT k, CASE WHEN id % 4 = 0 THEN NULL ELSE bucket END AS y FROM probe_rows) p ON p.k = b.k AND p.y <> b.x
+right_semi_distinct|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b SEMI JOIN (SELECT k, CASE WHEN id % 4 = 0 THEN NULL ELSE bucket END AS y FROM probe_rows) p ON p.k = b.k AND p.y IS DISTINCT FROM b.x
+right_anti_different|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b ANTI JOIN (SELECT k, CASE WHEN id % 4 = 0 THEN NULL ELSE bucket END AS y FROM probe_rows) p ON p.k = b.k AND p.y <> b.x
+right_anti_distinct|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b ANTI JOIN (SELECT k, CASE WHEN id % 4 = 0 THEN NULL ELSE bucket END AS y FROM probe_rows) p ON p.k = b.k AND p.y IS DISTINCT FROM b.x
+right_semi_null_equal|1|SELECT count(*), sum(id) FROM build_rows b WHERE EXISTS (SELECT 1 FROM probe_rows p WHERE p.k IS NOT DISTINCT FROM b.k)
+right_anti_null_equal|1|SELECT count(*), sum(id) FROM build_rows b WHERE NOT EXISTS (SELECT 1 FROM probe_rows p WHERE p.k IS NOT DISTINCT FROM b.k)
+right_anti_null_equal_different|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b ANTI JOIN (SELECT k, CASE WHEN k IS NULL THEN 5 ELSE bucket END AS y FROM probe_rows) p ON p.k IS NOT DISTINCT FROM b.k AND p.y <> b.x
+right_anti_null_equal_distinct|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b ANTI JOIN (SELECT k, CASE WHEN k IS NULL THEN 5 ELSE bucket END AS y FROM probe_rows) p ON p.k IS NOT DISTINCT FROM b.k AND p.y IS DISTINCT FROM b.x
+right_semi_sparse|1|SELECT count(*), sum(id), sum(k) FROM (SELECT (id // 2) * 1000003 AS k, id FROM sparse_build WHERE id < 100000) b WHERE EXISTS (SELECT 1 FROM sparse_probe p WHERE p.k = b.k)
+right_anti_sparse|1|SELECT count(*), sum(id), sum(k) FROM (SELECT (id // 2 + 875000) * 1000003 AS k, id FROM sparse_build WHERE id < 100000) b WHERE NOT EXISTS (SELECT 1 FROM sparse_probe p WHERE p.k = b.k)
+right_anti_sparse_unique|1|SELECT count(*), sum(id), sum(k) FROM (SELECT k + 850000 * 1000003::BIGINT AS k, id FROM sparse_build WHERE id < 100000) b WHERE NOT EXISTS (SELECT 1 FROM sparse_probe p WHERE p.k = b.k)
+right_semi_text|1|SELECT count(*), sum(id), min(long_text), max(long_text), sum(length(long_text)), sum(nullable_value) FROM build_rows b WHERE EXISTS (SELECT 1 FROM probe_rows p WHERE p.k = b.k)
+right_anti_text_different|1|SELECT count(*), sum(id), count(k), min(long_text), sum(length(long_text)), sum(x) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b ANTI JOIN (SELECT k, CASE WHEN id % 4 = 0 THEN NULL ELSE bucket END AS y FROM probe_rows) p ON p.k = b.k AND p.y <> b.x
+right_semi_null_equal_different|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b SEMI JOIN (SELECT k, CASE WHEN k IS NULL THEN 5 ELSE bucket END AS y FROM probe_rows) p ON p.k IS NOT DISTINCT FROM b.k AND p.y <> b.x
+right_semi_null_equal_distinct|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b SEMI JOIN (SELECT k, CASE WHEN k IS NULL THEN 5 ELSE bucket END AS y FROM probe_rows) p ON p.k IS NOT DISTINCT FROM b.k AND p.y IS DISTINCT FROM b.x
+right_anti_difference_first|1|SELECT count(*), sum(id), count(k) FROM (SELECT k, id, long_text, CASE WHEN id % 3 = 0 THEN NULL ELSE id % 100 END AS x FROM build_rows WHERE id < 20000) b ANTI JOIN (SELECT k, CASE WHEN k IS NULL THEN 5 ELSE bucket END AS y FROM probe_rows) p ON p.y IS DISTINCT FROM b.x AND p.k IS NOT DISTINCT FROM b.k

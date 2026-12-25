@@ -20,6 +20,12 @@
 
 namespace dse {
 
+// Represents what a table does with build tuples that have the same key.
+enum class DuplicateKeys : std::uint8_t {
+  kRefuse,   // The table cannot be built, because a probe would lose matches.
+  kKeepOne,  // The table keeps any one of them, which is enough to find out whether a key exists.
+};
+
 // Represents a join table for unique build keys whose buckets are cache lines that hold the tuples themselves.
 //
 // Idea: a probe of the unchained table reads the directory and then the tuples, two places in main memory if the table
@@ -83,16 +89,19 @@ class BasicBucketTable {
   BasicBucketTable(JoinKey absent_key, std::size_t bucket_count, std::size_t partition_bucket_count);
 
   //______________________________________________________________________________________
-  // Insert the tuples of partition `partition_index` of `build_side`. Return false if a key occurs twice or a chain
-  // gets too long; the partition is then incomplete.
-  [[nodiscard]] bool build_partition(const BasicPartitionedBuildSide<Tuple>& build_side, std::size_t partition_index);
+  // Insert the tuples of partition `partition_index` of `build_side`. Return false if `duplicate_keys` refuses a key or
+  // a chain gets too long; the partition is then incomplete.
+  [[nodiscard]] bool build_partition(const BasicPartitionedBuildSide<Tuple>& build_side, std::size_t partition_index,
+                                     DuplicateKeys duplicate_keys);
 
  public:
   //______________________________________________________________________________________
-  // Return a table with the tuples of `build_side`, built by `team`, or nothing if a key occurs twice or if the hashes
-  // of the keys are distributed too unevenly. The table copies the tuples. Requires: no tuple has the key `absent_key`.
+  // Return a table with the tuples of `build_side`, built by `team`, or nothing if `duplicate_keys` refuses a key or if
+  // the hashes of the keys are distributed too unevenly. The table copies the tuples. Requires: no tuple has the key
+  // `absent_key`.
   [[nodiscard]] static std::optional<BasicBucketTable> try_build(const BasicPartitionedBuildSide<Tuple>& build_side,
-                                                                 JoinKey absent_key, WorkerTeam& team);
+                                                                 JoinKey absent_key, DuplicateKeys duplicate_keys,
+                                                                 WorkerTeam& team);
 
   //______________________________________________________________________________________
   // Return a key that no build tuple has.

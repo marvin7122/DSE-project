@@ -3,8 +3,15 @@
 The extension `unchained` replaces suitable hash joins in ordinary SQL queries by a join with the tables of this project: the
 unchained table of Birler et al. and two tables for unique or dense keys (see below). DuckDB itself is not changed. It is written for DuckDB 2.0.1 (commit `8d78114e90`), whose internal interfaces it uses.
 
-A join is suitable if it is an inner join with one equality between two columns of the same integer type of at most 64 bits
-(also dates and small decimals, which DuckDB stores as integers). DuckDB computes all other joins itself.
+Two kinds of joins are suitable. All compared columns must have the same integer type of at most 64 bits on both sides; this includes
+dates and small decimals, which DuckDB stores as integers.
+
+- Inner joins and semi joins whose conditions are all equalities. Several key columns are packed into one 64-bit number; this needs their
+  ranges from DuckDB's statistics, and the ranges must fit (E076, E077).
+- Semi and anti joins that return rows of the build side (`RIGHT_SEMI` and `RIGHT_ANTI` in DuckDB's plans), with one key, compared with
+  `=` or `IS NOT DISTINCT FROM`, and at most one more condition, `<>` or `IS DISTINCT FROM` (E078).
+
+DuckDB computes all other joins itself.
 
 `SET unchained_join = false` turns the replacement off. `EXPLAIN` shows the operator as `Unchained Join`.
 
@@ -18,19 +25,23 @@ cmake --build duckdb/build
 duckdb_extension/test/compare_joins.sh duckdb/build/duckdb /tmp/unchained-test
 ```
 
-The test runs 46 queries on generated tables and the 22 TPC-H queries, each with 1 and 8 threads and with the replacement on and
+The test runs 75 queries on generated tables and the 22 TPC-H queries, each with 1 and 8 threads and with the replacement on and
 off. It compares the results and, for the generated tables, the number of replaced joins. `make daily` does not build the extension.
 
 ## How it works
 
-1. `unchained_extension.cpp`: after DuckDB's optimizer, every suitable `LogicalComparisonJoin` becomes a `LogicalUnchainedJoin`.
-2. `logical_unchained_join.cpp`: resolves the columns and creates the physical operator.
+1. `unchained_extension.cpp`: after DuckDB's optimizer, every suitable `LogicalComparisonJoin` becomes a `LogicalUnchainedJoin` or a
+   `LogicalRightJoin`.
+2. `logical_unchained_join.cpp` and `logical_right_join.cpp`: resolve the columns and create the physical operator.
 3. `physical_unchained_join.cpp`: collects one build tuple per row, builds the table and probes it with one chunk of up to 2'048 rows
    at a time. A tuple has 16 bytes, the key and one value, or 32 bytes, the key and three values. The values are the other build columns
    of the output. If there are more than three, or one is larger than 8 bytes, the value is the address of a row in DuckDB's row
    format. The output takes the build key from the probe side.
-4. `tuple_values.cpp`: stores the values of the build columns in the tuples and reads them back, also with NULL.
-5. `scan_filters.cpp`: sends the range of the build keys, and a bitmap or a Bloom filter of them, to the scan of the probe side, by the
+4. `physical_right_join.cpp`: computes the semi and anti joins that return rows of the build side. The table maps a key to the numbers of
+   its build rows, and a probe row marks the rows that it matches. Afterwards the operator returns the rows with or without a mark.
+5. `join_table.cpp`: chooses and builds the table. `row_storage.cpp`: keeps build columns in DuckDB's row format.
+6. `tuple_values.cpp`: stores the values of the build columns in the tuples and reads them back, also with NULL.
+7. `scan_filters.cpp`: sends the range of the build keys, and a bitmap or a Bloom filter of them, to the scan of the probe side, by the
    rules of DuckDB's own join.
 
 The join chooses the table when it knows all build keys:

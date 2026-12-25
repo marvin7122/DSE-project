@@ -1,0 +1,25 @@
+rc 0 21:11:36
+0 failures
+ok: 194
+daily rc 0
+100% tests passed, 0 tests failed out of 143
+ok right_semi, 8 threads, 1 unchained joins, 1 rows
+ok right_anti, 8 threads, 1 unchained joins, 1 rows
+ok right_semi_different, 8 threads, 1 unchained joins, 1 rows
+ok right_semi_distinct, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_different, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_distinct, 8 threads, 1 unchained joins, 1 rows
+ok right_semi_null_equal, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_null_equal, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_null_equal_different, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_null_equal_distinct, 8 threads, 1 unchained joins, 1 rows
+ok right_semi_sparse, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_sparse, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_sparse_unique, 8 threads, 1 unchained joins, 1 rows
+ok right_semi_text, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_text_different, 8 threads, 1 unchained joins, 1 rows
+ok right_semi_null_equal_different, 8 threads, 1 unchained joins, 1 rows
+ok right_semi_null_equal_distinct, 8 threads, 1 unchained joins, 1 rows
+ok right_anti_difference_first, 8 threads, 1 unchained joins, 1 rows
+Q4 HASH_JOIN 0, UNCHAINED_JOIN 1
+Q21 HASH_JOIN 0, UNCHAINED_JOIN 5

@@ -1,0 +1,11 @@
+query,unchained,repetition,seconds
+semi_orders,true,0,0.810
+semi_orders,false,0,0.500
+semi_orders,true,1,0.495
+semi_orders,false,1,0.498
+semi_orders,true,2,0.497
+semi_orders,false,2,0.494
+semi_orders,true,3,0.498
+semi_orders,false,3,0.498
+semi_orders,true,4,0.498
+semi_orders,false,4,0.497

@@ -1,0 +1,97 @@
+#include "key_packing.h"
+
+#include <bit>      // std::bit_width
+#include <cassert>  // assert
+
+#include "duckdb/storage/statistics/numeric_stats.hpp"  // duckdb::NumericStats
+#include "key_types.h"                                  // dse::call_with_key_type
+
+namespace dse {
+
+namespace {
+
+//______________________________________________________________________________________
+// Return the range of the build key of `condition` as a part with the shift 0, or nothing if DuckDB does not know it.
+std::optional<KeyPart> find_key_range(const duckdb::JoinCondition& condition) {
+  const auto& statistics = condition.GetRightStats();
+  const duckdb::PhysicalType key_type = condition.GetRHS().GetReturnType().InternalType();
+  if (statistics == nullptr || statistics->GetType().InternalType() != key_type ||
+      !duckdb::NumericStats::HasMinMax(*statistics)) {
+    return std::nullopt;
+  }
+  std::optional<KeyPart> range{};
+  call_with_key_type(key_type, [&]<typename T>() {
+    const T smallest_value = duckdb::NumericStats::GetMin<T>(*statistics);
+    const T largest_value = duckdb::NumericStats::GetMax<T>(*statistics);
+    if (smallest_value <= largest_value) {
+      // The subtraction is exact for negative numbers, too, because it wraps around modulo 2^64.
+      range = KeyPart{.smallest_value = static_cast<std::uint64_t>(smallest_value),
+                      .span = static_cast<std::uint64_t>(largest_value) - static_cast<std::uint64_t>(smallest_value)};
+    }
+  });
+  return range;
+}
+
+}  // namespace
+
+//______________________________________________________________________________________________________________________
+std::optional<std::vector<KeyPart>> choose_key_parts(const duckdb::vector<duckdb::JoinCondition>& conditions) {
+  assert(!conditions.empty() && "A join on keys needs a condition.");
+  if (conditions.size() == 1) {
+    return std::vector<KeyPart>{KeyPart{}};
+  }
+  constexpr unsigned kKeyBits = 64;
+  std::vector<KeyPart> parts{};
+  parts.reserve(conditions.size());
+  unsigned used_bits = 0;
+  for (const duckdb::JoinCondition& condition : conditions) {
+    std::optional<KeyPart> part = find_key_range(condition);
+    if (!part.has_value()) {
+      return std::nullopt;
+    }
+    const auto part_bits = static_cast<unsigned>(std::bit_width(part->span));
+    if (used_bits + part_bits > kKeyBits) {
+      return std::nullopt;
+    }
+    // A column with a single value takes no bits. Its shift must stay below 64, also behind a part of 64 bits.
+    part->shift = part_bits == 0 ? 0 : used_bits;
+    used_bits += part_bits;
+    parts.push_back(*part);
+  }
+  return parts;
+}
+
+//______________________________________________________________________________________________________________________
+void PackedKeys::add_column(duckdb::Vector& column, const KeyPart& part) {
+  duckdb::UnifiedVectorFormat column_format{};
+  column.ToUnifiedFormat(column_format);
+  const bool can_have_null = column_format.validity.CanHaveNull();
+  call_with_key_type(column.GetType().InternalType(), [&]<typename T>() {
+    // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
+    const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
+    for (const std::size_t row_index : std::views::iota(std::size_t{0}, key_bits_.size())) {
+      const duckdb::idx_t value_index = column_format.sel->get_index(row_index);
+      // The value of a row with NULL is not defined, but it can be read. Negative numbers keep their sign bits, as in
+      // `find_key_range`.
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic,bugprone-signed-char-misuse)
+      const auto value = static_cast<std::uint64_t>(values[value_index]);
+      const std::uint64_t distance = value - part.smallest_value;
+      const bool is_valid = !can_have_null || column_format.validity.RowIsValid(value_index);
+      key_bits_[row_index] |= distance << part.shift;
+      can_match_[row_index] &=
+          static_cast<std::uint8_t>(static_cast<unsigned>(is_valid) & static_cast<unsigned>(distance <= part.span));
+    }
+  });
+}
+
+//______________________________________________________________________________________________________________________
+void PackedKeys::read_chunk(duckdb::DataChunk& chunk, std::span<const KeyColumn> key_columns,
+                            duckdb::idx_t KeyColumn::*side) {
+  key_bits_.assign(chunk.size(), 0);
+  can_match_.assign(chunk.size(), 1);
+  for (const KeyColumn& key_column : key_columns) {
+    add_column(chunk.data[key_column.*side], key_column.part);
+  }
+}
+
+}  // namespace dse

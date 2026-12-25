@@ -24,7 +24,8 @@ BasicBucketTable<BuildTupleType>::BasicBucketTable(JoinKey absent_key, std::size
 //______________________________________________________________________________________
 template <typename BuildTupleType>
 std::optional<BasicBucketTable<BuildTupleType>> BasicBucketTable<BuildTupleType>::try_build(
-    const BasicPartitionedBuildSide<Tuple>& build_side, JoinKey absent_key, WorkerTeam& team) {
+    const BasicPartitionedBuildSide<Tuple>& build_side, JoinKey absent_key, DuplicateKeys duplicate_keys,
+    WorkerTeam& team) {
   // At least a third more places than tuples, so that between 37 and 75 % of the places are used.
   const std::size_t tuple_count = build_side.count_tuples();
   const std::size_t least_place_count = tuple_count + (tuple_count / 3) + 1;
@@ -34,7 +35,8 @@ std::optional<BasicBucketTable<BuildTupleType>> BasicBucketTable<BuildTupleType>
   BasicBucketTable table{absent_key, bucket_count, bucket_count / partition_count};
   std::atomic<bool> has_failed{false};
   team.run_jobs(partition_count, [&](std::size_t /*worker_index*/, std::size_t partition_index) {
-    if (!has_failed.load(std::memory_order_relaxed) && !table.build_partition(build_side, partition_index)) {
+    if (!has_failed.load(std::memory_order_relaxed) &&
+        !table.build_partition(build_side, partition_index, duplicate_keys)) {
       has_failed.store(true, std::memory_order_relaxed);
     }
   });
@@ -47,7 +49,7 @@ std::optional<BasicBucketTable<BuildTupleType>> BasicBucketTable<BuildTupleType>
 //______________________________________________________________________________________
 template <typename BuildTupleType>
 bool BasicBucketTable<BuildTupleType>::build_partition(const BasicPartitionedBuildSide<Tuple>& build_side,
-                                                       std::size_t partition_index) {
+                                                       std::size_t partition_index, DuplicateKeys duplicate_keys) {
   // A longer chain means that the hashes are distributed so unevenly that the probes would be slow.
   constexpr std::size_t kLongestChain = 32;
   const std::span<Bucket> buckets = buckets_.get_elements();
@@ -65,7 +67,7 @@ bool BasicBucketTable<BuildTupleType>::build_partition(const BasicPartitionedBui
     for ([[maybe_unused]] const std::size_t chain_position : std::views::iota(std::size_t{0}, kLongestChain)) {
       Bucket& bucket = buckets[bucket_index];
       if (find_places(bucket, tuple.key) != 0) {
-        is_complete = false;  // The key occurs twice.
+        is_complete = duplicate_keys == DuplicateKeys::kKeepOne;
         return;
       }
       if (const unsigned free_places = find_places(bucket, absent_key_); free_places != 0) {
