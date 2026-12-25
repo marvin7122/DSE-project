@@ -1,0 +1,18 @@
+rc 0 18:09:37
+table build in ms, median of 9; columns = partitions 16 32 64 128 256 512 1024 2048
+customer-150k  1 worker: 2.04
+customer-150k   4 workers:    0.80    0.88    0.80    0.84    1.04    2.30    4.02    7.12
+customer-150k   8 workers:    0.97    0.95    1.21    1.02    1.32    4.03    7.05   12.10
+customer-150k  16 workers:    1.39    1.58    1.47    1.78    1.53    8.42   14.67   24.93
+orders-1.5M    1 worker: 18.77
+orders-1.5M     4 workers:    4.86    5.05    5.52    5.26    5.19    5.40    9.20   14.68
+orders-1.5M     8 workers:    4.89    4.69    4.85    4.77    4.75    6.77    8.18   19.64
+orders-1.5M    16 workers:    5.41    5.33    5.35    5.93    5.58    7.57    9.60   31.33
+part-2M        1 worker: 26.81
+part-2M         4 workers:    7.93    7.55    7.21    7.40    7.78    8.31   13.73   17.69
+part-2M         8 workers:    7.94    7.10    7.06    7.24    7.39   11.48   15.38   22.89
+part-2M        16 workers:   11.99    8.34    8.21    8.33    9.78   15.06   22.79   36.35
+orders-15M     1 worker: 240.96
+orders-15M      4 workers:  161.05  135.25  104.32   83.18   80.30   76.88   87.79   88.30
+orders-15M      8 workers:  156.06  124.49   92.47   79.10   76.61   77.75   78.13   81.49
+orders-15M     16 workers:  161.18  140.68  106.61   84.00   81.01   83.33   86.96  100.27

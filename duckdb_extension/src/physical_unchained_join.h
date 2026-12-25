@@ -2,6 +2,7 @@
 #define DSE_PHYSICAL_UNCHAINED_JOIN_H
 
 #include <functional>  // std::reference_wrapper
+#include <optional>    // std::optional
 
 #include "duckdb.hpp"
 #include "duckdb/execution/operator/join/physical_comparison_join.hpp"  // duckdb::PhysicalComparisonJoin
@@ -22,6 +23,12 @@ struct JoinColumns {
   duckdb::vector<duckdb::idx_t> build_output_columns{};  // The build columns of the result.
 };
 
+// Represents the build column whose values are the payloads of the table.
+struct ValueColumn {
+  duckdb::idx_t input_column{};   // The column in the chunks of the build side.
+  duckdb::idx_t output_column{};  // The column of the result.
+};
+
 //______________________________________________________________________________________________________________________
 // Represents the inner join of two DuckDB operators on one integer key with `dse::UnchainedHashTable`.
 //
@@ -30,11 +37,20 @@ struct JoinColumns {
 // is a streaming operator: it probes the table with one chunk at a time and reads the build columns through the row
 // addresses. Rows with a NULL key are dropped on both sides, because NULL is not equal to any key.
 //
+// The rows do not contain the build key: it equals the probe key of a match, so the output takes the key from the probe
+// side. If the output has no other build column, the join stores no rows. Evidence: research/experiments/066-*.
+// If it has one that fits into 64 bits, the join stores no rows either: the build tuple holds the value instead of the
+// address of a row, as in the paper. Evidence: research/experiments/064-*.
+//
 // The names of the overriding functions are dictated by DuckDB.
 class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
  private:
-  JoinColumns join_columns_;                           // The columns that the join reads.
-  duckdb::vector<duckdb::LogicalType> build_types_{};  // The types of `join_columns_.build_output_columns`.
+  JoinColumns join_columns_;                            // The columns that the join reads.
+  duckdb::vector<duckdb::idx_t> key_output_columns_{};  // The columns of the result that hold the build key.
+  std::optional<ValueColumn> value_column_{};  // The column in the tuples; if there is one, the join stores no rows.
+  duckdb::vector<duckdb::idx_t> row_input_columns_{};   // The columns of the build side that the rows store.
+  duckdb::vector<duckdb::idx_t> row_output_columns_{};  // `row_output_columns_[c]` = where column `c` of the rows goes.
+  duckdb::vector<duckdb::LogicalType> row_types_{};     // The types of the columns of the rows.
 
  protected:
   duckdb::OperatorResultType ExecuteInternal(duckdb::ExecutionContext& context, duckdb::DataChunk& input,

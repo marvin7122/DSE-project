@@ -15,3 +15,29 @@ left_join_not_replaced|0|SELECT count(*), count(b.id) FROM probe_rows p LEFT JOI
 two_keys_not_replaced|0|SELECT count(*) FROM probe_rows p JOIN build_rows b ON p.k = b.k AND p.id = b.id
 two_joins|2|SELECT count(*), sum(p.id), sum(b.id), sum(c.id) FROM probe_rows p JOIN build_rows b ON p.k = b.k JOIN typed_rows c ON p.id = c.id
 limit_stops_early|1|SELECT count(*) FROM (SELECT p.id FROM probe_rows p JOIN build_rows b ON p.k = b.k LIMIT 1000)
+bloom_filter|1|SELECT count(*), sum(a.id), sum(b.id) FROM sparse_probe a JOIN sparse_build b ON a.k = b.k
+two_builds_at_once|2|SELECT count(*), sum(x), sum(y) FROM (SELECT a.id AS x, b.id AS y FROM sparse_probe a JOIN sparse_build b ON a.k = b.k UNION ALL SELECT p.id, b.bucket FROM probe_rows p JOIN probe_rows b ON p.id = b.id)
+no_build_column|1|SELECT count(*), sum(p.id) FROM probe_rows p JOIN build_rows b ON p.k = b.k
+build_key_only|1|SELECT p.id, b.k FROM probe_rows p JOIN build_rows b ON p.k = b.k ORDER BY ALL
+build_key_between_columns|1|SELECT * FROM probe_rows p JOIN (SELECT id AS build_id, k AS build_key, long_text FROM build_rows) b ON p.k = b.build_key ORDER BY ALL
+large_build_without_rows|1|SELECT count(*), sum(a.id), sum(b.k) FROM sparse_probe a JOIN sparse_build b ON a.k = b.k
+value_i64|1|SELECT count(*), count(b.i64), sum(hash(p.id, b.i64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_u8|1|SELECT count(*), count(b.u8), sum(hash(p.id, b.u8)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_flag|1|SELECT count(*), count(b.flag), sum(hash(p.id, b.flag)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_i8|1|SELECT count(*), count(b.i8), sum(hash(p.id, b.i8)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_i16|1|SELECT count(*), count(b.i16), sum(hash(p.id, b.i16)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_i32|1|SELECT count(*), count(b.i32), sum(hash(p.id, b.i32)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_u64|1|SELECT count(*), count(b.u64), sum(hash(p.id, b.u64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_f32|1|SELECT count(*), count(b.f32), sum(hash(p.id, b.f32)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_f64|1|SELECT count(*), count(b.f64), sum(hash(p.id, b.f64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_amount|1|SELECT count(*), count(b.amount), sum(hash(p.id, b.amount)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_day|1|SELECT count(*), count(b.day), sum(hash(p.id, b.day)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_moment|1|SELECT count(*), count(b.moment), sum(hash(p.id, b.moment)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_null_i64|1|SELECT count(*), count(b.null_i64), sum(hash(p.id, b.null_i64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_null_flag|1|SELECT count(*), count(b.null_flag), sum(hash(p.id, b.null_flag)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_null_f64|1|SELECT count(*), count(b.null_f64), sum(hash(p.id, b.null_f64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_one_null|1|SELECT count(*), count(b.one_null), sum(hash(p.id, b.one_null)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_only_null|1|SELECT count(*), count(b.only_null), sum(hash(p.id, b.only_null)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_long_text|1|SELECT count(*), count(b.long_text), sum(hash(p.id, b.long_text)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+value_small_build_with_null|1|SELECT p.id, b.v FROM probe_rows p JOIN (SELECT k, CASE WHEN id % 7 <> 0 THEN id END AS v FROM build_rows WHERE id < 9000) b ON p.k = b.k ORDER BY ALL
+value_and_key|1|SELECT p.id, b.k, b.id FROM probe_rows p JOIN build_rows b ON p.k = b.k ORDER BY ALL

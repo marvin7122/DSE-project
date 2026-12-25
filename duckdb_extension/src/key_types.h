@@ -8,7 +8,7 @@
 
 namespace dse {
 
-// The tuple of the table: the key and, as the payload, the address of the row with the output columns.
+// The tuple of the table: the key and, as the payload, the address of the row with the output columns or a value.
 using RowTuple = SizedBuildTuple<16>;
 
 //______________________________________________________________________________________________________________________

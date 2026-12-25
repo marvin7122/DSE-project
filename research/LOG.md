@@ -315,3 +315,26 @@ faster. `experiments/061-extension-build-and-filter/`.
 Scale factor 10, one thread: single joins 15 to 30 % faster than with DuckDB's join, the 22 TPC-H queries 2.5 %. With 16 threads the
 total does not change (-0.2 %; this replaces the 3 % of E061). Joins with dense keys at scale factor 1 are 3 to 5 times slower, because
 DuckDB uses an array there. `experiments/062-duckdb-evaluation/`.
+
+## E063 Partition count of the DuckDB extension (2026-12-23): kept
+
+With 16 threads, the fixed 1'024 partitions made small tables slower to build than with one thread. With one partition per 65'536
+tuples, the 22 TPC-H queries at scale factor 10 with 16 threads take 4.7 % less time than with DuckDB's join; before, 1.6 % in the same
+run. `experiments/063-extension-partition-count/`.
+
+## E064 Output columns in the build tuple of the DuckDB extension (2026-12-25): kept
+
+If a join outputs one build column of at most 8 bytes besides the key, the tuple holds the value instead of the address of a row. With 16
+threads, part-lineitem takes 30 % less time than before and than DuckDB's join, and unique keys 23 % less than before. The sum of the
+22 TPC-H queries does not change. `experiments/064-extension-columns-in-tuple/`.
+
+## E065 Matches of the DuckDB extension without a copy (2026-12-25): rejected
+
+Output chunks that refer directly to the list of matches make the join 1 to 2 % slower with one thread and change nothing with 16.
+`experiments/065-extension-match-output/`.
+
+## E066 Build key of the output from the probe side (2026-12-25): kept
+
+The extension stored the join key in the rows and read it back for every match, even if the query used no build column. The key now comes
+from the probe side: 23 to 30 % less time with 16 threads for two of three joins without a build column, 1.2 % for the TPC-H queries.
+`experiments/066-extension-key-from-probe-side/`.

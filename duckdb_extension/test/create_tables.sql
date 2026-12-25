@@ -9,6 +9,21 @@ CREATE TABLE probe_rows AS
   SELECT CASE WHEN random() < 0.05 THEN NULL ELSE (random() * 60000)::BIGINT - 30000 END AS k, i AS id, i % 100 AS bucket
   FROM range(400000) AS r(i);
 CREATE TABLE same_key AS SELECT 7::BIGINT AS k, i AS id FROM range(5000) AS r(i);
+-- The keys are too far apart for a bitmap, so that the join sends a Bloom filter to the scan.
+CREATE TABLE sparse_build AS SELECT i * 1000003 AS k, i AS id FROM range(300000) AS r(i);
+CREATE TABLE sparse_probe AS SELECT (i * 7919 % 900000) * 1000003 AS k, i AS id FROM range(900000) AS r(i);
+-- One column per type that fits into a build tuple, with and without NULLs, large enough for a parallel build.
+CREATE TABLE value_rows AS
+  SELECT i % 150000 AS k, i * 9223372036854 - 922337203685477000 AS i64, small::UTINYINT AS u8, (i % 3 = 0) AS flag,
+         (i % 251 - 125)::TINYINT AS i8, (i % 60001 - 30000)::SMALLINT AS i16, (i * 7 - 700000)::INTEGER AS i32,
+         i::UBIGINT + 18446744073709000000 AS u64, (i / 7)::FLOAT AS f32, (i / -7)::DOUBLE AS f64,
+         (i - 100000)::DECIMAL(15, 2) AS amount, DATE '1970-01-01' + (i % 50000 - 25000)::INTEGER AS day,
+         TIMESTAMP '2000-01-01' + INTERVAL (i) SECOND AS moment,
+         CASE WHEN i % 5 <> 0 THEN i - 100000 END AS null_i64, CASE WHEN i % 5 <> 0 THEN (i % 3 = 0) END AS null_flag,
+         CASE WHEN i % 5 <> 0 THEN (i / 7)::DOUBLE END AS null_f64,
+         CASE WHEN i = 199999 THEN NULL ELSE i END AS one_null,
+         NULL::INTEGER AS only_null, 'text ' || i AS long_text
+  FROM (SELECT i, (i % 256) AS small FROM range(200000) AS r(i));
 CREATE TABLE no_rows (k BIGINT, id BIGINT);
 CREATE TABLE typed_rows AS
   SELECT ((i * 7919) % 200 - 100)::TINYINT AS k8, ((i * 7919) % 60000 - 30000)::SMALLINT AS k16,

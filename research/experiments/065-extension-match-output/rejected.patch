@@ -1,0 +1,102 @@
+diff --git a/duckdb_extension/src/physical_unchained_join.cpp b/duckdb_extension/src/physical_unchained_join.cpp
+index 22b3bb5..a44cdb3 100644
+--- a/duckdb_extension/src/physical_unchained_join.cpp
++++ b/duckdb_extension/src/physical_unchained_join.cpp
+@@ -108,13 +108,18 @@ struct BuildPartState : public duckdb::LocalSinkState {
+ 
+ // Represents the progress of one thread on the probe side.
+ struct ProbeState : public duckdb::CachingOperatorState {
+-  std::vector<ProbeTuple> probe_tuples{};     // The keys of the current chunk; the payload is the row in the chunk.
+-  std::vector<std::uint32_t> matched_rows{};  // `matched_rows[m]` = the probe row of match `m`.
+-  std::vector<std::uintptr_t>
+-      matched_addresses{};              // `matched_addresses[m]` = the address of the build row of match `m`.
+-  std::size_t returned_match_count{0};  // The number of matches that were already returned.
+-  bool has_probed_chunk{false};         // Whether the matches belong to the current chunk.
+-  duckdb::Vector row_addresses{duckdb::LogicalType::POINTER};  // The addresses for one output chunk.
++  std::vector<ProbeTuple> probe_tuples{};  // The keys of the current chunk; the payload is the row in the chunk.
++  // Both lists hold `match_count` matches and have free places behind them. The output chunks refer to the lists, so
++  // the elements have the types that DuckDB uses for row numbers and addresses.
++  std::vector<duckdb::sel_t> matched_rows;            // `matched_rows[m]` = the probe row of match `m`.
++  std::vector<duckdb::data_ptr_t> matched_addresses;  // `matched_addresses[m]` = the build row of match `m`.
++  std::size_t match_count{0};                         // The number of matches of the current chunk.
++  std::size_t returned_match_count{0};                // The number of matches that were already returned.
++  bool has_probed_chunk{false};                       // Whether the matches belong to the current chunk.
++
++  //______________________________________________________________________________________
++  // Construct a state without matches that has places for the matches of a chunk with one match per row.
++  ProbeState() : matched_rows(STANDARD_VECTOR_SIZE), matched_addresses(STANDARD_VECTOR_SIZE) {}
+ };
+ 
+ //______________________________________________________________________________________
+@@ -153,16 +158,24 @@ RowTable build_table(const std::vector<std::vector<RowTuple>>& tuple_blocks, std
+ // Replace the matches in `state` by all matches of the keys of `input` in `table`.
+ void probe_chunk(const RowTable& table, duckdb::DataChunk& input, duckdb::idx_t key_column_index, ProbeState& state) {
+   state.probe_tuples.clear();
+-  state.matched_rows.clear();
+-  state.matched_addresses.clear();
+   state.returned_match_count = 0;
+   visit_keys(input, key_column_index, [&state](std::size_t row_index, JoinKey key) {
+     state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
+   });
+-  table.for_each_match_batched(state.probe_tuples, [&state](const ProbeTuple& probe_tuple, Payload build_payload) {
+-    state.matched_rows.push_back(static_cast<std::uint32_t>(probe_tuple.payload.bits));
+-    state.matched_addresses.push_back(build_payload.bits);
+-  });
++  // The lists keep their size between the chunks, so that a match needs only one comparison and two stores. The count
++  // is a local variable, so that the compiler can keep the count in a register.
++  std::size_t match_count = 0;
++  table.for_each_match_batched(
++      state.probe_tuples, [&state, &match_count](const ProbeTuple& probe_tuple, Payload build_payload) {
++        if (match_count == state.matched_rows.size()) {
++          state.matched_rows.resize(2 * match_count);
++          state.matched_addresses.resize(2 * match_count);
++        }
++        state.matched_rows[match_count] = static_cast<duckdb::sel_t>(probe_tuple.payload.bits);
++        state.matched_addresses[match_count] = std::bit_cast<duckdb::data_ptr_t>(build_payload.bits);
++        ++match_count;
++      });
++  state.match_count = match_count;
+ }
+ 
+ }  // namespace
+@@ -308,16 +321,15 @@ duckdb::OperatorResultType PhysicalUnchainedJoin::ExecuteInternal(duckdb::Execut
+   // rest.
+   const std::size_t first_match = state.returned_match_count;
+   const std::size_t match_count =
+-      std::min(state.matched_rows.size() - first_match, static_cast<std::size_t>(STANDARD_VECTOR_SIZE));
++      std::min(state.match_count - first_match, static_cast<std::size_t>(STANDARD_VECTOR_SIZE));
+   if (match_count > 0) {
+-    duckdb::SelectionVector probe_rows{match_count};
+-    const std::span<duckdb::data_ptr_t> row_addresses{
+-        duckdb::FlatVector::GetDataMutable<duckdb::data_ptr_t>(state.row_addresses), match_count};
+-    for (const std::size_t output_index : std::views::iota(std::size_t{0}, match_count)) {
+-      probe_rows.set_index(output_index, state.matched_rows[first_match + output_index]);
+-      row_addresses[output_index] =
+-          std::bit_cast<duckdb::data_ptr_t>(state.matched_addresses[first_match + output_index]);
+-    }
++    // DuckDB's vectors refer to the lists through raw pointers. The lists change only with the next input chunk, which
++    // DuckDB passes after it has processed all output chunks of this one.
++    const std::span<duckdb::sel_t> row_numbers = std::span{state.matched_rows}.subspan(first_match, match_count);
++    const duckdb::SelectionVector probe_rows{row_numbers.data(), match_count};
++    const std::span<duckdb::data_ptr_t> build_rows =
++        std::span{state.matched_addresses}.subspan(first_match, match_count);
++    duckdb::Vector row_addresses{duckdb::LogicalType::POINTER, duckdb::data_ptr_cast(build_rows.data()), match_count};
+     const std::size_t probe_column_count = join_columns_.probe_output_columns.size();
+     for (const std::size_t column : std::views::iota(std::size_t{0}, probe_column_count)) {
+       chunk.data[column].Slice(input.data[join_columns_.probe_output_columns[column]], probe_rows, match_count);
+@@ -325,13 +337,13 @@ duckdb::OperatorResultType PhysicalUnchainedJoin::ExecuteInternal(duckdb::Execut
+     const duckdb::SelectionVector& all_rows = *duckdb::FlatVector::IncrementalSelectionVector();
+     for (const std::size_t column : std::views::iota(std::size_t{0}, build_types_.size())) {
+       duckdb::Vector& build_column = chunk.data[probe_column_count + column];
+-      build_side.rows.Gather(state.row_addresses, all_rows, match_count, column, build_column, all_rows, nullptr);
++      build_side.rows.Gather(row_addresses, all_rows, match_count, column, build_column, all_rows, nullptr);
+       duckdb::FlatVector::SetSize(build_column, match_count);
+     }
+     chunk.SetChildCardinality(match_count);
+     state.returned_match_count += match_count;
+   }
+-  if (state.returned_match_count < state.matched_rows.size()) {
++  if (state.returned_match_count < state.match_count) {
+     return duckdb::OperatorResultType::HAVE_MORE_OUTPUT;
+   }
+   state.has_probed_chunk = false;
