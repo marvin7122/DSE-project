@@ -35,6 +35,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | SIMD | Compare all keys of a bucket at once (AVX2) | Ross 2007 | kept, E079: sparse unique keys -24 % with one thread, -7 % with 16 |
 | SIMD | Pack several key columns with loops that the compiler can vectorize | profile | kept, E080: query 9 -8 % with one thread, -4 % with 16 |
 | Compiler | Newer instruction set (x86-64-v4) | - | rejected, E075: no effect. GCC does not use SIMD for the comparison in a bucket (E079) |
+| | Profile-guided optimization (`-fprofile-use`) | GCC manual | rejected, E082: trained joins -1 to -3 %, sparse unique keys up to +35 % |
 | Less work before the join | Filter tags in the directory, tested with fewer instructions | paper | kept, E029: no match -23 % (KPI) |
 | | Range, bitmap and Bloom filter for the scan of the probe side | DuckDB | kept, E061: most of the first deficit in TPC-H |
 | | Exact bitmap of the dense table as filter for the scan | - | rejected without measurement: DuckDB's bitmap has one bit per possible key up to a range of 2^26, so it is exact for all TPC-H keys at SF 10 (`PrefixRangeFilter::Initialize`, `shift` is 0) |
@@ -57,7 +58,6 @@ Bound: the largest possible gain, from the profile below or from an experiment. 
 | Rank | Technique | Family | Source | Bound | Chance | Effort |
 |---|---|---|---|---|---|---|
 | 2 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 0.9 % of TPC-H | medium | medium |
-| 3 | E082: profile-guided optimization of the extension | compiler | GCC manual | part of 8.5 % of TPC-H (our joins) | low | in the queue |
 | 5 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | part of 8.5 % of TPC-H; more for small tables | medium | high |
 | 6 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | what is left of the aggregation after E081; needs a new profile | low | high |
 | 7 | Read build columns only when a later operator needs them | less work after the join | Abadi et al. 2007 | part of 9.9 % (rows and hashing, mostly aggregation) | medium | high |

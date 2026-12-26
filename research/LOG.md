@@ -426,3 +426,9 @@ outside of the join than any change of the join itself could still bring. `exper
 The build of the dense table sets one bit per tuple with an atomic operation. Collecting the bits of neighbouring keys saves most of these operations for
 sorted keys, but no join gets faster. Lesson: a share in the profile says where the time goes and not why; the atomic operations were only the visible part.
 `experiments/083-mark-keys-in-runs/`.
+
+## E082 Compile the extension with a recorded profile (2026-12-26): rejected
+
+With counts of the TPC-H queries (`-fprofile-use`), joins like those of the training take 1 to 3 % less time, but joins on sparse unique keys, which the training
+hardly contains, up to 35 % more. TPC-H does not change. Lesson: profile-guided optimization makes everything slower that the training forgets, so a library
+for arbitrary queries needs a training with every kind of query. `experiments/082-profile-guided/`.
