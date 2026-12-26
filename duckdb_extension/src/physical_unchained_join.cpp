@@ -18,11 +18,11 @@
 #include <variant>     // std::get, std::holds_alternative, std::monostate
 #include <vector>      // std::vector
 
+#include "build_team.h"                                       // dse::make_build_team
 #include "dense_key_table.h"                                  // dse::BasicDenseKeyTable, dse::KeyRange
 #include "duckdb/common/enums/memory_tag.hpp"                 // duckdb::MemoryTag
 #include "duckdb/common/types/row/tuple_data_collection.hpp"  // duckdb::TupleDataCollection
 #include "duckdb/execution/physical_plan_generator.hpp"       // duckdb::PhysicalPlanGenerator
-#include "duckdb/parallel/task_scheduler.hpp"                 // duckdb::TaskScheduler
 #include "join_table.h"                                       // dse::JoinTable, dse::build_table
 #include "join_tuple.h"                                       // dse::ProbeTuple, dse::collect_values
 #include "key_packing.h"                                      // dse::KeyColumn, dse::PackedKeys
@@ -450,12 +450,7 @@ duckdb::SinkFinalizeType PhysicalUnchainedJoin<Tuple>::Finalize(duckdb::Pipeline
                             [](const std::vector<Tuple>& tuple_block) { return tuple_block.size(); });
   assert((!build_side.rows.has_value() || build_side.rows->Count() == row_count) &&
          "Every build tuple needs exactly one row.");
-  // The threads are the ones of a `WorkerTeam` and not DuckDB's: DuckDB calls `Finalize` on one thread, while its other
-  // threads wait for the table or work on independent parts of the query. For a small build side, starting the threads
-  // takes longer than the work.
-  constexpr std::size_t kLeastParallelTupleCount = 100'000;
-  const auto thread_count = static_cast<std::size_t>(duckdb::TaskScheduler::GetScheduler(context).NumberOfThreads());
-  WorkerTeam team{row_count < kLeastParallelTupleCount ? 1 : thread_count};
+  WorkerTeam team = make_build_team(context, row_count);
   if (build_side.filter_state != nullptr && row_count > 0) {
     build_side.key_bitmap =
         push_scan_filters(context, *this, *build_side.filter_state,

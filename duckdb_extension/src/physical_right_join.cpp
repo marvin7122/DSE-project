@@ -15,8 +15,8 @@
 #include <variant>     // std::get, std::holds_alternative
 #include <vector>      // std::vector
 
+#include "build_team.h"                        // dse::make_build_team
 #include "duckdb/common/enums/memory_tag.hpp"  // duckdb::MemoryTag
-#include "duckdb/parallel/task_scheduler.hpp"  // duckdb::TaskScheduler
 #include "join_table.h"                        // dse::JoinTable, dse::build_table
 #include "join_tuple.h"                        // dse::JoinKey, dse::Payload, dse::ProbeTuple, dse::get_value
 #include "key_packing.h"                       // dse::KeyColumn, dse::PackedKeys
@@ -438,10 +438,7 @@ duckdb::SinkFinalizeType PhysicalRightJoin::Finalize(duckdb::Pipeline& /*pipelin
   if (row_count == 0) {
     return duckdb::SinkFinalizeType::NO_OUTPUT_POSSIBLE;
   }
-  // The threads are the ones of a `WorkerTeam`, for the reasons given in `PhysicalUnchainedJoin::Finalize`.
-  constexpr std::size_t kLeastParallelRowCount = 100'000;
-  const auto thread_count = static_cast<std::size_t>(duckdb::TaskScheduler::GetScheduler(context).NumberOfThreads());
-  WorkerTeam team{row_count < kLeastParallelRowCount ? 1 : thread_count};
+  WorkerTeam team = make_build_team(context, row_count);
   if (build_side.filter_state != nullptr) {
     build_side.key_bitmap =
         push_scan_filters(context, *this, *build_side.filter_state,

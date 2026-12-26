@@ -448,3 +448,15 @@ where the processor cannot see the next addresses early enough by itself; in a s
 
 With 32 instead of 16 threads, DuckDB takes 10 % less time for the 22 TPC-H queries and the extension 5 % less, so its lead falls from 27 to 23 %. Six of ten join
 shapes get 2 to 12 % slower with the extension. Lesson: a lead depends on the number of threads, so a comparison should state both. `experiments/086-two-threads-per-core/`.
+
+## E087 Clang instead of GCC (2026-12-26): no switch
+
+The lead over DuckDB in TPC-H does not depend on the compiler (24.7 % with Clang, 25.5 % with GCC). Single shapes do: with one thread, Clang is 8 to 18 % faster for wide
+tuples, duplicates and dense keys, and 5 to 12 % slower for sparse keys. Lesson: a second compiler is a cheap way to find loops where the first one does badly.
+`experiments/087-clang/`.
+
+## E088 At most one own build thread per core (2026-12-26): kept
+
+The extension built its tables with as many threads as DuckDB has, so 32 on 16 cores. With one per core, shapes with 32 threads take 1 to 13 % less time, and the
+lead in TPC-H rises from 22.6 to 24.9 %. Nothing changes with 16 threads. Lesson: a phase that is limited by the memory gets slower from a second thread per core.
+`experiments/088-build-threads-per-core/`.

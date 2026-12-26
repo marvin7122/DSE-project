@@ -36,6 +36,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | SIMD | Compare all keys of a bucket at once (AVX2) | Ross 2007 | kept, E079: sparse unique keys -24 % with one thread, -7 % with 16 |
 | SIMD | Pack several key columns with loops that the compiler can vectorize | profile | kept, E080: query 9 -8 % with one thread, -4 % with 16 |
 | Compiler | Newer instruction set (x86-64-v4) | - | rejected, E075: no effect. GCC does not use SIMD for the comparison in a bucket (E079) |
+| | Clang 18 instead of GCC 14 | - | no switch, E087: six shapes -8 to -18 %, four +5 to +12 % with one thread; TPC-H the same |
 | | Profile-guided optimization (`-fprofile-use`) | GCC manual | rejected, E082: trained joins -1 to -3 %, sparse unique keys up to +35 % |
 | Less work before the join | Filter tags in the directory, tested with fewer instructions | paper | kept, E029: no match -23 % (KPI) |
 | | Range, bitmap and Bloom filter for the scan of the probe side | DuckDB | kept, E061: most of the first deficit in TPC-H |
@@ -46,6 +47,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | Better algorithm by data | Three tables chosen by the keys | - | kept, E067, E072, E073 |
 | Parallelism | Partitioned build | paper | kept, E005 |
 | | Small work packages for the probe | Leis et al. 2014 | kept, E035: 6 to 12 times faster with 16 workers |
+| | At most one own build thread per core | E086 | kept, E088: shapes with 32 threads -1 to -13 %, TPC-H -4 % |
 | | Two threads per core | - | measured, E086: DuckDB -10 %, extension -5 %; the lead falls from 27 to 23 % |
 | | Number of partitions by the size of the build side | - | kept, E063: TPC-H from -1.6 to -4.7 % against DuckDB |
 | More queries profit | Several key columns | - | kept, E076: query 9 -11 % |
@@ -101,7 +103,6 @@ code and profiles.
 | 28 | Before the join | Send filters through several joins (predicate transfer) | Zhao et al. 2025, Qiao et al. 2026 | first; removes rows before all joins; large change of the plan |
 | 29 | After the join | Keep many matches of one row as a list (factorized result) | arXiv 2412.16323 | only for joins with many matches |
 | 30 | Parallelism | Place threads by L3 cache; replaces rank 8 | Fogli et al. 2024 | first; the server has two L3 caches; the paper reports up to 2 times against placement by NUMA node, on other processors |
-| 32 | Compiler | Clang instead of GCC, optimization at link time | - | first; only a build |
 | 33 | Compiler | Order of the machine code by a profile (BOLT) | - | small loops gain little |
 | 34 | Aggregation | More functions and smaller ranges in the dense aggregation (`min`, `max`, `avg`) | E081 | not a join |
 | 35 | Measurement | Time in microseconds and hardware counters per experiment | - | first; no gain by itself, but changes below 2 % become visible |
@@ -129,7 +130,7 @@ code and profiles.
 | 57 | Parallelism | Counters and states of different threads never in one cache line | - | first; only a check of the code |
 | 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
-| 60 | Parallelism | At most one own build thread per core | E086 | first; six shapes are slower with 32 threads than with 16 |
+| 61 | Compiler | Write into the code what Clang does better than GCC | E087 | first; six shapes, 8 to 18 % with one thread |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.
