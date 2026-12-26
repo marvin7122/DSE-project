@@ -1,0 +1,46 @@
+diff --git a/src/dense_key_table.cpp b/src/dense_key_table.cpp
+index 4cf5d5a..cb6ffc0 100644
+--- a/src/dense_key_table.cpp
++++ b/src/dense_key_table.cpp
+@@ -98,19 +98,32 @@ void BasicDenseKeyTable<BuildTupleType>::mark_present_keys(std::span<const std::
+   const std::span<KeyBlock> blocks = blocks_.get_elements();
+   fill_in_parallel(blocks, KeyBlock{}, team);
+   const bool has_other_workers = team.get_worker_count() > 1;
+-  team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
+-    for (const Tuple& tuple : tuple_blocks[block_index]) {
+-      const std::uint64_t key_offset = key_range_.get_offset(tuple.key);
+-      assert(key_offset <= key_range_.get_span() && "Every build key must lie in the key range.");
+-      std::uint32_t& present_keys = blocks[key_offset / kKeysPerBlock].present_keys;
+-      const std::uint32_t key_bit = std::uint32_t{1} << (key_offset % kKeysPerBlock);
++  team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t tuple_block_index) {
++    // Optimization E083: tuples with neighbouring keys often follow each other. Their bits are collected and written
++    // with one atomic operation. Evidence: research/experiments/083-mark-keys-in-runs/.
++    std::uint64_t collected_block_index = 0;  // The block that the collected bits belong to.
++    std::uint32_t collected_keys = 0;         // The bits that are not written yet.
++    const auto write_collected_keys = [&] {
++      std::uint32_t& present_keys = blocks[collected_block_index].present_keys;
+       if (!has_other_workers) {
+-        present_keys |= key_bit;
+-      } else if ((std::atomic_ref{present_keys}.load(std::memory_order_relaxed) & key_bit) == 0) {
++        present_keys |= collected_keys;
++      } else if ((collected_keys & ~std::atomic_ref{present_keys}.load(std::memory_order_relaxed)) != 0) {
+         // The test before keeps the cache line shared if many tuples have the same key.
+-        std::atomic_ref{present_keys}.fetch_or(key_bit, std::memory_order_relaxed);
++        std::atomic_ref{present_keys}.fetch_or(collected_keys, std::memory_order_relaxed);
++      }
++    };
++    for (const Tuple& tuple : tuple_blocks[tuple_block_index]) {
++      const std::uint64_t key_offset = key_range_.get_offset(tuple.key);
++      assert(key_offset <= key_range_.get_span() && "Every build key must lie in the key range.");
++      const std::uint64_t key_block_index = key_offset / kKeysPerBlock;
++      if (key_block_index != collected_block_index) {
++        write_collected_keys();
++        collected_block_index = key_block_index;
++        collected_keys = 0;
+       }
++      collected_keys |= std::uint32_t{1} << (key_offset % kKeysPerBlock);
+     }
++    write_collected_keys();
+   });
+ }
+ 

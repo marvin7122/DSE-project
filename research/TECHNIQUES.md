@@ -38,6 +38,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | Less work before the join | Filter tags in the directory, tested with fewer instructions | paper | kept, E029: no match -23 % (KPI) |
 | | Range, bitmap and Bloom filter for the scan of the probe side | DuckDB | kept, E061: most of the first deficit in TPC-H |
 | | Exact bitmap of the dense table as filter for the scan | - | rejected without measurement: DuckDB's bitmap has one bit per possible key up to a range of 2^26, so it is exact for all TPC-H keys at SF 10 (`PrefixRangeFilter::Initialize`, `shift` is 0) |
+| | Collect the bits of neighbouring keys before the atomic operation (dense table) | profile | rejected, E083: no effect |
 | | Reuse the memory of the tables between joins | profile | rejected without measurement: our code causes 5 % of the page faults, reading the database file 61 % |
 | Less work after the join | Output chunks that refer to the list of matches | - | rejected, E065: 1 to 2 % slower |
 | Better algorithm by data | Three tables chosen by the keys | - | kept, E067, E072, E073 |
@@ -55,7 +56,6 @@ Bound: the largest possible gain, from the profile below or from an experiment. 
 
 | Rank | Technique | Family | Source | Bound | Chance | Effort |
 |---|---|---|---|---|---|---|
-| 1 | E083: mark neighbouring keys of the dense table with one atomic operation | parallelism | profile | 6.8 % of query 9, 0.7 % of TPC-H | high | written, in the queue |
 | 2 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 0.9 % of TPC-H | medium | medium |
 | 3 | E082: profile-guided optimization of the extension | compiler | GCC manual | part of 8.5 % of TPC-H (our joins) | low | in the queue |
 | 5 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | part of 8.5 % of TPC-H; more for small tables | medium | high |

@@ -420,3 +420,9 @@ Not a join, but the same idea as the dense table: the key is the position in an 
 takes 60 % less time with 16 threads and 72 % less with one, query 13 27 % less. The 22 queries take 13.1 % less time with 16 threads and 17.5 % less with one. The
 setting `unchained_aggregate` switches it on, so that the results of the joins stay comparable. Lesson: the profile of whole queries led to a larger gain
 outside of the join than any change of the join itself could still bring. `experiments/081-dense-aggregation/`.
+
+## E083 Mark neighbouring keys with one atomic operation (2026-12-26): rejected
+
+The build of the dense table sets one bit per tuple with an atomic operation. Collecting the bits of neighbouring keys saves most of these operations for
+sorted keys, but no join gets faster. Lesson: a share in the profile says where the time goes and not why; the atomic operations were only the visible part.
+`experiments/083-mark-keys-in-runs/`.
