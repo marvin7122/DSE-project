@@ -1,0 +1,14 @@
+start shapes-1 17:18:08 load 0.75 0.98 1.05
+1 threads round 1 done 17:27:16 load 1.05 1.01 1.01
+1 threads round 2 done 17:36:25 load 1.03 1.02 1.00
+1 threads round 3 done 17:45:32 load 1.00 1.00 1.00
+1 threads round 4 done 17:54:41 load 1.01 1.00 1.00
+1 threads round 5 done 18:03:47 load 1.01 1.00 1.00
+1 threads round 6 done 18:12:55 load 1.06 1.02 1.00
+start shapes-16 18:12:55 load 1.06 1.02 1.00
+16 threads round 1 done 18:13:46 load 9.29 3.24 1.76
+16 threads round 2 done 18:14:36 load 12.48 5.00 2.44
+16 threads round 3 done 18:15:26 load 14.20 6.61 3.12
+16 threads round 4 done 18:16:17 load 14.10 7.67 3.66
+16 threads round 5 done 18:17:07 load 14.27 8.65 4.20
+16 threads round 6 done 18:17:56 load 14.65 9.58 4.75

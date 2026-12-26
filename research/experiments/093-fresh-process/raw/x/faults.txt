@@ -1,0 +1,90 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 294
+#
+# Samples: 88K of event 'page-faults'
+# Event count (approx.): 1423280
+#
+# Overhead  Symbol                                                                                                                                                                                                          
+# ........  ................................................................................................................................................................................................................
+#
+    47.78%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+            |
+            ---_start
+               __libc_start_main_impl (inlined)
+               __libc_start_call_main
+               main
+               RunShell(int, char const**)
+               duckdb_shell::ShellState::ProcessInput(duckdb_shell::InputMode)
+               duckdb_shell::ShellState::RunOneSqlLine(duckdb_shell::InputMode, char*)
+               duckdb_shell::ShellState::ExecuteSQL(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+               duckdb_shell::ShellState::ExecuteStatement(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>)
+               Connection::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, shared_ptr<ResultFormat, true>)
+               ClientContext::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, shared_ptr<ResultFormat, true>)
+               ClientContext::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, QueryParameters const&)
+               ClientContext::CompleteInternal(ClientContextLock&, unique_ptr<QueryResult, std::default_delete<QueryResult>, true>)
+               QueryResult::CompleteInternal(ClientContextLock&)
+               ClientContext::ExecuteTaskInternal(ClientContextLock&, BaseQueryResult&)
+               Executor::ExecuteTask()
+               ExecutorTask::Execute(TaskExecutionMode)
+               PipelineTask::ExecuteTask(TaskExecutionMode)
+               PipelineExecutor::Execute(unsigned long)
+               PipelineExecutor::ExecutePushInternal(DataChunk&, ExecutionBudget&, unsigned long)
+               dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+
+    40.67%  [.] InitializeValidityMask(unsigned char* const*, unsigned long, unsigned long)
+            |
+            ---_start
+               __libc_start_main_impl (inlined)
+               __libc_start_call_main
+               main
+               RunShell(int, char const**)
+               duckdb_shell::ShellState::ProcessInput(duckdb_shell::InputMode)
+               duckdb_shell::ShellState::RunOneSqlLine(duckdb_shell::InputMode, char*)
+               duckdb_shell::ShellState::ExecuteSQL(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+               duckdb_shell::ShellState::ExecuteStatement(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>)
+               Connection::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, shared_ptr<ResultFormat, true>)
+               ClientContext::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, shared_ptr<ResultFormat, true>)
+               ClientContext::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, QueryParameters const&)
+               ClientContext::CompleteInternal(ClientContextLock&, unique_ptr<QueryResult, std::default_delete<QueryResult>, true>)
+               QueryResult::CompleteInternal(ClientContextLock&)
+               ClientContext::ExecuteTaskInternal(ClientContextLock&, BaseQueryResult&)
+               Executor::ExecuteTask()
+               ExecutorTask::Execute(TaskExecutionMode)
+               PipelineTask::ExecuteTask(TaskExecutionMode)
+               PipelineExecutor::Execute(unsigned long)
+               PipelineExecutor::ExecutePushInternal(DataChunk&, ExecutionBudget&, unsigned long)
+               PhysicalHashJoin::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+               JoinHashTable::Build(PartitionedTupleDataAppendState&, DataChunk&, DataChunk&)
+               PartitionedTupleData::AppendUnified(PartitionedTupleDataAppendState&, DataChunk&, SelectionVector const&, unsigned long)
+               TupleDataCollection::Scatter(TupleDataChunkState&, DataChunk const&, SelectionVector const&, unsigned long) const
+               InitializeValidityMask(unsigned char* const*, unsigned long, unsigned long)
+
+     8.54%  [.] FileBuffer::Read(QueryContext, FileHandle&, unsigned long)
+            |          
+             --8.51%--_start
+                       __libc_start_main_impl (inlined)
+                       __libc_start_call_main
+                       main
+                       RunShell(int, char const**)
+                       |          
+                        --8.51%--duckdb_shell::ShellState::ProcessInput(duckdb_shell::InputMode)
+                                  duckdb_shell::ShellState::RunOneSqlLine(duckdb_shell::InputMode, char*)
+                                  duckdb_shell::ShellState::ExecuteSQL(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+                                  duckdb_shell::ShellState::ExecuteStatement(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>)
+                                  Connection::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, shared_ptr<ResultFormat, true>)
+                                  ClientContext::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, shared_ptr<ResultFormat, true>)
+                                  ClientContext::Query(unique_ptr<SQLStatement, std::default_delete<SQLStatement>, true>, QueryParameters const&)
+                                  ClientContext::CompleteInternal(ClientContextLock&, unique_ptr<QueryResult, std::default_delete<QueryResult>, true>)
+                                  QueryResult::CompleteInternal(ClientContextLock&)
+                                  ClientContext::ExecuteTaskInternal(ClientContextLock&, BaseQueryResult&)
+                                  Executor::ExecuteTask()
+                                  ExecutorTask::Execute(TaskExecutionMode)
+                                  PipelineTask::ExecuteTask(TaskExecutionMode)
+                                  PipelineExecutor::Execute(unsigned long)
+                                  PipelineExecutor::FetchFromSource(DataChunk&)
+                                  PhysicalTableScan::GetDataInternal(ExecutionContext&, DataChunk&, OperatorSourceInput&) const
+                                  DuckTableScanState::TableScanFunc(ClientContext&, TableFunctionInput&, DataChunk&)
+                                  |          
+                                   --8.49%--CollectionScanState::ProcessPreparedScan(DuckTransaction&, DataChunk&)

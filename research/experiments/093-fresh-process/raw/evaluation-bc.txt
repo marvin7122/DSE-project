@@ -1,0 +1,53 @@
+1 thread(s): median over rounds of the per-round medians, ms, and change in %
+  shape                              sink     control      stable stable-text         control/sink          stable/sink   stable-text/stable
+  sparse_one_column                   540         539         534         534                 -0.1                 -1.1                 +0.1
+  sparse_one_null                     528         568         566         564                 +7.6                 +7.2                 -0.3
+  sparse_three_columns               1182        1178        1159        1154                 -0.3                 -2.0                 -0.4
+  sparse_text                         980         980         972        1250                 +0.0                 -0.9                +28.5
+  sparse_ten_percent_match            674         652         652         653                 -3.3                 -3.3                 +0.2
+  sparse_duplicates                   442         442         415         414                 +0.0                 -6.2                 -0.2
+  dense_duplicates                    324         324         322         322                 +0.3                 -0.3                 +0.0
+  dense_skewed                        284         284         280         282                 -0.2                 -1.6                 +0.9
+  dense_three_columns                1236        1239        1238        1240                 +0.2                 +0.2                 +0.2
+  dense_orders_three_columns          764         760         770         769                 -0.4                 +0.9                 -0.2
+  largest difference control/sink: +7.6 % (sparse_one_null)
+  largest difference stable/sink: +7.2 % (sparse_one_null)
+  largest difference stable-text/stable: +0.9 % (dense_skewed) without the text shapes
+  slowest change of stable against sink: +7.2 %
+  per-round medians
+    sparse_one_column           sink 513/561/559/520/515/561 | control 559/562/513/562/519/513 | stable 558/512/558/511/555/510 | stable-text 557/508/509/513/555/555
+    sparse_one_null             sink 528/521/524/570/528/571 | control 567/571/525/569/520/571 | stable 566/566/567/567/523/524 | stable-text 518/566/566/564/518/565
+    sparse_three_columns        sink 1186/1182/1183/1182/1185/1177 | control 1185/1183/1178/1179/1177/1176 | stable 1157/1156/1161/1160/1158/1161 | stable-text 1159/1155/1148/1153/1154/1158
+    sparse_text                 sink 981/980/973/973/991/983 | control 967/965/979/985/989/982 | stable 974/987/962/1007/969/970 | stable-text 1249/1250/1246/1246/1255/1251
+    sparse_ten_percent_match    sink 652/696/651/699/652/696 | control 696/652/652/651/700/651 | stable 698/652/651/650/700/651 | stable-text 651/697/655/697/649/651
+    sparse_duplicates           sink 442/442/442/443/443/443 | control 443/442/442/443/442/443 | stable 414/415/418/417/415/413 | stable-text 414/414/415/415/414/414
+    dense_duplicates            sink 323/324/326/325/323/321 | control 323/328/324/325/326/321 | stable 323/320/332/325/322/321 | stable-text 322/330/323/323/322/321
+    dense_skewed                sink 284/289/285/284/280/281 | control 284/285/289/283/280/281 | stable 281/277/279/278/280/282 | stable-text 283/282/284/280/281/282
+    dense_three_columns         sink 1242/1230/1237/1241/1236/1234 | control 1242/1249/1235/1237/1240/1238 | stable 1235/1242/1246/1233/1235/1246 | stable-text 1241/1240/1251/1234/1244/1239
+    dense_orders_three_columns  sink 768/771/759/756/763/764 | control 772/768/760/760/760/761 | stable 761/771/770/772/761/773 | stable-text 765/769/771/769/763/774
+16 thread(s): median over rounds of the per-round medians, ms, and change in %
+  shape                              sink     control      stable         control/sink          stable/sink
+  sparse_one_column                    88          89          89                 +0.6                 +0.6
+  sparse_one_null                      92          92          92                 -0.5                 -0.5
+  sparse_three_columns                152         154         152                 +1.0                 -0.3
+  sparse_text                         156         155         154                 -0.3                 -1.0
+  sparse_ten_percent_match            100         100         100                 -0.5                 -1.0
+  sparse_duplicates                    70          70          66                 +0.7                 -5.0
+  dense_duplicates                     46          47          45                 +1.1                 -3.2
+  dense_skewed                         42          44          42                 +3.6                 -1.2
+  dense_three_columns                 124         124         124                 +0.0                 -0.4
+  dense_orders_three_columns          102         100         100                 -2.0                 -2.4
+  largest difference control/sink: +3.6 % (dense_skewed)
+  largest difference stable/sink: -5.0 % (sparse_duplicates)
+  slowest change of stable against sink: +0.6 %
+  per-round medians
+    sparse_one_column           sink 89/88/89/90/88/87 | control 90/88/89/89/89/88 | stable 88/87/89/89/89/89
+    sparse_one_null             sink 96/92/93/92/91/91 | control 93/92/91/91/92/90 | stable 92/90/91/92/90/92
+    sparse_three_columns        sink 156/151/152/155/153/152 | control 163/155/152/161/153/151 | stable 151/155/154/149/149/153
+    sparse_text                 sink 157/156/155/156/154/154 | control 155/155/155/154/156/154 | stable 158/154/154/154/154/155
+    sparse_ten_percent_match    sink 105/98/99/102/102/98 | control 99/101/101/99/100/100 | stable 100/99/99/99/100/100
+    sparse_duplicates           sink 74/68/70/71/67/69 | control 70/71/74/70/70/68 | stable 66/66/67/65/67/65
+    dense_duplicates            sink 51/47/44/50/46/45 | control 47/47/48/47/50/46 | stable 45/44/50/44/45/46
+    dense_skewed                sink 44/42/40/42/45/40 | control 44/45/44/42/43/42 | stable 42/41/40/43/40/42
+    dense_three_columns         sink 126/125/124/125/124/124 | control 126/124/124/127/124/125 | stable 124/125/125/124/123/123
+    dense_orders_three_columns  sink 109/103/106/96/101/102 | control 101/100/96/101/100/102 | stable 97/100/98/101/101/100

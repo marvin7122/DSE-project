@@ -1,0 +1,13 @@
+query,unchained,repetition,real,user,sys
+dense_orders_three_columns,true,0,1.068,0.679273,0.392767
+dense_orders_three_columns,false,0,2.031,1.874897,0.155487
+dense_orders_three_columns,true,1,0.758,0.581157,0.177037
+dense_orders_three_columns,false,1,2.085,1.891584,0.192875
+dense_orders_three_columns,true,2,0.760,0.580570,0.178937
+dense_orders_three_columns,false,2,1.987,1.885596,0.100878
+dense_orders_three_columns,true,3,0.753,0.583568,0.168938
+dense_orders_three_columns,false,3,1.987,1.872223,0.115011
+dense_orders_three_columns,true,4,0.761,0.572747,0.188009
+dense_orders_three_columns,false,4,2.077,1.862006,0.214875
+dense_orders_three_columns,true,5,0.757,0.574336,0.183059
+dense_orders_three_columns,false,5,2.016,1.878672,0.136975
