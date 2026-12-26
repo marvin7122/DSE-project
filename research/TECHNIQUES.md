@@ -5,7 +5,7 @@ file says which one comes next, and `LOG.md` holds the results.
 
 ## How the catalogue is used
 
-1. **Collect.** Sort every idea into one family below, with its source (paper, other system, profile). A family with few tests shows a gap.
+1. **Collect.** Sort every idea into one family, with its source (paper, other system, profile). A family with few tests shows a gap.
 2. **Bound.** Before writing code, compute the largest possible gain: the share of the time that the technique can remove, from a profile. If a
    part takes 5 % of the time, no technique for this part gains more than 5 %. Drop ideas whose bound is below the noise.
 3. **Rank.** Order by bound times chance of success, divided by effort. Cheap tests (a compiler flag, a constant) come first.
@@ -15,36 +15,57 @@ file says which one comes next, and `LOG.md` holds the results.
 6. **Combine and repeat.** After three to five kept changes, measure all of them together, profile again and compute the bounds again, since
    the slowest part has moved.
 
-## Families
+## Tested techniques
 
-State: tested (experiment number), open, or gap (no test in this family yet).
+The effects belong to the setup of their experiment and cannot be added up. "KPI" means the table alone, "SF 10" a query in DuckDB at scale factor 10.
 
-| Family | Technique | State |
-|---|---|---|
-| Fewer cache misses | Huge pages for the tables; hot and cold data apart; small chunks | kept: E004, E041, E022 |
-| | Prefetching in blocks | kept: E026, E039, E050 |
-| | Tuples in the bucket; no stored keys for dense ranges | kept: E072, E067, E074 |
-| | Order the probe side by partition | kept, chosen by rule: E036, E056, E057 |
-| | Interleaved probes that refill finished places (AMAC) instead of fixed blocks | open |
-| Smaller data | 32-bit keys; build columns in the tuple | kept: E043, E064, E070 |
-| | Key as 32-bit distance from the smallest key; values with fewer bytes (frame of reference) | open |
-| SIMD | Compare all keys of a bucket with one instruction | gap |
-| | Hash, look up and compact the list of matches with AVX-512 | gap |
-| Fewer branches | Comparison of the first two tuples; candidate lists without branches | kept: E045, E039 |
-| Compiler | Newer instruction set (x86-64-v4) | rejected: E075 |
-| | Profile-guided and link-time optimization | open, at most 3 % for TPC-H |
-| Less work before the join | Bloom filter tags; range and Bloom filter for the scan | kept: E029, E061 |
-| | Exact bitmap of the dense table as filter for the scan | open |
-| Less work after the join | Read build columns only when a later operator needs them | open; E065 rejected a related idea |
-| | Join and aggregation in one step | open |
-| Better algorithm by data | Three tables chosen by the keys | kept: E067, E072, E073 |
-| | Build on the other side if that is cheaper | open |
-| Parallelism | Morsels for the probe; partitioned build; partition count by size | kept: E035, E005, E063 |
-| | Threads and data of one L3 cache kept together; DuckDB's scheduler for the build | open |
-| More queries profit | Several key columns | kept: E076 |
-| | Semi joins; semi and anti joins that return the build side, with one extra condition `<>` | kept: E077, E078 |
-| | Mark joins; anti joins that return the probe side; joins on expressions | open |
-| | Use the new tables in `hash_join` of the library | open |
+| Family | Technique | Source | Result |
+|---|---|---|---|
+| Fewer cache misses | Huge pages for the tables | - | kept, E004: one match per probe -29 %, fresh build -33 % (KPI) |
+| | Small chunks for the collected tuples | paper | kept, E022: fresh build -8 % (KPI) |
+| | Hot metadata of the collector apart from cold data | - | kept, E041: large builds with one thread -7 % (KPI) |
+| | Prefetching during the partitioned build | - | kept, E026: build into reused memory -6 % (KPI) |
+| | Prefetching in blocks of probes | Chen et al. 2004 | kept, E039, E050: join -7 to -27 % if at least half of the probes match |
+| | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
+| | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
+| | No stored keys for dense ranges | Barber et al. 2014 | kept, E067, E074: single joins -43 to -70 % (SF 10) |
+| Smaller data | Keys of 32 bits | - | kept, E043: one match per probe -21 % for the small table (KPI) |
+| | Build column in the tuple instead of a row address | - | kept, E064: lineitem with part -30 % (SF 10) |
+| Fewer branches | First two tuples compared without a branch | - | kept, E045: one match per probe -17 % (KPI) |
+| Compiler | Newer instruction set (x86-64-v4) | - | rejected, E075: no effect. GCC does not use SIMD for the comparison in a bucket (E079) |
+| Less work before the join | Filter tags in the directory, tested with fewer instructions | paper | kept, E029: no match -23 % (KPI) |
+| | Range, bitmap and Bloom filter for the scan of the probe side | DuckDB | kept, E061: most of the first deficit in TPC-H |
+| | Exact bitmap of the dense table as filter for the scan | - | rejected without measurement: DuckDB's bitmap has one bit per possible key up to a range of 2^26, so it is exact for all TPC-H keys at SF 10 (`PrefixRangeFilter::Initialize`, `shift` is 0) |
+| Less work after the join | Output chunks that refer to the list of matches | - | rejected, E065: 1 to 2 % slower |
+| Better algorithm by data | Three tables chosen by the keys | - | kept, E067, E072, E073 |
+| Parallelism | Partitioned build | paper | kept, E005 |
+| | Small work packages for the probe | Leis et al. 2014 | kept, E035: 6 to 12 times faster with 16 workers |
+| | Number of partitions by the size of the build side | - | kept, E063: TPC-H from -1.6 to -4.7 % against DuckDB |
+| More queries profit | Several key columns | - | kept, E076: query 9 -11 % |
+| | Semi joins | - | kept, E077: single semi join -40 % against DuckDB |
+| | Semi and anti joins that return the build side | - | kept, E078: query 4 -33 %, query 21 -15 % |
+
+## Open techniques, in the order of the next tests
+
+Bound: the largest possible gain, from the profile below or from an experiment. Chance and effort are estimates: high, medium, low.
+
+| Rank | Technique | Family | Source | Bound | Chance | Effort |
+|---|---|---|---|---|---|---|
+| 1 | New profile, and which functions cause the page faults (13.6 % of the CPU time is in the kernel) | measurement | - | decides the ranks below | - | low |
+| 2 | E079: compare all keys of a bucket at once | SIMD | Ross 2007 | sparse unique keys only; TPC-H below 3 % | medium | done, not measured |
+| 3 | Reuse the memory of the tables between joins, if rank 1 shows that our joins cause many page faults | fewer page faults | - | our part of 13.6 % | open | medium |
+| 4 | Profile-guided and link-time optimization of the extension | compiler | GCC manual | 3 % of TPC-H | low | low |
+| 5 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | 3 % of TPC-H; more for small tables | medium | high |
+| 6 | Mark joins and anti joins that return the probe side | more queries | - | about 0.5 of query 22, below 2 % of TPC-H | high | medium |
+| 7 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | 10 % of TPC-H (all aggregation) | medium | high |
+| 8 | Read build columns only when a later operator needs them | less work after the join | Abadi et al. 2007 | part of 11.3 % (rows and hashing) | medium | high |
+| 9 | Keys as 32-bit distance from the smallest key | smaller data | - | joins with sparse keys in a range below 2^32 only | medium | medium |
+| 10 | Interleaved probes that refill finished places | fewer cache misses | Kocberber et al. 2015 | small: most chains have one bucket | low | medium |
+| 11 | Threads and data of one L3 cache kept together | parallelism | - | unknown | low | high |
+| 12 | Build on the other side if that is cheaper | better algorithm | - | unknown; DuckDB chooses the side | low | medium |
+| 13 | Use the new tables in `hash_join` of the library | more programs profit | E067, E072 | none for DuckDB | high | medium |
+
+The sources Barber et al. and Ross are checked and cited in the report. The other names are pointers from memory; check them before citing.
 
 ## Bounds from the profile of the 22 TPC-H queries (2026-12-25, state of E074, scale factor 10, 16 threads)
 
@@ -57,9 +78,9 @@ Raw data: `experiments/076-several-key-columns/raw/budget/`. The classes come fr
 | DuckDB's row format and hashing | 11.3 % | in part joins that DuckDB keeps, in part aggregations |
 | Aggregation | 10.0 % | join and aggregation in one step |
 | DuckDB's joins | 6.2 % | more replaced joins: queries 9, 21, 22, 20, 4 |
-| Filters that joins send to the scans | 5.5 % | exact bitmap as filter |
+| Filters that joins send to the scans | 5.5 % | nothing known: the filters are exact already |
 | Our joins | 3.0 % | SIMD, smaller data, compiler flags for our code |
 | Other | 28.9 % | strings, comparisons, copies |
 
-Order that follows for TPC-H: more replaced joins first (two key columns, then semi and anti joins), then the filters. SIMD and smaller tuples can
-only show in the single joins and the join shapes.
+The table is older than E076 to E078, which replaced most of DuckDB's joins; rank 1 above renews it. SIMD and smaller tuples can only show in the
+single joins and the join shapes, because our joins take 3 % of the time.
