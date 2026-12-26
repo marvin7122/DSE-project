@@ -407,3 +407,9 @@ Lesson: a comparison of results does not show that the new code ran; the test mu
 GCC compares the four keys of a bucket one after the other, so AVX2 instructions now do it at once. Joins on sparse unique keys with one build
 column take 24 % less time with one thread and 7 % less with 16. TPC-H does not change, because it hardly runs this code. Lesson: work of the processor
 between two cache misses is not free, even if the probe waits for main memory most of the time. `experiments/079-simd-bucket-compare/`.
+
+## E080 Pack several key columns with simpler loops (2026-12-26): kept
+
+The loop that packs key columns wrote one flag per row as a byte. A pointer to bytes may refer to any object, so GCC could not use SIMD. With flags of 64 bits and
+a separate loop for plain columns it does. The function takes about a quarter of its time, query 9 8 % less with one thread and 4 % less with 16.
+Lesson: the type of a small helper array can decide whether the whole loop uses SIMD. `experiments/080-key-packing/`.

@@ -1,0 +1,17 @@
+query,unchained,repetition,seconds
+partsupp_lineitem,true,0,0.188
+partsupp_lineitem,false,0,0.290
+partsupp_lineitem,true,1,0.129
+partsupp_lineitem,false,1,0.285
+partsupp_lineitem,true,2,0.134
+partsupp_lineitem,false,2,0.271
+partsupp_lineitem,true,3,0.127
+partsupp_lineitem,false,3,0.273
+tpch9,true,0,0.116
+tpch9,false,0,0.168
+tpch9,true,1,0.097
+tpch9,false,1,0.168
+tpch9,true,2,0.103
+tpch9,false,2,0.173
+tpch9,true,3,0.096
+tpch9,false,3,0.165

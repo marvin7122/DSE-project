@@ -33,6 +33,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Build column in the tuple instead of a row address | - | kept, E064: lineitem with part -30 % (SF 10) |
 | Fewer branches | First two tuples compared without a branch | - | kept, E045: one match per probe -17 % (KPI) |
 | SIMD | Compare all keys of a bucket at once (AVX2) | Ross 2007 | kept, E079: sparse unique keys -24 % with one thread, -7 % with 16 |
+| SIMD | Pack several key columns with loops that the compiler can vectorize | profile | kept, E080: query 9 -8 % with one thread, -4 % with 16 |
 | Compiler | Newer instruction set (x86-64-v4) | - | rejected, E075: no effect. GCC does not use SIMD for the comparison in a bucket (E079) |
 | Less work before the join | Filter tags in the directory, tested with fewer instructions | paper | kept, E029: no match -23 % (KPI) |
 | | Range, bitmap and Bloom filter for the scan of the probe side | DuckDB | kept, E061: most of the first deficit in TPC-H |
@@ -53,10 +54,9 @@ Bound: the largest possible gain, from the profile below or from an experiment. 
 
 | Rank | Technique | Family | Source | Bound | Chance | Effort |
 |---|---|---|---|---|---|---|
-| 1 | E080: pack several key columns with simpler loops | SIMD | profile | 1.7 % of TPC-H; 8 to 9 % of queries 9 and 21 | high | done, being measured |
-| 2 | E081: aggregation on dense keys in arrays (not a join, own setting) | better algorithm | Barber et al. 2014 | about 11 % of TPC-H (query 18) | high | written, not measured |
-| 3 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 1.3 % of TPC-H | medium | medium |
-| 4 | Profile-guided and link-time optimization of the extension | compiler | GCC manual | part of 8.5 % of TPC-H (our joins) | low | low |
+| 1 | E081: aggregation on dense keys in arrays (not a join, own setting) | better algorithm | Barber et al. 2014 | about 11 % of TPC-H (query 18) | high | written, not measured |
+| 2 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 1.3 % of TPC-H | medium | medium |
+| 3 | E082: profile-guided optimization of the extension | compiler | GCC manual | part of 8.5 % of TPC-H (our joins) | low | in the queue |
 | 5 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | part of 8.5 % of TPC-H; more for small tables | medium | high |
 | 6 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | 10 % of TPC-H (all aggregation), less what E081 takes | medium | high |
 | 7 | Read build columns only when a later operator needs them | less work after the join | Abadi et al. 2007 | part of 9.9 % (rows and hashing, mostly aggregation) | medium | high |

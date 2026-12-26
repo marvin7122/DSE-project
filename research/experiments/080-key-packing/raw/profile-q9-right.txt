@@ -1,0 +1,14 @@
+== right 16 threads unchained=true
+    16.69%  right    right                 [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, duck
+     8.22%  right    right                 [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_uniq
+     7.88%  right    right                 [.] dse::PackedKeys::add_column(Vector&, dse::KeyPart const&)
+     6.48%  right    [unknown]             [k] 0xffffffff8efeec57
+     5.83%  right    right                 [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::mark_prese
+     4.72%  right    right                 [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, Operato
+     3.17%  right    right                 [.] void BitpackingScanPartial<long, long, unsigned long>(ColumnSegment&, ColumnScanState&, unsigned long, Vec
+     1.70%  right    right                 [.] duckdb_fastpforlib::internal::__fastunpack17(unsigned int const*, unsigned long*)
+     1.43%  right    right                 [.] duckdb_fastpforlib::internal::__fastunpack21(unsigned int const*, unsigned long*)
+     1.41%  right    right                 [.] duckdb_fastpforlib::internal::__fastunpack24(unsigned int const*, unsigned long*)
+     1.33%  right    right                 [.] duckdb_fsst_decompress
+     1.21%  right    right                 [.] long DeltaDecode<long, unsigned long>(array_ptr<long, false>, long)
+     1.20%  right    right                 [.] void TupleDataTemplatedGather<long>(TupleDataLayout const&, Vector&, unsigned long, SelectionVector const&

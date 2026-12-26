@@ -1,7 +1,8 @@
 #include "key_packing.h"
 
-#include <bit>      // std::bit_width
-#include <cassert>  // assert
+#include <bit>         // std::bit_width
+#include <cassert>     // assert
+#include <functional>  // std::identity
 
 #include "duckdb/storage/statistics/numeric_stats.hpp"  // duckdb::NumericStats
 #include "key_types.h"                                  // dse::call_with_key_type
@@ -65,21 +66,35 @@ std::optional<std::vector<KeyPart>> choose_key_parts(const duckdb::vector<duckdb
 void PackedKeys::add_column(duckdb::Vector& column, const KeyPart& part) {
   duckdb::UnifiedVectorFormat column_format{};
   column.ToUnifiedFormat(column_format);
-  const bool can_have_null = column_format.validity.CanHaveNull();
   call_with_key_type(column.GetType().InternalType(), [&]<typename T>() {
     // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
     const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
-    for (const std::size_t row_index : std::views::iota(std::size_t{0}, key_bits_.size())) {
-      const duckdb::idx_t value_index = column_format.sel->get_index(row_index);
-      // The value of a row with NULL is not defined, but it can be read. Negative numbers keep their sign bits, as in
-      // `find_key_range`.
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic,bugprone-signed-char-misuse)
-      const auto value = static_cast<std::uint64_t>(values[value_index]);
-      const std::uint64_t distance = value - part.smallest_value;
-      const bool is_valid = !can_have_null || column_format.validity.RowIsValid(value_index);
-      key_bits_[row_index] |= distance << part.shift;
-      can_match_[row_index] &=
-          static_cast<std::uint8_t>(static_cast<unsigned>(is_valid) & static_cast<unsigned>(distance <= part.span));
+    // Add the value with the index `get_value_index(r)` to the key of every row `r`, if `is_valid(index)` holds.
+    const auto add_values = [values, part, keys = std::span{key_bits_}, masks = std::span{match_masks_}](
+                                auto get_value_index, auto is_valid) {
+      for (const std::size_t row_index : std::views::iota(std::size_t{0}, keys.size())) {
+        const std::size_t value_index = get_value_index(row_index);
+        // The value of a row with NULL is not defined, but it can be read. Negative numbers keep their sign bits, as in
+        // `find_key_range`.
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic,bugprone-signed-char-misuse)
+        const std::uint64_t distance = static_cast<std::uint64_t>(values[value_index]) - part.smallest_value;
+        keys[row_index] |= distance << part.shift;
+        masks[row_index] &= is_valid(value_index) && distance <= part.span ? kCanMatch : kCannotMatch;
+      }
+    };
+    // Optimization E080: the compiler does not separate the cases by itself, and the plain one can use SIMD.
+    // Evidence: research/experiments/080-key-packing/.
+    const auto get_listed_index = [&column_format](std::size_t row_index) -> std::size_t {
+      return column_format.sel->get_index(row_index);
+    };
+    const auto is_always_valid = [](std::size_t /*value_index*/) { return true; };
+    if (column_format.validity.CanHaveNull()) {
+      add_values(get_listed_index,
+                 [&column_format](std::size_t value_index) { return column_format.validity.RowIsValid(value_index); });
+    } else if (column_format.sel->IsSet()) {
+      add_values(get_listed_index, is_always_valid);
+    } else {
+      add_values(std::identity{}, is_always_valid);
     }
   });
 }
@@ -88,7 +103,7 @@ void PackedKeys::add_column(duckdb::Vector& column, const KeyPart& part) {
 void PackedKeys::read_chunk(duckdb::DataChunk& chunk, std::span<const KeyColumn> key_columns,
                             duckdb::idx_t KeyColumn::*side) {
   key_bits_.assign(chunk.size(), 0);
-  can_match_.assign(chunk.size(), 1);
+  match_masks_.assign(chunk.size(), kCanMatch);
   for (const KeyColumn& key_column : key_columns) {
     add_column(chunk.data[key_column.*side], key_column.part);
   }

@@ -1,0 +1,16 @@
+== pack 16 threads unchained=true
+    16.28%  pack     pack                  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, duck
+     8.86%  pack     pack                  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_uniq
+     7.09%  pack     [unknown]             [k] 0xffffffff8efeec57
+     6.80%  pack     pack                  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::mark_prese
+     4.85%  pack     pack                  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, Operato
+     3.19%  pack     pack                  [.] void BitpackingScanPartial<long, long, unsigned long>(ColumnSegment&, ColumnScanState&, unsigned long, Vec
+     1.91%  pack     pack                  [.] dse::PackedKeys::add_column(Vector&, dse::KeyPart const&)
+     1.81%  pack     pack                  [.] duckdb_fastpforlib::internal::__fastunpack17(unsigned int const*, unsigned long*)
+     1.60%  pack     pack                  [.] duckdb_fastpforlib::internal::__fastunpack21(unsigned int const*, unsigned long*)
+     1.56%  pack     pack                  [.] duckdb_fastpforlib::internal::__fastunpack24(unsigned int const*, unsigned long*)
+     1.48%  pack     pack                  [.] duckdb_fsst_decompress
+     1.38%  pack     pack                  [.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, unsigned long*)
+     1.35%  pack     pack                  [.] void TupleDataTemplatedGather<long>(TupleDataLayout const&, Vector&, unsigned long, SelectionVector const&
+     1.26%  pack     pack                  [.] long DeltaDecode<long, unsigned long>(array_ptr<long, false>, long)
+     1.21%  pack     pack                  [.] duckdb_fastpforlib::internal::__fastunpack13(unsigned int const*, unsigned long*)

@@ -2,7 +2,7 @@
 #define DSE_KEY_PACKING_H
 
 #include <cstddef>   // std::size_t
-#include <cstdint>   // std::uint8_t, std::uint64_t
+#include <cstdint>   // std::uint64_t
 #include <optional>  // std::optional
 #include <ranges>    // std::views::iota
 #include <span>      // std::span
@@ -42,8 +42,13 @@ struct KeyColumn {
 // Represents the packed keys of the rows of one chunk.
 class PackedKeys {
  private:
+  static constexpr std::uint64_t kCanMatch = ~std::uint64_t{0};  // All bits are set.
+  static constexpr std::uint64_t kCannotMatch = 0;               // No bit is set.
+
   std::vector<std::uint64_t> key_bits_{};  // `key_bits_[r]` = the key of row `r`; meaningless without a match.
-  std::vector<std::uint8_t> can_match_{};  // `can_match_[r]` = 1 if row `r` can have a match, or else 0.
+  // `match_masks_[r]` = `kCanMatch` if row `r` can have a match, or else `kCannotMatch`. The masks have the size of the
+  // keys, so that one SIMD instruction handles as many masks as keys.
+  std::vector<std::uint64_t> match_masks_{};
 
   //______________________________________________________________________________________
   // Add the values of `column` as the part `part` to the keys of all rows.
@@ -56,12 +61,12 @@ class PackedKeys {
 
   //______________________________________________________________________________________
   // Return whether row `row_index` can have a match: no key column is NULL or outside of its range.
-  [[nodiscard]] bool can_match(std::size_t row_index) const { return can_match_[row_index] != 0; }
+  [[nodiscard]] bool can_match(std::size_t row_index) const { return match_masks_[row_index] != kCannotMatch; }
 
   //______________________________________________________________________________________
   // Return the key of row `row_index`, or `absent_key` if the row has no match because of NULL or its range.
   [[nodiscard]] JoinKey get_key_or(std::size_t row_index, JoinKey absent_key) const {
-    return can_match_[row_index] != 0 ? JoinKey{key_bits_[row_index]} : absent_key;
+    return match_masks_[row_index] != kCannotMatch ? JoinKey{key_bits_[row_index]} : absent_key;
   }
 
   //______________________________________________________________________________________
@@ -69,7 +74,7 @@ class PackedKeys {
   template <typename OnKey>
   void visit(OnKey on_key) const {
     for (const std::size_t row_index : std::views::iota(std::size_t{0}, key_bits_.size())) {
-      if (can_match_[row_index] != 0) {
+      if (match_masks_[row_index] != kCannotMatch) {
         on_key(row_index, JoinKey{key_bits_[row_index]});
       }
     }
