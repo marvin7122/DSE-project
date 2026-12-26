@@ -73,7 +73,8 @@ The sources Barber et al. and Ross are checked and cited in the report. The othe
 
 ## Pool of further ideas (collected 2026-12-26, by stage, not bounded yet)
 
-An idea moves to the ranked list once a profile or a count gives its bound. "First" marks the ones to bound first. Ideas without a source come from our own
+The list is not complete and cannot be. New ideas come from three questions per stage: which resource limits it (cache, address translation, bandwidth,
+instructions, branches, threads), can the work be avoided, and can the data decide at run time? An idea moves to the ranked list once a profile or a count gives its bound. "First" marks the ones to bound first. Ideas without a source come from our own
 code and profiles.
 
 | No. | Stage | Idea | Source | Note |
@@ -103,6 +104,30 @@ code and profiles.
 | 33 | Compiler | Order of the machine code by a profile (BOLT) | - | small loops gain little |
 | 34 | Aggregation | More functions and smaller ranges in the dense aggregation (`min`, `max`, `avg`) | E081 | not a join |
 | 35 | Measurement | Time in microseconds and hardware counters per experiment | - | first; no gain by itself, but changes below 2 % become visible |
+| 36 | Hash function | Cheaper hash (one multiplication, or key bits directly) for keys that are already spread | - | first; E037 tested only the number of CRC steps |
+| 37 | Hash function | Hash all keys of a chunk in one SIMD loop before the lookup | - | the CRC instruction has no SIMD form, so this needs another hash |
+| 38 | Hash function | Perfect hash function for small build sides that do not change | - | no collisions, slower build |
+| 39 | Instructions | Unroll the probe loop and keep its state in registers | - | E052 did this in the library, not in the extension |
+| 40 | Instructions | Compile a join for the exact columns of a query | - | large change; DuckDB does not generate code |
+| 41 | Branches | Choose between a loop with and without branches by the measured share of matches | - | first; cheap, the share is known after the first chunk |
+| 42 | Memory bandwidth | Compress collected tuples (distances to the last key) | - | with 16 threads, bandwidth limits more than waiting |
+| 43 | Memory bandwidth | Aggregate or remove duplicates before the build side is stored | - | only build sides with many duplicates |
+| 44 | Memory bandwidth | Return freed memory later, and not inside of the query | - | first; freeing takes several ms for large build sides |
+| 45 | Address translation | Huge pages for DuckDB's row storage and buffers as well | - | first; the rows of E085 lie in ordinary pages |
+| 46 | Address translation | Fewer partitions at once than the processor has TLB entries | - | E016 and E047 tested sizes without counting TLB misses |
+| 47 | Avoided work | Leave the join out if it cannot change the result (foreign key, no build column used) | - | first; check whether DuckDB does this already |
+| 48 | Avoided work | Stop the probe early for `LIMIT` and `EXISTS` | - | semi joins do this per key already |
+| 49 | Avoided work | Reuse a table that two joins of a query build equally | - | TPC-H 21 reads lineitem three times |
+| 50 | Avoided work | Skip whole blocks of the probe side by the exact set of build keys | - | DuckDB skips by smallest and largest value |
+| 51 | Order of work | Order of several joins on one probe side by the measured share of matches | - | related to predicate transfer (28) |
+| 52 | Order of work | Probe several tables in one loop instead of one operator per join | - | saves copying chunks between joins |
+| 53 | Adaptive | Choose prefetch distance and block size while the query runs | - | E039 fixed them for one server |
+| 54 | Adaptive | Switch the table when the statistics turn out wrong | - | robustness more than speed |
+| 55 | Parallelism | Partition the probe side per thread in the extension | - | E036 and E057 did it in the library: half the time for two large joins |
+| 56 | Parallelism | Overlap the build of independent joins | - | DuckDB builds them one after the other where the plan allows it |
+| 57 | Parallelism | Counters and states of different threads never in one cache line | - | first; only a check of the code |
+| 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
+| 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.
