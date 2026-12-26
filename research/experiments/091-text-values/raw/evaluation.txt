@@ -1,0 +1,27 @@
+text/sink: 16 rounds, median 1.0055 min 0.9374 max 1.0926
+control/sink: 16 rounds, median 1.0007 min 0.9333 max 1.0838
+control: median of sums ours 0.914 s, DuckDB 1.251 s
+sink: median of sums ours 0.912 s, DuckDB 1.248 s
+text: median of sums ours 0.931 s, DuckDB 1.252 s
+1threads per-round medians in ms, extension
+  sparse_one_column           sink 510/560/562/558  text 558/558/561/561  change +0.1%  all faster False
+  sparse_one_null             sink 521/530/533/519  text 528/529/520/530  change +0.6%  all faster False
+  sparse_three_columns        sink 1094/1100/1099/1097  text 1091/1104/1102/1105  change +0.5%  all faster False
+  sparse_text                 sink 1037/1000/1015/1009  text 1278/1283/1271/1274  change +26.1%  all faster False
+  sparse_ten_percent_match    sink 651/652/654/655  text 652/652/652/653  change -0.2%  all faster False
+  sparse_duplicates           sink 416/422/418/419  text 480/482/479/481  change +14.8%  all faster False
+  dense_duplicates            sink 319/311/309/311  text 318/310/319/312  change +1.3%  all faster False
+  dense_skewed                sink 271/272/269/269  text 272/276/274/271  change +1.1%  all faster False
+  dense_three_columns         sink 1262/1260/1265/1256  text 1251/1256/1267/1265  change -0.0%  all faster False
+  dense_orders_three_columns  sink 676/682/677/678  text 590/591/594/587  change -12.8%  all faster True
+16threads per-round medians in ms, extension
+  sparse_one_column           sink 89/89/88/88  text 88/90/89/88  change +0.0%  all faster False
+  sparse_one_null             sink 91/91/89/91  text 89/90/91/92  change -0.5%  all faster False
+  sparse_three_columns        sink 154/155/153/150  text 148/151/149/148  change -3.3%  all faster False
+  sparse_text                 sink 158/154/155/156  text 162/162/166/163  change +4.5%  all faster False
+  sparse_ten_percent_match    sink 98/99/98/98  text 100/99/99/99  change +1.0%  all faster False
+  sparse_duplicates           sink 69/71/69/67  text 73/72/73/73  change +5.8%  all faster False
+  dense_duplicates            sink 44/45/44/47  text 44/44/44/44  change -1.1%  all faster False
+  dense_skewed                sink 43/44/40/40  text 43/42/43/41  change +2.4%  all faster False
+  dense_three_columns         sink 125/125/125/125  text 125/125/124/123  change -0.4%  all faster False
+  dense_orders_three_columns  sink 102/99/99/99  text 104/97/102/97  change +0.5%  all faster False

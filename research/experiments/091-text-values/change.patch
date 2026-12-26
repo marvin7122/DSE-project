@@ -1,0 +1,383 @@
+diff --git a/duckdb_extension/src/physical_unchained_join.cpp b/duckdb_extension/src/physical_unchained_join.cpp
+index a47c397..3173162 100644
+--- a/duckdb_extension/src/physical_unchained_join.cpp
++++ b/duckdb_extension/src/physical_unchained_join.cpp
+@@ -20,8 +20,10 @@
+ 
+ #include "build_team.h"                                       // dse::make_build_team
+ #include "dense_key_table.h"                                  // dse::BasicDenseKeyTable, dse::KeyRange
++#include "duckdb/common/allocator.hpp"                        // duckdb::BufferAllocator
+ #include "duckdb/common/enums/memory_tag.hpp"                 // duckdb::MemoryTag
+ #include "duckdb/common/types/row/tuple_data_collection.hpp"  // duckdb::TupleDataCollection
++#include "duckdb/common/types/string_heap.hpp"                // duckdb::StringHeap
+ #include "duckdb/execution/physical_plan_generator.hpp"       // duckdb::PhysicalPlanGenerator
+ #include "join_table.h"                                       // dse::JoinTable, dse::build_table
+ #include "join_tuple.h"                                       // dse::ProbeTuple, dse::collect_values
+@@ -29,7 +31,7 @@
+ #include "key_types.h"     // dse::NarrowTuple, dse::WideTuple, dse::call_with_key_type
+ #include "row_storage.h"   // dse::RowsOfThread, dse::gather_rows, dse::make_row_layout
+ #include "scan_filters.h"  // dse::push_scan_filters
+-#include "tuple_values.h"  // dse::TuplePosition, dse::mark_nulls, dse::write_tuple_values, dse::write_values
++#include "tuple_values.h"  // dse::TuplePosition, dse::mark_nulls, dse::write_tuple_values, dse::write_texts, ...
+ #include "worker_team.h"   // dse::WorkerTeam
+ 
+ namespace dse {
+@@ -50,6 +52,15 @@ static_assert(kValueCount<NarrowTuple> == 1 && kValueCount<WideTuple> == kLarges
+ constexpr std::size_t kTuplesPerBlock = 4096;
+ static_assert(kTuplesPerBlock >= STANDARD_VECTOR_SIZE, "The tuples of one chunk must fit into one block.");
+ 
++//______________________________________________________________________________________
++// Return the number of values of a build tuple that `value_columns` need.
++std::size_t count_values(const duckdb::vector<ValueColumn>& value_columns) {
++  return std::transform_reduce(
++      value_columns.begin(), value_columns.end(), std::size_t{0}, std::plus{}, [](const ValueColumn& column) {
++        return std::holds_alternative<TextPlace>(column.place) ? std::size_t{2} : std::size_t{1};
++      });
++}
++
+ //______________________________________________________________________________________
+ // Call `on_key(row_index, key)` for every row of `key_column` whose key is not NULL, for a column of the C++ type `T`.
+ template <typename T, typename OnKey>
+@@ -99,7 +110,9 @@ struct BuildSideState : public duckdb::GlobalSinkState {
+   std::optional<duckdb::TupleDataCollection>
+       rows{};                                      // The pinned rows of the build side; empty if they have no column.
+   std::vector<std::vector<Tuple>> tuple_blocks{};  // The build tuples of all finished threads.
+-  std::optional<KeyRange> key_range{};             // The range of the keys of all tuples; empty if there is none.
++  // The texts that the tuples of all finished threads refer to; the output of the join refers to them, too.
++  std::vector<duckdb::unique_ptr<duckdb::StringHeap>> text_heaps{};
++  std::optional<KeyRange> key_range{};  // The range of the keys of all tuples; empty if there is none.
+   // `null_positions[v]` = the tuples whose value `v` is NULL.
+   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
+   // `null_markers[v]` = the number that stands for NULL in value `v`, if a tuple has NULL there.
+@@ -123,6 +136,8 @@ struct BuildPartState : public duckdb::LocalSinkState {
+   std::optional<RowsOfThread> stored_rows{};       // The rows; empty if they have no column.
+   std::vector<std::vector<Tuple>> tuple_blocks{};  // One tuple per row; only the last block has free places.
+   std::optional<KeyRange> key_range{};             // The range of the keys of all tuples; empty if there is none.
++  // Holds the bytes of the texts in the tuples of this part; `Combine` hands it to the build side.
++  duckdb::unique_ptr<duckdb::StringHeap> text_heap;
+   // `null_positions[v]` = the tuples whose value `v` is NULL.
+   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
+   PackedKeys packed_keys{};  // The keys of the current chunk if there are several key columns.
+@@ -134,7 +149,8 @@ struct BuildPartState : public duckdb::LocalSinkState {
+ 
+   //______________________________________________________________________________________
+   // Construct an empty part for rows with columns of the types `row_types`, or without rows if there is none.
+-  BuildPartState(duckdb::ClientContext& context, const duckdb::vector<duckdb::LogicalType>& row_types) {
++  BuildPartState(duckdb::ClientContext& context, const duckdb::vector<duckdb::LogicalType>& row_types)
++      : text_heap{duckdb::make_uniq<duckdb::StringHeap>(duckdb::BufferAllocator::Get(context))} {
+     if (!row_types.empty()) {
+       stored_rows.emplace(context, row_types);
+     }
+@@ -319,22 +335,31 @@ BuildOutput split_build_output(const JoinColumns& join_columns,
+                                const duckdb::vector<duckdb::LogicalType>& build_types) {
+   BuildOutput build_output{};
+   duckdb::idx_t output_column = join_columns.probe_output_columns.size();
++  std::size_t value_count = 0;
++  bool has_unsupported_type = false;
+   for (const duckdb::idx_t input_column : join_columns.build_output_columns) {
+     const auto key_column = std::ranges::find(join_columns.key_columns, input_column, &KeyColumn::build_column);
+     if (key_column != join_columns.key_columns.end()) {
+       build_output.key_columns.push_back(
+           KeyOutputColumn{.probe_column = key_column->probe_column, .output_column = output_column});
+     } else {
+-      build_output.value_columns.push_back(ValueColumn{.input_column = input_column, .output_column = output_column});
++      // Optimization E091: a text is in the tuple as the two words of its `string_t`, so that a match needs no access
++      // to a row. Evidence: research/experiments/091-text-values/.
++      ValueColumn value_column{.input_column = input_column, .output_column = output_column};
++      const duckdb::PhysicalType type = build_types[input_column].InternalType();
++      if (type == duckdb::PhysicalType::VARCHAR) {
++        value_column.place = TextPlace{.first_value_index = value_count};
++        value_count += 2;
++      } else {
++        has_unsupported_type = has_unsupported_type || !fits_into_payload(type);
++        value_column.place = NumberPlace{.value_index = value_count};
++        ++value_count;
++      }
++      build_output.value_columns.push_back(value_column);
+     }
+     ++output_column;
+   }
+-  const bool fits_into_tuple =
+-      build_output.value_columns.size() <= kLargestValueCount &&
+-      std::ranges::all_of(build_output.value_columns, [&build_types](const ValueColumn& column) {
+-        return fits_into_payload(build_types[column.input_column].InternalType());
+-      });
+-  if (!fits_into_tuple) {
++  if (has_unsupported_type || value_count > kLargestValueCount) {
+     for (const ValueColumn& column : build_output.value_columns) {
+       build_output.row_input_columns.push_back(column.input_column);
+       build_output.row_output_columns.push_back(column.output_column);
+@@ -358,7 +383,8 @@ PhysicalUnchainedJoin<Tuple>::PhysicalUnchainedJoin(duckdb::PhysicalPlan& physic
+                              std::move(conditions), join_type,    logical_join.estimated_cardinality},
+       join_columns_{std::move(join_columns)},
+       build_output_{std::move(build_output)} {
+-  assert(build_output_.value_columns.size() <= kValueCount<Tuple> && "The values must fit into the build tuple.");
++  assert(count_values(build_output_.value_columns) <= kValueCount<Tuple> &&
++         "The values must fit into the build tuple.");
+   this->filter_pushdown = std::move(scan_filters);
+   this->children.push_back(sides.probe_side);
+   this->children.push_back(sides.build_side);
+@@ -429,15 +455,22 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
+   tuple_block.resize(first_tuple + key_count);
+   const std::span<Tuple> new_tuples = std::span{tuple_block}.subspan(first_tuple);
+   std::ranges::transform(chunk_keys, new_tuples.begin(), [](JoinKey key) { return Tuple{.key = key}; });
+-  std::size_t value_index = 0;
+   for (const ValueColumn& value_column : build_output_.value_columns) {
++    if (std::holds_alternative<TextPlace>(value_column.place)) {
++      // A text needs two values, so only the larger tuple can have a text column.
++      if constexpr (kValueCount<Tuple> > 1) {
++        write_tuple_texts(chunk.data[value_column.input_column], part.chunk_rows,
++                          std::get<TextPlace>(value_column.place).first_value_index, *part.text_heap, new_tuples);
++      }
++      continue;
++    }
++    const std::size_t value_index = std::get<NumberPlace>(value_column.place).value_index;
+     const std::vector<std::size_t> null_indices =
+         write_tuple_values(chunk.data[value_column.input_column], part.chunk_rows, value_index, new_tuples);
+     std::ranges::transform(
+         null_indices, std::back_inserter(part.null_positions[value_index]), [&](std::size_t null_index) {
+           return TuplePosition{.block_index = part.tuple_blocks.size() - 1, .tuple_index = first_tuple + null_index};
+         });
+-    ++value_index;
+   }
+   if (!part.stored_rows.has_value()) {
+     return duckdb::SinkResultType::NEED_MORE_INPUT;
+@@ -480,6 +513,7 @@ duckdb::SinkCombineResultType PhysicalUnchainedJoin<Tuple>::Combine(duckdb::Exec
+                            });
+   }
+   std::ranges::move(part.tuple_blocks, std::back_inserter(build_side.tuple_blocks));
++  build_side.text_heaps.push_back(std::move(part.text_heap));
+   return duckdb::SinkCombineResultType::FINISHED;
+ }
+ 
+@@ -569,10 +603,18 @@ duckdb::OperatorResultType PhysicalUnchainedJoin<Tuple>::ExecuteInternal(duckdb:
+     for (const KeyOutputColumn& key_column : build_output_.key_columns) {
+       write_probe_column(key_column.probe_column, key_column.output_column);
+     }
+-    for (const auto& [value_column, value_list, null_marker] :
+-         std::views::zip(build_output_.value_columns, state.matched_values, build_side.null_markers)) {
+-      write_values(std::span{value_list}.subspan(first_match, match_count), null_marker,
+-                   chunk.data[value_column.output_column]);
++    const auto get_values = [&state, first_match, match_count](std::size_t value_index) {
++      return std::span<const std::uint64_t>{state.matched_values.at(value_index)}.subspan(first_match, match_count);
++    };
++    for (const ValueColumn& value_column : build_output_.value_columns) {
++      duckdb::Vector& result_column = chunk.data[value_column.output_column];
++      if (std::holds_alternative<TextPlace>(value_column.place)) {
++        const std::size_t first_value_index = std::get<TextPlace>(value_column.place).first_value_index;
++        write_texts(get_values(first_value_index), get_values(first_value_index + 1), result_column);
++      } else {
++        const std::size_t value_index = std::get<NumberPlace>(value_column.place).value_index;
++        write_values(get_values(value_index), build_side.null_markers.at(value_index), result_column);
++      }
+     }
+     if (build_side.rows.has_value()) {
+       gather_rows(*build_side.rows, std::span{state.matched_values.front()}.subspan(first_match, match_count),
+@@ -595,7 +637,7 @@ duckdb::PhysicalOperator& plan_unchained_join(duckdb::PhysicalPlanGenerator& pla
+                                               duckdb::vector<duckdb::JoinCondition> conditions,
+                                               duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters) {
+   BuildOutput build_output = split_build_output(join_columns, sides.build_side.get().GetTypes());
+-  if (build_output.value_columns.size() <= kValueCount<NarrowTuple>) {
++  if (count_values(build_output.value_columns) <= kValueCount<NarrowTuple>) {
+     return planner.Make<PhysicalUnchainedJoin<NarrowTuple>>(logical_join, join_type, sides, std::move(join_columns),
+                                                             std::move(build_output), std::move(conditions),
+                                                             std::move(scan_filters));
+diff --git a/duckdb_extension/src/physical_unchained_join.h b/duckdb_extension/src/physical_unchained_join.h
+index 155bdc0..fdc08bd 100644
+--- a/duckdb_extension/src/physical_unchained_join.h
++++ b/duckdb_extension/src/physical_unchained_join.h
+@@ -1,7 +1,9 @@
+ #ifndef DSE_PHYSICAL_UNCHAINED_JOIN_H
+ #define DSE_PHYSICAL_UNCHAINED_JOIN_H
+ 
++#include <cstddef>     // std::size_t
+ #include <functional>  // std::reference_wrapper
++#include <variant>     // std::variant
+ 
+ #include "duckdb.hpp"
+ #include "duckdb/execution/operator/join/physical_comparison_join.hpp"  // duckdb::PhysicalComparisonJoin
+@@ -28,16 +30,28 @@ struct KeyOutputColumn {
+   duckdb::idx_t output_column{};  // The column of the result.
+ };
+ 
++// Represents where a build tuple holds a value of at most 64 bits: in one of its values.
++struct NumberPlace {
++  std::size_t value_index{};  // The value of the tuple.
++};
++
++// Represents where a build tuple holds a text (physical type `VARCHAR`): the two words of its `duckdb::string_t` are
++// two values of the tuple that follow each other.
++struct TextPlace {
++  std::size_t first_value_index{};  // The value of the tuple with the length and the prefix of the text.
++};
++
+ // Represents a build column whose values the build tuples hold.
+ struct ValueColumn {
+-  duckdb::idx_t input_column{};   // The column in the chunks of the build side.
+-  duckdb::idx_t output_column{};  // The column of the result.
++  duckdb::idx_t input_column{};                  // The column in the chunks of the build side.
++  duckdb::idx_t output_column{};                 // The column of the result.
++  std::variant<NumberPlace, TextPlace> place{};  // The kind of the column and its values in a tuple.
+ };
+ 
+ // Represents where the build columns of the result come from.
+ struct BuildOutput {
+   duckdb::vector<KeyOutputColumn> key_columns{};       // The columns of the result that hold a build key.
+-  duckdb::vector<ValueColumn> value_columns{};         // Element `v` = the column of value `v` of the build tuples.
++  duckdb::vector<ValueColumn> value_columns{};         // The columns that the build tuples hold, in their order.
+   duckdb::vector<duckdb::idx_t> row_input_columns{};   // The columns of the build side that the rows store.
+   duckdb::vector<duckdb::idx_t> row_output_columns{};  // `row_output_columns[c]` = where column `c` of the rows goes.
+   duckdb::vector<duckdb::LogicalType> row_types{};     // The types of the columns of the rows.
+@@ -52,9 +66,10 @@ struct BuildOutput {
+ // are dropped on both sides, because NULL is not equal to any key.
+ //
+ // The rows do not contain the build key: it equals the probe key of a match, so the output takes the key from the probe
+-// side. Evidence: research/experiments/066-*. If the output has at most three other build columns, and each fits into
+-// 64 bits, the build tuple holds their values, as in the paper. Evidence: research/experiments/064-* and 070-*.
+-// Otherwise, every thread stores the columns in DuckDB's row format, and the build tuple holds the address of the row.
++// side. Evidence: research/experiments/066-*. If the other build columns of the output need at most three values of 64
++// bits, one per column that fits into 64 bits and two per text, the build tuple holds them, as in the paper. Evidence:
++// research/experiments/064-*, 070-* and 091-*. Otherwise, every thread stores the columns in DuckDB's row format, and
++// the build tuple holds the address of the row.
+ //
+ // `Tuple` is `NarrowTuple` or `WideTuple`; `plan_unchained_join` chooses the smaller one that is sufficient.
+ //
+diff --git a/duckdb_extension/src/tuple_values.cpp b/duckdb_extension/src/tuple_values.cpp
+index b3b3ba9..c26cad3 100644
+--- a/duckdb_extension/src/tuple_values.cpp
++++ b/duckdb_extension/src/tuple_values.cpp
+@@ -1,8 +1,9 @@
+ #include "tuple_values.h"
+ 
+ #include <algorithm>    // std::ranges::any_of, std::ranges::transform
++#include <array>        // std::array
+ #include <atomic>       // std::atomic, std::memory_order_relaxed
+-#include <bit>          // std::bit_cast
++#include <bit>          // std::bit_cast, std::endian
+ #include <cassert>      // assert
+ #include <concepts>     // std::same_as
+ #include <type_traits>  // std::is_integral_v
+@@ -13,6 +14,15 @@ namespace dse {
+ 
+ namespace {
+ 
++// The two words of a `duckdb::string_t`: the length and the prefix, then the rest of the text or the pointer to it.
++using TextWords = std::array<std::uint64_t, 2>;
++static_assert(sizeof(duckdb::string_t) == sizeof(TextWords), "A text must have the size of two values.");
++static_assert(std::endian::native == std::endian::little, "The length of a text is the low half of its first word.");
++
++// The first word that stands for NULL: length 0 and a prefix that is not zero. No valid `duckdb::string_t` has it,
++// because DuckDB fills the unused bytes of a short text with zeros.
++constexpr std::uint64_t kNullTextFirstWord = 0xffff'ffff'0000'0000;
++
+ //______________________________________________________________________________________
+ // Call `function.template operator()<T>()` for the C++ type `T` of the physical type `type`.
+ // Requires: `fits_into_payload(type)`.
+@@ -90,6 +100,31 @@ std::vector<std::size_t> write_tuple_values(const duckdb::Vector& column, const
+   return null_indices;
+ }
+ 
++//______________________________________________________________________________________________________________________
++template <typename Tuple>
++void write_tuple_texts(const duckdb::Vector& column, const duckdb::SelectionVector& rows, std::size_t first_value_index,
++                       duckdb::StringHeap& text_heap, std::span<Tuple> tuples) {
++  assert(column.GetType().InternalType() == duckdb::PhysicalType::VARCHAR && "write_tuple_texts() got no text column.");
++  duckdb::UnifiedVectorFormat texts{};
++  column.ToUnifiedFormat(texts);
++  // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
++  const duckdb::string_t* const text_data = duckdb::UnifiedVectorFormat::GetData<duckdb::string_t>(texts);
++  std::size_t tuple_index = 0;
++  for (Tuple& tuple : tuples) {
++    const duckdb::idx_t row_index = texts.sel->get_index(rows.get_index(tuple_index));
++    TextWords words{kNullTextFirstWord, 0};
++    // The memory of a NULL can be uninitialized, so it is not read.
++    if (texts.validity.RowIsValid(row_index)) {
++      // `AddBlob` copies only a text that the `string_t` does not contain.
++      words = std::bit_cast<TextWords>(
++          text_heap.AddBlob(text_data[row_index]));  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
++    }
++    get_value(tuple, first_value_index) = std::get<0>(words);
++    get_value(tuple, first_value_index + 1) = std::get<1>(words);
++    ++tuple_index;
++  }
++}
++
+ //______________________________________________________________________________________________________________________
+ template <typename Tuple>
+ Payload mark_nulls(std::vector<std::vector<Tuple>>& tuple_blocks, std::span<const TuplePosition> null_positions,
+@@ -137,11 +172,36 @@ void write_values(std::span<const std::uint64_t> payloads, std::optional<Payload
+   duckdb::FlatVector::SetSize(result, payloads.size());
+ }
+ 
++//______________________________________________________________________________________________________________________
++void write_texts(std::span<const std::uint64_t> first_words, std::span<const std::uint64_t> second_words,
++                 duckdb::Vector& result) {
++  assert(first_words.size() == second_words.size() && "Every text needs both of its words.");
++  assert(first_words.size() <= STANDARD_VECTOR_SIZE && "The texts must fit into one vector.");
++  assert(result.GetType().InternalType() == duckdb::PhysicalType::VARCHAR && "write_texts() got no text vector.");
++  const std::span<duckdb::string_t> texts{duckdb::FlatVector::GetDataMutable<duckdb::string_t>(result),
++                                          first_words.size()};
++  std::ranges::transform(first_words, second_words, texts.begin(),
++                         [](std::uint64_t first_word, std::uint64_t second_word) {
++                           return std::bit_cast<duckdb::string_t>(TextWords{first_word, second_word});
++                         });
++  duckdb::idx_t row_index = 0;
++  for (const std::uint64_t first_word : first_words) {
++    if (first_word == kNullTextFirstWord) {
++      duckdb::FlatVector::SetNull(result, row_index, true);
++    }
++    ++row_index;
++  }
++  duckdb::FlatVector::SetSize(result, first_words.size());
++}
++
+ // The functions are compiled here for the two kinds of build tuples.
+ template std::vector<std::size_t> write_tuple_values(const duckdb::Vector&, const duckdb::SelectionVector&, std::size_t,
+                                                      std::span<NarrowTuple>);
+ template std::vector<std::size_t> write_tuple_values(const duckdb::Vector&, const duckdb::SelectionVector&, std::size_t,
+                                                      std::span<WideTuple>);
++// A text needs two values, so only the larger tuple holds one.
++template void write_tuple_texts(const duckdb::Vector&, const duckdb::SelectionVector&, std::size_t, duckdb::StringHeap&,
++                                std::span<WideTuple>);
+ template Payload mark_nulls(std::vector<std::vector<NarrowTuple>>&, std::span<const TuplePosition>, std::size_t,
+                             WorkerTeam&);
+ template Payload mark_nulls(std::vector<std::vector<WideTuple>>&, std::span<const TuplePosition>, std::size_t,
+diff --git a/duckdb_extension/src/tuple_values.h b/duckdb_extension/src/tuple_values.h
+index 20a89ea..fead3d6 100644
+--- a/duckdb_extension/src/tuple_values.h
++++ b/duckdb_extension/src/tuple_values.h
+@@ -8,8 +8,9 @@
+ #include <vector>    // std::vector
+ 
+ #include "duckdb.hpp"
+-#include "join_tuple.h"   // dse::JoinKey, dse::Payload
+-#include "worker_team.h"  // dse::WorkerTeam
++#include "duckdb/common/types/string_heap.hpp"  // duckdb::StringHeap
++#include "join_tuple.h"                         // dse::JoinKey, dse::Payload
++#include "worker_team.h"                        // dse::WorkerTeam
+ 
+ namespace dse {
+ 
+@@ -47,6 +48,22 @@ template <typename Tuple>
+ // elements.
+ void write_values(std::span<const std::uint64_t> payloads, std::optional<Payload> null_marker, duckdb::Vector& result);
+ 
++//______________________________________________________________________________________________________________________
++// Write the texts of `column` as the values `first_value_index` and `first_value_index + 1` of all `tuples`: tuple `i`
++// gets the text in row `rows[i]`, or words that stand for NULL. The bytes of a text that its `duckdb::string_t` does
++// not contain are copied into `text_heap`, so the heap must live as long as the values are read. Requires: the physical
++// type of `column` is `VARCHAR`, and the tuples have more than `first_value_index + 1` values.
++template <typename Tuple>
++void write_tuple_texts(const duckdb::Vector& column, const duckdb::SelectionVector& rows, std::size_t first_value_index,
++                       duckdb::StringHeap& text_heap, std::span<Tuple> tuples);
++
++//______________________________________________________________________________________________________________________
++// Write the texts whose words are `first_words` and `second_words` to the first rows of `result`, a flat vector, and
++// set its size. The texts refer to the heap that `write_tuple_texts` got. Requires: the physical type of `result` is
++// `VARCHAR`, and both lists have the same length of at most `STANDARD_VECTOR_SIZE`.
++void write_texts(std::span<const std::uint64_t> first_words, std::span<const std::uint64_t> second_words,
++                 duckdb::Vector& result);
++
+ }  // namespace dse
+ 
+ #endif  // DSE_TUPLE_VALUES_H

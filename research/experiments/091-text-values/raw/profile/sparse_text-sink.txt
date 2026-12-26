@@ -1,0 +1,14 @@
+    29.79%  [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_unique_matches<dse::S
+    25.20%  [.] void TupleDataTemplatedGather<string_t>(TupleDataLayout const&, Vector&, unsigned long, SelectionVector const&, unsigned long, Vector&, SelectionVector co
+     4.03%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, AggregateInputData&, Clust
+     3.20%  [.] duckdb_fsst_decompress
+     2.83%  [k] 0xffffffff8efeec57
+     2.81%  [.] dict_fsst::CompressedStringScanState::FetchStringFromDict(Vector&, unsigned int, unsigned long)
+     1.67%  [.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>,
+     1.54%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollect
+     1.42%  [.] dict_fsst::CompressedStringScanState::Select(Vector&, unsigned long, unsigned long, SelectionVector const&, unsigned long)
+     1.21%  [.] void TupleDataValueStore<string_t>(string_t const&, unsigned char* const restrict&, unsigned long const&, unsigned char*&)
+     1.20%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     1.03%  [.] duckdb_fastpforlib::internal::__fastunpack25(unsigned int const*, unsigned long*)
+     1.02%  [k] 0xffffffff8f2011d3
+     0.95%  [.] Checksum(unsigned char const*, unsigned long)

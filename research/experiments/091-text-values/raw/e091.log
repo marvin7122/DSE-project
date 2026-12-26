@@ -1,0 +1,9 @@
+rc 0 13:55:20
+0 failures
+ok: 316
+daily rc 0
+100% tests passed, 0 tests failed out of 145
+start shapes-1 13:57:39 load 1.25 3.38 3.73
+start shapes-16 14:09:45 load 1.00 1.20 2.23
+start tpch 14:13:29 load 1.10 2.77 2.82
+end 14:21:26 load 13.07 10.20 6.40

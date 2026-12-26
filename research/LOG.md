@@ -473,3 +473,9 @@ less time with one thread and 6 % less with 16, dense keys with duplicates 0 to 
 The build appended keys and tuples row by row. Writing into lists of the right length takes 3 to 5 % off the join of lineitem with orders with one thread and 1 %
 with 16. TPC-H does not change. Measured on top of E089. Lesson: a change of the build shows only in joins whose build side is large, so the total of TPC-H cannot
 show it. `experiments/090-sink-loops/`.
+
+## E091 Text values in the build tuple (2026-12-26): rejected
+
+A text in the tuple as the two words of its `string_t` removes the read of the row, but makes the tuple 32 instead of 16 bytes. `sparse_text` takes 26 % more time
+with one thread and 5 % more with 16, TPC-H does not change (1.0055). Lesson: with sparse keys, a wider tuple costs more than one read of a row, so compare the
+two before removing the read. `experiments/091-text-values/`.

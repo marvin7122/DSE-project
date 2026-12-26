@@ -31,4 +31,14 @@ CREATE TABLE typed_rows AS
          ((i * 7919) % 100000)::UBIGINT AS u64, DATE '1970-01-01' + ((i * 7919) % 100000)::INTEGER AS day,
          ((i * 7919) % 100000)::HUGEINT AS k128, i AS id
   FROM range(20000) AS r(i);
+-- Texts on the build side: short ones are inside of DuckDB's `string_t` (at most 12 bytes), long ones are not. The keys
+-- below 50000 have two rows each.
+CREATE TABLE text_rows AS
+  SELECT i % 150000 AS k, i AS id, 's' || i AS short_text, 'a long text of build row ' || i AS long_text,
+         CASE i % 3 WHEN 0 THEN 's' || i WHEN 1 THEN 'a long text of build row ' || i ELSE repeat('x', i % 40) END AS mixed_text,
+         CASE i % 5 WHEN 0 THEN NULL WHEN 1 THEN '' ELSE 'text of row ' || i END AS null_or_empty,
+         CASE WHEN i % 7 <> 0 THEN i END AS null_number,
+         CASE i % 4 WHEN 0 THEN NULL WHEN 1 THEN ''::BLOB WHEN 2 THEN repeat('\x00'::BLOB, i % 30)
+           ELSE '\x00ab\x00'::BLOB || encode('row ' || i) END AS zero_blob
+  FROM range(200000) AS r(i);
 CALL dbgen(sf = 0.1);

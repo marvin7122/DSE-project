@@ -27,6 +27,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Prefetching during the partitioned build | - | kept, E026: build into reused memory -6 % (KPI) |
 | | Prefetching in blocks of probes | Chen et al. 2004 | kept, E039, E050: join -7 to -27 % if at least half of the probes match |
 | | Prefetching of the stored build rows | profile | rejected, E085: no effect |
+| | Text values in the build tuple instead of the row | - | rejected, E091: sparse keys with a text +26 % with one thread, +5 % with 16 (wider tuple) |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
 | | No stored keys for dense ranges | Barber et al. 2014 | kept, E067, E074: single joins -43 to -70 % (SF 10) |
@@ -91,7 +92,7 @@ code and profiles.
 | 14 | Build | Writes that bypass the cache while partitioning | Balkesen et al. 2013 | small chunks may already give the effect (E022) |
 | 15 | Build | Use DuckDB's scheduler instead of own threads | - | saves starting threads; more important for many queries at once |
 | 16 | Data size | Store build values as 32-bit distance from their smallest value | - | first; two to three columns fit into 16 bytes, so four places per bucket instead of two |
-| 17 | Data size | Keep short text or dictionary codes in the tuple | - | avoids the cache miss per row that E085 only hides |
+| 17 | Data size | Keep short text or dictionary codes in the tuple | - | E091: a whole `string_t` doubles the tuple and is slower for sparse keys; open only for codes or texts that fit a 16-byte tuple |
 | 18 | Data size | Keys and values of wide tuples in separate cache lines | - | helps if few probes match, costs a second miss otherwise |
 | 19 | Data size | Pages of 1 GiB | - | needs a setting of the server |
 | 20 | Probe | Prefetching in the dense table for keys in random order | Chen et al. 2004 | first; the probe has no prefetch today |

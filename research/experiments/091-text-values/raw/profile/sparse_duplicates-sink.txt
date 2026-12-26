@@ -1,0 +1,14 @@
+    60.12%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorState&, Op
+     5.32%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, AggregateInputData&, Clust
+     3.36%  [.] void (anonymous namespace)::ClusteredSumOperation<BaseSumOperation<(anonymous namespace)::SumSetOperation, AddToHugeint>, (anonymous namespace)::Clustered
+     2.71%  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot_range<d
+     2.46%  [k] 0xffffffff8efeec57
+     2.15%  [.] BloomFilter::InsertHashes(Vector const&)
+     1.72%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollect
+     1.46%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     0.86%  [.] BloomFilter::LookupOne(unsigned long) const
+     0.77%  [.] duckdb_fastpforlib::internal::__fastunpack23(unsigned int const*, unsigned long*)
+     0.72%  [k] 0xffffffff8f2011d3
+     0.69%  [.] dse::KeyRange::KeyRange(std::span<dse::JoinKey const, 18446744073709551615ul>)
+     0.55%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::(anonymous namespace)::visit_key_vectors<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::p
+     0.51%  [k] 0xffffffff8e1a9274

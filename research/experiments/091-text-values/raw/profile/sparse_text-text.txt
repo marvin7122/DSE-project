@@ -1,0 +1,14 @@
+    46.11%  [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_unique_matches<dse::S
+     7.19%  [.] dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::JoinKey>,
+     5.98%  [.] void dse::write_tuple_texts<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&, unsigned long, StringHeap&, std::span<dse::S
+     4.23%  [.] dse::write_texts(std::span<unsigned long const, 18446744073709551615ul>, std::span<unsigned long const, 18446744073709551615ul>, Vector&)
+     3.99%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     3.11%  [k] 0xffffffff8efeec57
+     2.66%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, AggregateInputData&, Clust
+     2.45%  [.] duckdb_fsst_decompress
+     2.33%  [.] dict_fsst::CompressedStringScanState::FetchStringFromDict(Vector&, unsigned int, unsigned long)
+     2.03%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::JoinKey>, dse::OptimizedCollect
+     1.07%  [.] __memmove_avx512_unaligned_erms
+     1.05%  [.] dict_fsst::CompressedStringScanState::Select(Vector&, unsigned long, unsigned long, SelectionVector const&, unsigned long)
+     0.99%  [.] Checksum(unsigned long)
+     0.75%  [.] StringVector::GetStringBuffer(Vector&)

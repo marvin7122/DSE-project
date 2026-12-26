@@ -1,0 +1,7 @@
+# started on Sat Dec 26 14:24:17 2026
+
+4507.89,msec,task-clock,4507889968,100.00,1.003,CPUs utilized
+32642961298,,instructions,4507889968,100.00,1.32,insn per cycle
+24813018505,,cycles,4507889968,100.00,5.504,GHz
+77487399,,branch-misses,4507889968,100.00,,
+322635,,page-faults,4507889968,100.00,71.571,K/sec
