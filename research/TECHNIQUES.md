@@ -71,6 +71,42 @@ Bound: the largest possible gain, from the profile below or from an experiment. 
 
 The sources Barber et al. and Ross are checked and cited in the report. The other names are pointers from memory; check them before citing.
 
+## Pool of further ideas (collected 2026-12-26, by stage, not bounded yet)
+
+An idea moves to the ranked list once a profile or a count gives its bound. "First" marks the ones to bound first. Ideas without a source come from our own
+code and profiles.
+
+| No. | Stage | Idea | Source | Note |
+|---|---|---|---|---|
+| 11 | Build | Write the dense table while the rows arrive, without collected tuples | - | first; saves two passes over the tuples; needs the key range from the statistics |
+| 12 | Build | Partition the tuples while they are collected | paper | saves one copy for sparse keys |
+| 13 | Build | Let the kernel provide all pages of a table in parallel before use (`MADV_POPULATE_WRITE`) | madvise(2) | our part of the page faults is 5 % |
+| 14 | Build | Writes that bypass the cache while partitioning | Balkesen et al. 2013 | small chunks may already give the effect (E022) |
+| 15 | Build | Use DuckDB's scheduler instead of own threads | - | saves starting threads; more important for many queries at once |
+| 16 | Data size | Store build values as 32-bit distance from their smallest value | - | first; two to three columns fit into 16 bytes, so four places per bucket instead of two |
+| 17 | Data size | Keep short text or dictionary codes in the tuple | - | avoids the cache miss per row that E085 only hides |
+| 18 | Data size | Keys and values of wide tuples in separate cache lines | - | helps if few probes match, costs a second miss otherwise |
+| 19 | Data size | Pages of 1 GiB | - | needs a setting of the server |
+| 20 | Probe | Prefetching in the dense table for keys in random order | Chen et al. 2004 | first; the probe has no prefetch today |
+| 21 | Probe | No prefetching if the table fits into the L2 cache | - | saves instructions for small tables |
+| 22 | Probe | One loop without compaction if every row has a match | - | common for foreign keys; can be tested per chunk |
+| 23 | Probe | Look up equal neighbouring keys once | - | E053 and E055 tested this in the library, not in the extension |
+| 24 | Probe | Fingerprints of 8 or 16 bits compared with SIMD | Boether et al. 2023 | the bucket table compares whole keys (E079) |
+| 25 | Probe | Other fill level of the bucket table, or linear probing | Boether et al. 2023 | cheap: a constant |
+| 26 | Probe | Merge both sides if both are sorted by the key | - | lineitem and orders are |
+| 27 | Probe | Separate small table for very frequent keys | - | skewed probe sides only |
+| 28 | Before the join | Send filters through several joins (predicate transfer) | Zhao et al. 2025, Qiao et al. 2026 | first; removes rows before all joins; large change of the plan |
+| 29 | After the join | Keep many matches of one row as a list (factorized result) | arXiv 2412.16323 | only for joins with many matches |
+| 30 | Parallelism | Place threads by L3 cache; replaces rank 8 | Fogli et al. 2024 | first; the server has two L3 caches; the paper reports up to 2 times against placement by NUMA node, on other processors |
+| 31 | Parallelism | 32 instead of 16 threads (two per core) | - | first; only a measurement |
+| 32 | Compiler | Clang instead of GCC, optimization at link time | - | first; only a build |
+| 33 | Compiler | Order of the machine code by a profile (BOLT) | - | small loops gain little |
+| 34 | Aggregation | More functions and smaller ranges in the dense aggregation (`min`, `max`, `avg`) | E081 | not a join |
+| 35 | Measurement | Time in microseconds and hardware counters per experiment | - | first; no gain by itself, but changes below 2 % become visible |
+
+Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
+PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.
+
 ## Bounds from the profile of the 22 TPC-H queries (2026-12-26, state of E081, both settings on, scale factor 10, 16 threads)
 
 Raw data: `experiments/084-dense-aggregate-loops/raw/profile-before/`. The classes come from the names of the functions, so they are approximate. The column "E078" is
