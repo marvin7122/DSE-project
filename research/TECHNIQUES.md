@@ -47,6 +47,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | More queries profit | Several key columns | - | kept, E076: query 9 -11 % |
 | | Semi joins | - | kept, E077: single semi join -40 % against DuckDB |
 | | Semi and anti joins that return the build side | - | kept, E078: query 4 -33 %, query 21 -15 % |
+| Beyond the join | Aggregation on dense keys in arrays, shared by all threads | Barber et al. 2014 | kept as an option, E081: query 18 -60 %, TPC-H -13.1 % |
 
 ## Open techniques, in the order of the next tests
 
@@ -54,11 +55,11 @@ Bound: the largest possible gain, from the profile below or from an experiment. 
 
 | Rank | Technique | Family | Source | Bound | Chance | Effort |
 |---|---|---|---|---|---|---|
-| 1 | E081: aggregation on dense keys in arrays (not a join, own setting) | better algorithm | Barber et al. 2014 | about 11 % of TPC-H (query 18) | high | written, not measured |
-| 2 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 1.3 % of TPC-H | medium | medium |
+| 1 | E083: mark neighbouring keys of the dense table with one atomic operation | parallelism | profile | 6.8 % of query 9, 0.7 % of TPC-H | high | written, in the queue |
+| 2 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 0.9 % of TPC-H | medium | medium |
 | 3 | E082: profile-guided optimization of the extension | compiler | GCC manual | part of 8.5 % of TPC-H (our joins) | low | in the queue |
 | 5 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | part of 8.5 % of TPC-H; more for small tables | medium | high |
-| 6 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | 10 % of TPC-H (all aggregation), less what E081 takes | medium | high |
+| 6 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | what is left of the aggregation after E081; needs a new profile | low | high |
 | 7 | Read build columns only when a later operator needs them | less work after the join | Abadi et al. 2007 | part of 9.9 % (rows and hashing, mostly aggregation) | medium | high |
 | 8 | Mark joins and anti joins that return the probe side | more queries | - | 1.2 % of TPC-H (all joins that DuckDB still computes) | high | medium |
 | 9 | Keys as 32-bit distance from the smallest key | smaller data | - | joins with sparse keys in a range below 2^32 only | medium | medium |

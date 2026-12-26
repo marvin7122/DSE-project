@@ -1,0 +1,25 @@
+# name|expected number of dense aggregations|query. The results are sorted, because an aggregation has no order.
+random_keys|1|SELECT k * 2 AS g, count(*), count(id), sum(id) FROM probe_rows GROUP BY ALL ORDER BY ALL
+keys_in_small_range|0|SELECT k, count(*), count(id), sum(id) FROM probe_rows GROUP BY k ORDER BY ALL
+clustered_keys|1|SELECT l_orderkey, sum(l_quantity), count(*), sum(l_extendedprice), sum(l_linenumber) FROM lineitem GROUP BY l_orderkey ORDER BY ALL
+key_only|1|SELECT id FROM probe_rows GROUP BY id ORDER BY ALL
+nullable_values|1|SELECT id // 2 AS g, count(k), sum(k), count(*) FROM probe_rows GROUP BY ALL ORDER BY ALL
+only_null_groups|1|SELECT k, sum(only_null), count(only_null), count(*) FROM value_rows GROUP BY k ORDER BY ALL
+large_sums|1|SELECT k, sum(i64), sum(-i64), count(*) FROM value_rows GROUP BY k ORDER BY ALL
+overflowing_sums|1|SELECT id % 100000 AS g, sum(9223372036854775807 - id), sum(id - 9223372036854775807), sum(CASE WHEN id % 200000 < 100000 THEN 9223372036854775807 - id ELSE id - 9223372036854775807 END) FROM probe_rows GROUP BY ALL ORDER BY ALL
+long_runs|1|SELECT CASE WHEN id < 300000 THEN 1 ELSE id END AS g, sum(9223372036854775807 - id), sum(id - 9223372036854775807), count(k) FROM probe_rows GROUP BY ALL ORDER BY ALL
+decimals|1|SELECT k, sum(amount), sum(i32) FROM value_rows GROUP BY k ORDER BY ALL
+negative_keys|1|SELECT id - 200000 AS g, count(*), sum(k) FROM probe_rows GROUP BY ALL ORDER BY ALL
+too_many_possible_keys|0|SELECT i32, count(*), sum(i64) FROM value_rows GROUP BY i32 ORDER BY ALL
+filtered_groups|1|SELECT l_orderkey, sum(l_quantity) AS q FROM lineitem GROUP BY l_orderkey HAVING q > 200 ORDER BY ALL
+filtered_input|any|SELECT l_orderkey, sum(l_quantity) FROM lineitem WHERE l_quantity < 20 GROUP BY l_orderkey ORDER BY ALL
+join_below|any|SELECT p.id, count(*), sum(b.id) FROM probe_rows p JOIN build_rows b ON p.k = b.k GROUP BY p.id ORDER BY ALL
+join_above|1|SELECT count(*), sum(g.s), sum(o_custkey) FROM orders JOIN (SELECT l_orderkey, sum(l_partkey) AS s FROM lineitem GROUP BY l_orderkey) g ON o_orderkey = g.l_orderkey
+two_aggregates|2|SELECT n, count(*) FROM (SELECT o_custkey, count(*) AS n FROM (SELECT o_custkey, o_orderkey FROM orders UNION ALL SELECT id, id FROM probe_rows) GROUP BY o_custkey) JOIN (SELECT id FROM probe_rows GROUP BY id) ON id = o_custkey GROUP BY n ORDER BY ALL
+few_groups|0|SELECT bucket, count(*), sum(id) FROM probe_rows GROUP BY bucket ORDER BY ALL
+sparse_keys|0|SELECT k, count(*), sum(id) FROM sparse_probe GROUP BY k ORDER BY ALL
+distinct_values|any|SELECT id, count(DISTINCT k) FROM probe_rows GROUP BY id ORDER BY ALL
+filter_clause|0|SELECT id, count(*) FILTER (WHERE k > 0) FROM probe_rows GROUP BY id ORDER BY ALL
+other_functions|0|SELECT id, min(k), sum(bucket) FROM probe_rows GROUP BY id ORDER BY ALL
+two_keys|0|SELECT id, bucket, count(*) FROM probe_rows GROUP BY id, bucket ORDER BY ALL
+empty_input|any|SELECT id, count(*), sum(k) FROM no_rows GROUP BY id

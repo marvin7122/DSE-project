@@ -413,3 +413,10 @@ between two cache misses is not free, even if the probe waits for main memory mo
 The loop that packs key columns wrote one flag per row as a byte. A pointer to bytes may refer to any object, so GCC could not use SIMD. With flags of 64 bits and
 a separate loop for plain columns it does. The function takes about a quarter of its time, query 9 8 % less with one thread and 4 % less with 16.
 Lesson: the type of a small helper array can decide whether the whole loop uses SIMD. `experiments/080-key-packing/`.
+
+## E081 Aggregation on dense keys (2026-12-26): kept as an option, off by default
+
+Not a join, but the same idea as the dense table: the key is the position in an array, and all threads add to the same arrays with atomic operations. Query 18
+takes 60 % less time with 16 threads and 72 % less with one, query 13 27 % less. The 22 queries take 13.1 % less time with 16 threads and 17.5 % less with one. The
+setting `unchained_aggregate` switches it on, so that the results of the joins stay comparable. Lesson: the profile of whole queries led to a larger gain
+outside of the join than any change of the join itself could still bring. `experiments/081-dense-aggregation/`.

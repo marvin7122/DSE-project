@@ -5,10 +5,27 @@
 #include "duckdb/main/config.hpp"                               // duckdb::DBConfig
 #include "duckdb/optimizer/optimizer_extension.hpp"             // duckdb::OptimizerExtension
 #include "duckdb/planner/operator/logical_comparison_join.hpp"  // duckdb::LogicalComparisonJoin
-#include "logical_right_join.h"                                 // dse::LogicalRightJoin, dse::can_use_right_join
-#include "logical_unchained_join.h"  // dse::LogicalUnchainedJoin, dse::can_use_unchained_join
+#include "logical_dense_aggregate.h"  // dse::LogicalDenseAggregate, dse::can_use_dense_aggregate
+#include "logical_right_join.h"       // dse::LogicalRightJoin, dse::can_use_right_join
+#include "logical_unchained_join.h"   // dse::LogicalUnchainedJoin, dse::can_use_unchained_join
 
 namespace {
+
+//______________________________________________________________________________________
+// Replace every suitable aggregation in the plan below `plan`, including `plan` itself.
+void replace_aggregates(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
+  for (duckdb::unique_ptr<duckdb::LogicalOperator>& child : plan->children) {
+    replace_aggregates(child);
+  }
+  if (plan->type != duckdb::LogicalOperatorType::LOGICAL_AGGREGATE_AND_GROUP_BY) {
+    return;
+  }
+  auto& aggregate = plan->Cast<duckdb::LogicalAggregate>();
+  if (dse::can_use_dense_aggregate(aggregate)) {
+    auto dense_aggregate = duckdb::make_uniq<dse::LogicalDenseAggregate>(aggregate);
+    plan = std::move(dense_aggregate);
+  }
+}
 
 //______________________________________________________________________________________
 // Replace every suitable join in the plan below `plan`, including `plan` itself.
@@ -32,12 +49,25 @@ void replace_joins(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
 }
 
 //______________________________________________________________________________________
-// Replace the suitable joins of `plan` if the setting `unchained_join` is on. DuckDB calls this function after its own
+// Return whether the setting `name` is on.
+bool is_enabled(duckdb::ClientContext& context, const duckdb::Identifier& name) {
+  duckdb::Value value{};
+  return context.TryGetCurrentSetting(name, value) && value.GetValue<bool>();
+}
+
+//______________________________________________________________________________________
+// Replace the suitable joins and aggregations of `plan` whose setting is on. DuckDB calls this function after its own
 // optimizer.
 void optimize_plan(duckdb::OptimizerExtensionInput& input, duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
-  duckdb::Value is_enabled{};
-  if (input.context.TryGetCurrentSetting("unchained_join", is_enabled) && is_enabled.GetValue<bool>()) {
+  const bool replaces_joins = is_enabled(input.context, "unchained_join");
+  const bool replaces_aggregates = is_enabled(input.context, "unchained_aggregate");
+  if (replaces_joins) {
     replace_joins(plan);
+  }
+  if (replaces_aggregates) {
+    replace_aggregates(plan);
+  }
+  if (replaces_joins || replaces_aggregates) {
     plan->ResolveOperatorTypes();
   }
 }
@@ -48,6 +78,9 @@ void load_extension(duckdb::ExtensionLoader& loader) {
   auto& config = duckdb::DBConfig::GetConfig(loader.GetDatabaseInstance());
   config.AddExtensionOption("unchained_join", "Compute suitable joins with the unchained hash table",
                             duckdb::LogicalType::BOOLEAN, duckdb::Value::BOOLEAN(true));
+  // Off by default: the operator is not a join, so its effect is measured and reported apart (E081).
+  config.AddExtensionOption("unchained_aggregate", "Compute suitable aggregations on dense keys in arrays",
+                            duckdb::LogicalType::BOOLEAN, duckdb::Value::BOOLEAN(false));
   duckdb::OptimizerExtension optimizer_extension{};
   optimizer_extension.optimize_function = optimize_plan;
   duckdb::OptimizerExtension::Register(config, std::move(optimizer_extension));

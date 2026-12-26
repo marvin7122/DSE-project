@@ -15,6 +15,10 @@ DuckDB computes all other joins itself.
 
 `SET unchained_join = false` turns the replacement off. `EXPLAIN` shows the operator as `Unchained Join`.
 
+`SET unchained_aggregate = true` also replaces suitable aggregations (off by default, because this is not a join, E081): `GROUP BY` with one integer key and only
+`sum` over integers or decimals and `count`, if DuckDB's statistics show 65'537 to 2^30 possible keys and at most 4 per input row. The operator
+`Dense Aggregate` keeps the results in arrays with one place per possible key.
+
 ## Build and test
 
 ```sh
@@ -25,8 +29,8 @@ cmake --build duckdb/build
 duckdb_extension/test/compare_joins.sh duckdb/build/duckdb /tmp/unchained-test
 ```
 
-The test runs 75 queries on generated tables and the 22 TPC-H queries, each with 1 and 8 threads and with the replacement on and
-off. It compares the results and, for the generated tables, the number of replaced joins. `make daily` does not build the extension.
+The test runs 75 queries for joins, 24 for aggregations, and the 22 TPC-H queries for both, each with 1 and 8 threads and with the replacement on and off.
+It compares the results and, for the first two groups, the number of replaced operators. `make daily` does not build the extension.
 
 ## How it works
 
@@ -41,7 +45,8 @@ off. It compares the results and, for the generated tables, the number of replac
    its build rows, and a probe row marks the rows that it matches. Afterwards the operator returns the rows with or without a mark.
 5. `join_table.cpp`: chooses and builds the table. `row_storage.cpp`: keeps build columns in DuckDB's row format.
 6. `tuple_values.cpp`: stores the values of the build columns in the tuples and reads them back, also with NULL.
-7. `scan_filters.cpp`: sends the range of the build keys, and a bitmap or a Bloom filter of them, to the scan of the probe side, by the
+7. `logical_dense_aggregate.cpp`, `physical_dense_aggregate.cpp`, `dense_groups.h`: the aggregation on dense keys.
+8. `scan_filters.cpp`: sends the range of the build keys, and a bitmap or a Bloom filter of them, to the scan of the probe side, by the
    rules of DuckDB's own join.
 
 The join chooses the table when it knows all build keys:
@@ -59,6 +64,7 @@ Configure DuckDB with `-DENABLE_THREAD_SANITIZER=1 -DENABLE_SANITIZER=0 -DENABLE
 
 ## Limitations
 
+- The arrays of `Dense Aggregate` are not covered by DuckDB's memory limit.
 - From 100'000 build rows on, the table is built by threads of its own, as many as DuckDB uses, and not by DuckDB's scheduler.
 - The build side must fit into memory. DuckDB's memory limit covers the rows, but not the hash table.
 - At scale factor 1 with one thread, DuckDB's array for dense keys is still faster for the joins with customer and part (E069).
