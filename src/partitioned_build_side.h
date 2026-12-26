@@ -271,9 +271,9 @@ class BasicPartitionedBuildSide {
   void collect_in_parallel(std::span<const Tuple> build_tuples, WorkerTeam& team);
 
   //______________________________________________________________________________________
-  // Let the workers of `team` distribute the tuples of `tuple_blocks` over their collectors, one block at a time.
+  // Let the workers of `team` distribute the tuples of `tuple_ranges` over their collectors, one block at a time.
   // Requires: there is one collector per worker of `team`.
-  void collect_blocks_in_parallel(std::span<const std::vector<Tuple>> tuple_blocks, WorkerTeam& team);
+  void collect_ranges_in_parallel(std::span<const std::span<const Tuple>> tuple_ranges, WorkerTeam& team);
 
   //______________________________________________________________________________________
   // Let every worker of `team` write the tuples that still wait in its collector.
@@ -286,9 +286,9 @@ class BasicPartitionedBuildSide {
   BasicPartitionedBuildSide(std::span<const Tuple> build_tuples, PartitionCount partition_count, WorkerTeam& team);
 
   //______________________________________________________________________________________
-  // Construct the build side from the tuples of all `tuple_blocks`, for example the blocks that the threads of a query
+  // Construct the build side from the tuples of all `tuple_ranges`, for example the blocks that the threads of a query
   // have collected. A worker takes one block at a time, so the blocks should be small and of similar size.
-  BasicPartitionedBuildSide(std::span<const std::vector<Tuple>> tuple_blocks, PartitionCount partition_count,
+  BasicPartitionedBuildSide(std::span<const std::span<const Tuple>> tuple_ranges, PartitionCount partition_count,
                             WorkerTeam& team);
 
   //______________________________________________________________________________________

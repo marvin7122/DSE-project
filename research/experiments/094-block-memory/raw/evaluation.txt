@@ -1,0 +1,56 @@
+1 thread(s), median over rounds of the per-round medians in ms, change to sink in %, limit of rule (b)
+  sparse_one_column              558    538    512  control  -3.5  blocks  -8.2  limit  3.5
+  sparse_one_null                570    548    522  control  -3.9  blocks  -8.4  limit  3.9
+  sparse_three_columns          1181   1178   1086  control  -0.2  blocks  -8.1  limit  3.0
+  sparse_text                    974    980    980  control  +0.6  blocks  +0.6  limit  3.0
+  sparse_ten_percent_match       696    699    650  control  +0.4  blocks  -6.6  limit  3.0
+  sparse_duplicates              442    442    419  control  +0.0  blocks  -5.1  limit  3.0
+  dense_duplicates               326    325    304  control  -0.2  blocks  -6.6  limit  3.0
+  dense_skewed                   283    280    261  control  -0.9  blocks  -7.8  limit  3.0
+  dense_three_columns           1236   1236   1242  control  +0.0  blocks  +0.4  limit  3.0
+  dense_orders_three_columns     758    756    587  control  -0.2  blocks -22.5  limit  3.0
+    sparse_one_column           sink 557/512/515/562/559/560 | control 512/518/513/559/560/560 | blocks 512/514/512/510/512/512
+    sparse_one_null             sink 520/526/570/570/572/569 | control 526/521/569/522/569/569 | blocks 522/522/521/523/521/520
+    sparse_three_columns        sink 1176/1178/1181/1181/1184/1181 | control 1176/1180/1186/1182/1177/1162 | blocks 1084/1086/1085/1087/1084/1087
+    sparse_text                 sink 977/964/958/972/986/1009 | control 988/975/990/968/986/971 | blocks 984/980/1035/972/981/975
+    sparse_ten_percent_match    sink 696/651/696/699/698/695 | control 698/700/700/653/700/652 | blocks 650/649/650/649/651/651
+    sparse_duplicates           sink 440/448/442/441/441/442 | control 442/441/441/441/443/442 | blocks 418/419/423/421/418/419
+    dense_duplicates            sink 326/327/325/325/324/329 | control 324/323/328/324/327/326 | blocks 311/301/302/303/305/305
+    dense_skewed                sink 282/284/281/284/284/281 | control 280/282/285/279/281/279 | blocks 258/256/272/260/262/264
+    dense_three_columns         sink 1236/1236/1240/1241/1237/1231 | control 1245/1234/1239/1234/1232/1240 | blocks 1242/1244/1239/1240/1242/1242
+    dense_orders_three_columns  sink 754/751/768/759/764/756 | control 755/757/755/764/752/758 | blocks 588/587/586/586/587/587
+  (a) every round of blocks below every round of sink (dense_orders_three_columns): True
+16 thread(s), median over rounds of the per-round medians in ms, change to sink in %, limit of rule (b)
+  sparse_one_column               88     89     88  control  +0.6  blocks  +0.0  limit  5.0
+  sparse_one_null                 91     92     92  control  +0.5  blocks  +0.5  limit  5.0
+  sparse_three_columns           153    154    151  control  +0.7  blocks  -1.3  limit  5.0
+  sparse_text                    155    155    158  control  +0.0  blocks  +1.9  limit  5.0
+  sparse_ten_percent_match        99    100    100  control  +1.0  blocks  +1.0  limit  5.0
+  sparse_duplicates               70     69     72  control  -0.7  blocks  +2.9  limit  5.0
+  dense_duplicates                46     46     46  control  +0.0  blocks  +0.0  limit  5.0
+  dense_skewed                    41     42     42  control  +1.2  blocks  +1.2  limit  5.0
+  dense_three_columns            124    124    125  control  +0.0  blocks  +0.8  limit  5.0
+  dense_orders_three_columns      99    100    104  control  +0.5  blocks  +4.5  limit  5.0
+    sparse_one_column           sink 88/89/91/88/89/88 | control 87/89/89/89/89/88 | blocks 88/89/88/89/89/88
+    sparse_one_null             sink 91/90/94/91/92/90 | control 90/92/92/90/91/92 | blocks 91/92/90/92/92/91
+    sparse_three_columns        sink 152/151/154/153/153/155 | control 151/151/152/157/156/156 | blocks 153/149/153/145/148/156
+    sparse_text                 sink 156/154/155/156/155/155 | control 155/155/154/155/154/156 | blocks 160/158/158/157/159/158
+    sparse_ten_percent_match    sink 99/99/99/100/99/99 | control 100/99/100/100/100/99 | blocks 100/100/101/100/101/100
+    sparse_duplicates           sink 72/67/69/70/70/67 | control 71/68/69/75/68/69 | blocks 72/74/75/69/71/70
+    dense_duplicates            sink 45/46/46/44/46/44 | control 46/45/48/47/44/44 | blocks 45/44/46/47/45/49
+    dense_skewed                sink 40/40/40/46/46/42 | control 41/41/42/42/45/41 | blocks 44/41/41/42/45/41
+    dense_three_columns         sink 125/124/126/123/124/124 | control 124/124/125/127/124/124 | blocks 123/125/125/124/125/125
+    dense_orders_three_columns  sink 101/98/99/99/97/101 | control 97/99/106/100/103/99 | blocks 105/104/103/107/101/100
+  (a) every round of blocks below every round of sink (dense_orders_three_columns): False
+page faults per execution, 1 thread: median (lowest - highest) of 30
+  dense_orders_three_columns  sink      117,801 (117,502 - 117,829)
+  dense_orders_three_columns  blocks      1,487 (1,408 - 1,525)
+  sparse_one_null             sink       31,960 (1,266 - 31,975)
+  sparse_one_null             blocks        962 (938 - 1,126)
+maximum resident set, 16 threads, MiB: median (lowest - highest) of 5, change of the median to sink
+  dense_orders_three_columns  sink       1008 (1008 - 1009)  +0.0 %
+  tpch9                       sink       1465 (1459 - 1467)  +0.0 %
+  dense_orders_three_columns  control    1009 (1006 - 1009)  +0.0 %
+  tpch9                       control    1456 (1437 - 1471)  -0.6 %
+  dense_orders_three_columns  blocks     1011 (1007 - 1011)  +0.2 %
+  tpch9                       blocks     1267 (1266 - 1268) -13.5 %

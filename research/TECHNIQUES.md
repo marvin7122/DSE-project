@@ -30,6 +30,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Text values in the build tuple instead of the row | - | rejected, E091: sparse keys with a text +26 % with one thread, +5 % with 16 (wider tuple) |
 | | `always_inline` on the hot loops, aligned functions and loops | E091 | rejected by rule, E092: `sparse_duplicates` stable and 7 % faster, but one shape still moves by 14 % |
 | | The same, judged with one process per shape | E092 | rejected for good, E093: one shape +7.2 % with one thread, a copy of the baseline +7.6 % on the same shape |
+| | Collected build tuples in blocks on huge pages | E093 | kept, E094: lineitem with orders -22.5 % with one thread, +4.5 % with 16; TPC-H -1 to -2 % |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
 | | No stored keys for dense ranges | Barber et al. 2014 | kept, E067, E074: single joins -43 to -70 % (SF 10) |
@@ -119,7 +120,7 @@ code and profiles.
 | 41 | Branches | Choose between a loop with and without branches by the measured share of matches | - | first; cheap, the share is known after the first chunk |
 | 42 | Memory bandwidth | Compress collected tuples (distances to the last key) | - | with 16 threads, bandwidth limits more than waiting |
 | 43 | Memory bandwidth | Aggregate or remove duplicates before the build side is stored | - | only build sides with many duplicates |
-| 44 | Memory bandwidth | Return freed memory later, and not inside of the query | E093 | first; the collected build tuples are faulted in again in every query: at most -24 % with one thread for lineitem with orders |
+| 44 | Memory bandwidth | Return freed memory later, and not inside of the query | E093 | open; E094 made the faults for the collected tuples cheap without keeping memory, by huge pages |
 | 45 | Address translation | Huge pages for DuckDB's row storage and buffers as well | - | first; the rows of E085 lie in ordinary pages |
 | 46 | Address translation | Fewer partitions at once than the processor has TLB entries | - | E016 and E047 tested sizes without counting TLB misses |
 | 47 | Avoided work | Leave the join out if it cannot change the result (foreign key, no build column used) | - | first; check whether DuckDB does this already |

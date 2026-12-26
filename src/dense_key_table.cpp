@@ -34,17 +34,17 @@ std::uint32_t fetch_add(std::uint32_t& counter, std::uint32_t summand, bool has_
 }
 
 //______________________________________________________________________________________
-// Call `on_run(tuples)` for every longest run of neighbouring tuples with equal keys in `tuple_block`. Tuples with a
+// Call `on_run(tuples)` for every longest run of neighbouring tuples with equal keys in `tuple_range`. Tuples with a
 // frequent key then cause one access to a shared counter per run instead of one per tuple.
 template <typename Tuple, typename OnRun>
-void visit_runs(std::span<const Tuple> tuple_block, OnRun on_run) {
-  while (!tuple_block.empty()) {
+void visit_runs(std::span<const Tuple> tuple_range, OnRun on_run) {
+  while (!tuple_range.empty()) {
     std::size_t run_length = 1;
-    while (run_length < tuple_block.size() && tuple_block[run_length].key == tuple_block.front().key) {
+    while (run_length < tuple_range.size() && tuple_range[run_length].key == tuple_range.front().key) {
       ++run_length;
     }
-    on_run(tuple_block.first(run_length));
-    tuple_block = tuple_block.subspan(run_length);
+    on_run(tuple_range.first(run_length));
+    tuple_range = tuple_range.subspan(run_length);
   }
 }
 
@@ -73,7 +73,7 @@ bool BasicDenseKeyTable<BuildTupleType>::is_suited_for(const KeyRange& key_range
 
 //______________________________________________________________________________________
 template <typename BuildTupleType>
-BasicDenseKeyTable<BuildTupleType>::BasicDenseKeyTable(std::span<const std::vector<Tuple>> tuple_blocks,
+BasicDenseKeyTable<BuildTupleType>::BasicDenseKeyTable(std::span<const std::span<const Tuple>> tuple_ranges,
                                                        std::size_t tuple_count, KeyRange key_range, WorkerTeam& team)
     : key_range_{key_range},
       // The offsets go from 0 to the span, and one more offset stands for all keys outside of the range.
@@ -81,25 +81,25 @@ BasicDenseKeyTable<BuildTupleType>::BasicDenseKeyTable(std::span<const std::vect
       values_{tuple_count} {
   assert(is_suited_for(key_range, tuple_count) &&
          "BasicDenseKeyTable got a key range that is too large for its tuples.");
-  mark_present_keys(tuple_blocks, team);
+  mark_present_keys(tuple_ranges, team);
   count_smaller_keys();
   assert(distinct_key_count_ <= tuple_count && "The build side cannot have more different keys than tuples.");
   if (distinct_key_count_ == tuple_count) {
-    place_unique_values(tuple_blocks, team);
+    place_unique_values(tuple_ranges, team);
   } else {
-    place_grouped_values(tuple_blocks, team);
+    place_grouped_values(tuple_ranges, team);
   }
 }
 
 //______________________________________________________________________________________
 template <typename BuildTupleType>
-void BasicDenseKeyTable<BuildTupleType>::mark_present_keys(std::span<const std::vector<Tuple>> tuple_blocks,
+void BasicDenseKeyTable<BuildTupleType>::mark_present_keys(std::span<const std::span<const Tuple>> tuple_ranges,
                                                            WorkerTeam& team) {
   const std::span<KeyBlock> blocks = blocks_.get_elements();
   fill_in_parallel(blocks, KeyBlock{}, team);
   const bool has_other_workers = team.get_worker_count() > 1;
-  team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
-    for (const Tuple& tuple : tuple_blocks[block_index]) {
+  team.run_jobs(tuple_ranges.size(), [&](std::size_t /*worker_index*/, std::size_t range_index) {
+    for (const Tuple& tuple : tuple_ranges[range_index]) {
       const std::uint64_t key_offset = key_range_.get_offset(tuple.key);
       assert(key_offset <= key_range_.get_span() && "Every build key must lie in the key range.");
       std::uint32_t& present_keys = blocks[key_offset / kKeysPerBlock].present_keys;
@@ -127,12 +127,12 @@ void BasicDenseKeyTable<BuildTupleType>::count_smaller_keys() {
 
 //______________________________________________________________________________________
 template <typename BuildTupleType>
-void BasicDenseKeyTable<BuildTupleType>::place_unique_values(std::span<const std::vector<Tuple>> tuple_blocks,
+void BasicDenseKeyTable<BuildTupleType>::place_unique_values(std::span<const std::span<const Tuple>> tuple_ranges,
                                                              WorkerTeam& team) {
   const std::span<Values> values = values_.get_elements();
-  team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
+  team.run_jobs(tuple_ranges.size(), [&](std::size_t /*worker_index*/, std::size_t range_index) {
     // No two tuples have the same rank, so the workers write to different places.
-    for (const Tuple& tuple : tuple_blocks[block_index]) {
+    for (const Tuple& tuple : tuple_ranges[range_index]) {
       values[get_rank_of_build_key(tuple.key)] = collect_values(tuple);
     }
   });
@@ -140,7 +140,7 @@ void BasicDenseKeyTable<BuildTupleType>::place_unique_values(std::span<const std
 
 //______________________________________________________________________________________
 template <typename BuildTupleType>
-void BasicDenseKeyTable<BuildTupleType>::place_grouped_values(std::span<const std::vector<Tuple>> tuple_blocks,
+void BasicDenseKeyTable<BuildTupleType>::place_grouped_values(std::span<const std::span<const Tuple>> tuple_ranges,
                                                               WorkerTeam& team) {
   // This is a counting sort by rank. `next_positions[r]` first counts the tuples of rank `r`, then holds the start of
   // their range, and after the last phase its end, which is the meaning of `range_ends_[r + 1]`.
@@ -148,8 +148,8 @@ void BasicDenseKeyTable<BuildTupleType>::place_grouped_values(std::span<const st
   fill_in_parallel(range_ends, std::uint32_t{0}, team);
   const std::span<std::uint32_t> next_positions = range_ends.subspan(1);
   const bool has_other_workers = team.get_worker_count() > 1;
-  team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
-    visit_runs(std::span<const Tuple>{tuple_blocks[block_index]}, [&](std::span<const Tuple> run) {
+  team.run_jobs(tuple_ranges.size(), [&](std::size_t /*worker_index*/, std::size_t range_index) {
+    visit_runs(tuple_ranges[range_index], [&](std::span<const Tuple> run) {
       fetch_add(next_positions[get_rank_of_build_key(run.front().key)], static_cast<std::uint32_t>(run.size()),
                 has_other_workers);
     });
@@ -164,8 +164,8 @@ void BasicDenseKeyTable<BuildTupleType>::place_grouped_values(std::span<const st
   assert(next_range_start == values_.get_elements().size() && "Every build tuple must belong to one rank.");
 
   const std::span<Values> values = values_.get_elements();
-  team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
-    visit_runs(std::span<const Tuple>{tuple_blocks[block_index]}, [&](std::span<const Tuple> run) {
+  team.run_jobs(tuple_ranges.size(), [&](std::size_t /*worker_index*/, std::size_t range_index) {
+    visit_runs(tuple_ranges[range_index], [&](std::span<const Tuple> run) {
       const std::uint32_t first_position = fetch_add(next_positions[get_rank_of_build_key(run.front().key)],
                                                      static_cast<std::uint32_t>(run.size()), has_other_workers);
       std::ranges::transform(run, values.subspan(first_position, run.size()).begin(),

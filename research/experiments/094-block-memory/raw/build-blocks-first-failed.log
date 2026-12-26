@@ -1,0 +1,11 @@
+/usr/bin/c++ -DDUCKDB_BUILD_LIBRARY -DDUCKDB_HAVE_FDATASYNC=1 -DEXT_VERSION_UNCHAINED=\"0.1\" -I~/autoresearch/duckdb/src/src/include -I~/autoresearch/duckdb/src/third_party/fsst -I~/autoresearch/duckdb/sr
+~/autoresearch/duckdb/project/duckdb_extension/src/physical_unchained_join.cpp:507:14: error: no matching function for call to ‘build_table(const std::vector<std::span<const dse::SizedBuildTuple<32>, 18446744073709551615>, std::alloc
+~/autoresearch/duckdb/project/duckdb_extension/src/physical_unchained_join.cpp:507:14: error: no matching function for call to ‘build_table(const std::vector<std::span<const dse::SizedBuildTuple<16>, 18446744073709551615>, std::alloc
+/usr/bin/c++ -DDUCKDB_BUILD_LIBRARY -DDUCKDB_HAVE_FDATASYNC=1 -DEXT_VERSION_UNCHAINED=\"0.1\" -I~/autoresearch/duckdb/src/src/include -I~/autoresearch/duckdb/src/third_party/fsst -I~/autoresearch/duckdb/sr
+~/autoresearch/duckdb/project/duckdb_extension/src/physical_unchained_join.cpp:507:14: error: no matching function for call to ‘build_table(const std::vector<std::span<const dse::SizedBuildTuple<32>, 18446744073709551615>, std::alloc
+~/autoresearch/duckdb/project/duckdb_extension/src/physical_unchained_join.cpp:507:14: error: no matching function for call to ‘build_table(const std::vector<std::span<const dse::SizedBuildTuple<16>, 18446744073709551615>, std::alloc
+rc 1 19:01:19
+0 failures
+ok: 316
+daily rc 0
+100% tests passed, 0 tests failed out of 149

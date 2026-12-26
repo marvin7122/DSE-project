@@ -100,8 +100,9 @@ TEST_P(ParallelBuild, findsTheSameMatchesFromBlocksOfSmallTuples) {
     tuple_blocks.at(block_index).push_back(SmallBuildTuple{.key = build_tuple.key, .payload = build_tuple.payload});
   }
   WorkerTeam team{worker_count};
+  const std::vector<std::span<const SmallBuildTuple>> tuple_ranges(tuple_blocks.begin(), tuple_blocks.end());
   const dse::BasicPartitionedBuildSide<SmallBuildTuple> build_side{
-      tuple_blocks, PartitionCount::round_up(requested_partition_count), team};
+      tuple_ranges, PartitionCount::round_up(requested_partition_count), team};
   const dse::BasicUnchainedHashTable<SmallBuildTuple> small_table{build_side, team};
   const UnchainedHashTable sequential_table{build_tuples};
 

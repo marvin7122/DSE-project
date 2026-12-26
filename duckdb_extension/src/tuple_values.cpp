@@ -7,7 +7,8 @@
 #include <concepts>     // std::same_as
 #include <type_traits>  // std::is_integral_v
 
-#include "key_types.h"  // dse::NarrowTuple, dse::WideTuple, dse::call_with_key_type, dse::is_supported_key_type
+#include "key_types.h"     // dse::NarrowTuple, dse::WideTuple, dse::call_with_key_type, dse::is_supported_key_type
+#include "tuple_blocks.h"  // dse::split_into_ranges
 
 namespace dse {
 
@@ -92,16 +93,17 @@ std::vector<std::size_t> write_tuple_values(const duckdb::Vector& column, const 
 
 //______________________________________________________________________________________________________________________
 template <typename Tuple>
-Payload mark_nulls(std::vector<std::vector<Tuple>>& tuple_blocks, std::span<const TuplePosition> null_positions,
+Payload mark_nulls(std::span<const std::span<Tuple>> tuple_blocks, std::span<const TuplePosition> null_positions,
                    std::size_t value_index, WorkerTeam& team) {
   assert(!null_positions.empty() && "A column without NULL needs no marker.");
   // The tuples have far fewer than 2^64 different values, so the search ends, usually with the first candidate.
   constexpr std::uint64_t kFirstCandidate = 0x9e37'79b9'7f4a'7c15;  // An arbitrary odd number with many different bits.
   Payload null_marker{kFirstCandidate};
-  const auto is_marker_in_use = [&tuple_blocks, value_index, &team, &null_marker] {
+  const std::vector<std::span<Tuple>> tuple_ranges = split_into_ranges(tuple_blocks);
+  const auto is_marker_in_use = [&tuple_ranges, value_index, &team, &null_marker] {
     std::atomic<bool> is_in_use{false};
-    team.run_jobs(tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
-      if (std::ranges::any_of(tuple_blocks[block_index], [value_index, null_marker](Tuple& tuple) {
+    team.run_jobs(tuple_ranges.size(), [&](std::size_t /*worker_index*/, std::size_t range_index) {
+      if (std::ranges::any_of(tuple_ranges[range_index], [value_index, null_marker](Tuple& tuple) {
             return get_value(tuple, value_index) == null_marker.bits;
           })) {
         is_in_use.store(true, std::memory_order_relaxed);
@@ -113,7 +115,10 @@ Payload mark_nulls(std::vector<std::vector<Tuple>>& tuple_blocks, std::span<cons
     null_marker.bits += kFirstCandidate;  // The number is odd, so the candidates do not repeat.
   }
   for (const TuplePosition& position : null_positions) {
-    get_value(tuple_blocks.at(position.block_index).at(position.tuple_index), value_index) = null_marker.bits;
+    assert(position.block_index < tuple_blocks.size() &&
+           position.tuple_index < tuple_blocks[position.block_index].size() &&
+           "A position of a NULL must name a tuple of the blocks.");
+    get_value(tuple_blocks[position.block_index][position.tuple_index], value_index) = null_marker.bits;
   }
   return null_marker;
 }
@@ -142,9 +147,9 @@ template std::vector<std::size_t> write_tuple_values(const duckdb::Vector&, cons
                                                      std::span<NarrowTuple>);
 template std::vector<std::size_t> write_tuple_values(const duckdb::Vector&, const duckdb::SelectionVector&, std::size_t,
                                                      std::span<WideTuple>);
-template Payload mark_nulls(std::vector<std::vector<NarrowTuple>>&, std::span<const TuplePosition>, std::size_t,
+template Payload mark_nulls(std::span<const std::span<NarrowTuple>>, std::span<const TuplePosition>, std::size_t,
                             WorkerTeam&);
-template Payload mark_nulls(std::vector<std::vector<WideTuple>>&, std::span<const TuplePosition>, std::size_t,
+template Payload mark_nulls(std::span<const std::span<WideTuple>>, std::span<const TuplePosition>, std::size_t,
                             WorkerTeam&);
 
 }  // namespace dse

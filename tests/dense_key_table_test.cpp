@@ -40,6 +40,12 @@ KeyRange make_key_range(const std::vector<std::int64_t>& values) {
 }
 
 //______________________________________________________________________________________
+// Return the blocks as ranges, which the table reads.
+std::vector<std::span<const Tuple>> view_ranges(const std::vector<std::vector<Tuple>>& tuple_blocks) {
+  return {tuple_blocks.begin(), tuple_blocks.end()};
+}
+
+//______________________________________________________________________________________
 // Return one tuple per element of `keys` with its position as the payload, split into blocks of 1000 tuples.
 std::vector<std::vector<Tuple>> make_tuple_blocks(const std::vector<std::int64_t>& keys) {
   constexpr std::size_t kTuplesPerBlock = 1000;
@@ -113,7 +119,7 @@ void expect_same_join(const std::vector<std::int64_t>& build_keys, const std::ve
   for (const std::size_t worker_count : {std::size_t{1}, std::size_t{4}}) {
     dse::WorkerTeam team{worker_count};
     ASSERT_TRUE(DenseKeyTable::is_suited_for(key_range, build_keys.size()));
-    const DenseKeyTable table{tuple_blocks, build_keys.size(), key_range, team};
+    const DenseKeyTable table{view_ranges(tuple_blocks), build_keys.size(), key_range, team};
     EXPECT_EQ(find_pairs(table, probe_keys), expected_pairs) << worker_count << " workers";
     if (table.has_unique_keys()) {
       EXPECT_EQ(find_unique_pairs(table, probe_keys), expected_pairs) << worker_count << " workers";
@@ -211,7 +217,7 @@ TEST(DenseKeyTable, findsPresentKeysOnce) {
     blocks.front().push_back(Tuple{.key = make_key(key)});
   }
   dse::WorkerTeam team{1};
-  const DenseKeyTable table{blocks, 5, make_key_range({3, 10}), team};
+  const DenseKeyTable table{view_ranges(blocks), 5, make_key_range({3, 10}), team};
   const std::vector<JoinKey> probe_keys{make_key(2), make_key(3), make_key(7), make_key(8), make_key(10), make_key(11)};
   std::vector<std::uint32_t> indices(probe_keys.size());
   std::vector<std::uint64_t> ranks(probe_keys.size());

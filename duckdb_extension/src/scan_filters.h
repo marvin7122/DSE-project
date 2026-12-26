@@ -1,8 +1,7 @@
 #ifndef DSE_SCAN_FILTERS_H
 #define DSE_SCAN_FILTERS_H
 
-#include <span>    // std::span
-#include <vector>  // std::vector
+#include <span>  // std::span
 
 #include "duckdb.hpp"
 #include "duckdb/execution/operator/join/join_filter_pushdown.hpp"      // duckdb::JoinFilterGlobalState
@@ -16,8 +15,8 @@ namespace dse {
 // Represents the finished build side of a join, from which the filters are made.
 template <typename Tuple>
 struct BuildKeys {
-  std::span<const std::vector<Tuple>> tuple_blocks{};  // The build tuples; none has a NULL key.
-  std::size_t tuple_count{};                           // The number of tuples in all blocks.
+  std::span<const std::span<const Tuple>> tuple_ranges{};  // The build tuples; none has a NULL key.
+  std::size_t tuple_count{};                               // The number of tuples in all ranges.
 };
 
 //______________________________________________________________________________________________________________________

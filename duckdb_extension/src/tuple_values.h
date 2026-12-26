@@ -36,7 +36,7 @@ template <typename Tuple>
 // Replace value `value_index` of the tuples at `null_positions` in `tuple_blocks` by a number that is this value of no
 // other tuple, and return this number. The workers of `team` share the search. Requires: `null_positions` is not empty.
 template <typename Tuple>
-[[nodiscard]] Payload mark_nulls(std::vector<std::vector<Tuple>>& tuple_blocks,
+[[nodiscard]] Payload mark_nulls(std::span<const std::span<Tuple>> tuple_blocks,
                                  std::span<const TuplePosition> null_positions, std::size_t value_index,
                                  WorkerTeam& team);
 

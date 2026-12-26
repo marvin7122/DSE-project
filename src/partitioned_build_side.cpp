@@ -121,12 +121,12 @@ void BasicPartitionedBuildSide<Tuple, CollectionPolicy>::collect_in_parallel(std
 
 //______________________________________________________________________________________
 template <typename Tuple, typename CollectionPolicy>
-void BasicPartitionedBuildSide<Tuple, CollectionPolicy>::collect_blocks_in_parallel(
-    std::span<const std::vector<Tuple>> tuple_blocks, WorkerTeam& team) {
+void BasicPartitionedBuildSide<Tuple, CollectionPolicy>::collect_ranges_in_parallel(
+    std::span<const std::span<const Tuple>> tuple_ranges, WorkerTeam& team) {
   assert(collectors_.size() == team.get_worker_count() && "Every worker needs exactly one collector.");
-  team.run_jobs(tuple_blocks.size(), [this, tuple_blocks](std::size_t worker_index, std::size_t block_index) {
+  team.run_jobs(tuple_ranges.size(), [this, tuple_ranges](std::size_t worker_index, std::size_t range_index) {
     BasicTupleCollector<Tuple, CollectionPolicy>& collector = collectors_[worker_index];
-    for (const Tuple& tuple : tuple_blocks[block_index]) {
+    for (const Tuple& tuple : tuple_ranges[range_index]) {
       collector.collect(tuple);
     }
   });
@@ -167,9 +167,9 @@ BasicPartitionedBuildSide<Tuple, CollectionPolicy>::BasicPartitionedBuildSide(st
 //______________________________________________________________________________________
 template <typename Tuple, typename CollectionPolicy>
 BasicPartitionedBuildSide<Tuple, CollectionPolicy>::BasicPartitionedBuildSide(
-    std::span<const std::vector<Tuple>> tuple_blocks, PartitionCount partition_count, WorkerTeam& team)
+    std::span<const std::span<const Tuple>> tuple_ranges, PartitionCount partition_count, WorkerTeam& team)
     : partition_count_{partition_count}, collectors_{create_collectors(partition_count, team.get_worker_count())} {
-  collect_blocks_in_parallel(tuple_blocks, team);
+  collect_ranges_in_parallel(tuple_ranges, team);
 }
 
 //______________________________________________________________________________________

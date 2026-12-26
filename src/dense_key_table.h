@@ -12,7 +12,6 @@
 #include <ranges>     // std::views::iota, std::views::stride, std::views::zip
 #include <span>       // std::span
 #include <tuple>      // std::tuple_size_v
-#include <vector>     // std::vector
 
 #include "join_tuple.h"           // dse::JoinKey, dse::ProbeTuple, dse::SizedBuildTuple, dse::collect_values
 #include "uninitialized_array.h"  // dse::UninitializedArray
@@ -128,20 +127,20 @@ class BasicDenseKeyTable {
   }
 
   //______________________________________________________________________________________
-  // Set the bits of all keys in `tuple_blocks`.
-  void mark_present_keys(std::span<const std::vector<Tuple>> tuple_blocks, WorkerTeam& team);
+  // Set the bits of all keys in `tuple_ranges`.
+  void mark_present_keys(std::span<const std::span<const Tuple>> tuple_ranges, WorkerTeam& team);
 
   //______________________________________________________________________________________
   // Compute `smaller_key_count` of every block from the bits.
   void count_smaller_keys();
 
   //______________________________________________________________________________________
-  // Write the values of `tuple_blocks`, whose keys are all different, to the positions of their ranks.
-  void place_unique_values(std::span<const std::vector<Tuple>> tuple_blocks, WorkerTeam& team);
+  // Write the values of `tuple_ranges`, whose keys are all different, to the positions of their ranks.
+  void place_unique_values(std::span<const std::span<const Tuple>> tuple_ranges, WorkerTeam& team);
 
   //______________________________________________________________________________________
-  // Compute the range of positions of every rank and write the values of `tuple_blocks` into them.
-  void place_grouped_values(std::span<const std::vector<Tuple>> tuple_blocks, WorkerTeam& team);
+  // Compute the range of positions of every rank and write the values of `tuple_ranges` into them.
+  void place_grouped_values(std::span<const std::span<const Tuple>> tuple_ranges, WorkerTeam& team);
 
  public:
   //______________________________________________________________________________________
@@ -150,9 +149,9 @@ class BasicDenseKeyTable {
   [[nodiscard]] static bool is_suited_for(const KeyRange& key_range, std::size_t tuple_count);
 
   //______________________________________________________________________________________
-  // Construct the table from the `tuple_count` tuples in all `tuple_blocks`, whose keys lie in `key_range`. The table
+  // Construct the table from the `tuple_count` tuples in all `tuple_ranges`, whose keys lie in `key_range`. The table
   // copies the values; the blocks may be destroyed afterward. Requires: `is_suited_for(key_range, tuple_count)`.
-  BasicDenseKeyTable(std::span<const std::vector<Tuple>> tuple_blocks, std::size_t tuple_count, KeyRange key_range,
+  BasicDenseKeyTable(std::span<const std::span<const Tuple>> tuple_ranges, std::size_t tuple_count, KeyRange key_range,
                      WorkerTeam& team);
 
   //______________________________________________________________________________________

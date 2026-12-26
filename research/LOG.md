@@ -494,3 +494,10 @@ keeps, the time falls from 768 to 586 ms. One process per shape removes the depe
 its expectation of 3 % is not met. The forced inlining of E092 fails the new rule on that shape (+7.2 %) and is rejected for good. Lesson: compare system time and
 page faults before blaming the compiled code, because a large buffer that is freed in every query can make its time depend on the queries before it.
 `experiments/093-fresh-process/`.
+
+## E094 Build tuples in blocks on huge pages (2026-12-26): kept
+
+After 1 MiB, each build thread collects its tuples in blocks of one huge page. Page faults of lineitem with orders fall from 117,801 to 1,487 per execution, and the
+shape takes 22.5 % less time with one thread (758 to 587 ms); other shapes with large build sides take 5 to 8 % less. With 16 threads it takes 4.5 % more, against
+the expectation, for a reason that was not examined. TPC-H 0.982 with one thread and 0.988 with 16. Lesson: a gain measured with one thread can turn into a loss
+with all threads, so both belong into the hypothesis and the rule from the start. `experiments/094-block-memory/`.

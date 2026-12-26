@@ -29,6 +29,7 @@
 #include "key_types.h"     // dse::NarrowTuple, dse::WideTuple, dse::call_with_key_type
 #include "row_storage.h"   // dse::RowsOfThread, dse::gather_rows, dse::make_row_layout
 #include "scan_filters.h"  // dse::push_scan_filters
+#include "tuple_blocks.h"  // dse::TupleBlocks
 #include "tuple_values.h"  // dse::TuplePosition, dse::mark_nulls, dse::write_tuple_values, dse::write_values
 #include "worker_team.h"   // dse::WorkerTeam
 
@@ -47,8 +48,8 @@ static_assert(kValueCount<NarrowTuple> == 1 && kValueCount<WideTuple> == kLarges
 
 // The capacity of a block of build tuples: at least the rows of one chunk, and small enough that many workers share the
 // blocks evenly.
-constexpr std::size_t kTuplesPerBlock = 4096;
-static_assert(kTuplesPerBlock >= STANDARD_VECTOR_SIZE, "The tuples of one chunk must fit into one block.");
+static_assert(TupleBlocks<WideTuple>::kSmallBlockTuples >= STANDARD_VECTOR_SIZE,
+              "The tuples of one chunk must fit into one block.");
 
 //______________________________________________________________________________________
 // Call `on_key(row_index, key)` for every row of `key_column` whose key is not NULL, for a column of the C++ type `T`.
@@ -97,9 +98,9 @@ template <typename Tuple>
 struct BuildSideState : public duckdb::GlobalSinkState {
   std::mutex mutex{};  // Protects the other members until `Finalize`.
   std::optional<duckdb::TupleDataCollection>
-      rows{};                                      // The pinned rows of the build side; empty if they have no column.
-  std::vector<std::vector<Tuple>> tuple_blocks{};  // The build tuples of all finished threads.
-  std::optional<KeyRange> key_range{};             // The range of the keys of all tuples; empty if there is none.
+      rows{};                           // The pinned rows of the build side; empty if they have no column.
+  TupleBlocks<Tuple> tuple_blocks{};    // The build tuples of all finished threads.
+  std::optional<KeyRange> key_range{};  // The range of the keys of all tuples; empty if there is none.
   // `null_positions[v]` = the tuples whose value `v` is NULL.
   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
   // `null_markers[v]` = the number that stands for NULL in value `v`, if a tuple has NULL there.
@@ -120,9 +121,9 @@ struct BuildSideState : public duckdb::GlobalSinkState {
 // Represents the part of the build side that one thread has read.
 template <typename Tuple>
 struct BuildPartState : public duckdb::LocalSinkState {
-  std::optional<RowsOfThread> stored_rows{};       // The rows; empty if they have no column.
-  std::vector<std::vector<Tuple>> tuple_blocks{};  // One tuple per row; only the last block has free places.
-  std::optional<KeyRange> key_range{};             // The range of the keys of all tuples; empty if there is none.
+  std::optional<RowsOfThread> stored_rows{};  // The rows; empty if they have no column.
+  TupleBlocks<Tuple> tuple_blocks{};          // One tuple per row.
+  std::optional<KeyRange> key_range{};        // The range of the keys of all tuples; empty if there is none.
   // `null_positions[v]` = the tuples whose value `v` is NULL.
   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
   PackedKeys packed_keys{};  // The keys of the current chunk if there are several key columns.
@@ -420,23 +421,17 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
     part.key_chunk.ReferenceColumns(chunk, build_key_columns);
     this->filter_pushdown->Sink(part.key_chunk, *part.filter_state);
   }
-  if (part.tuple_blocks.empty() || part.tuple_blocks.back().size() + key_count > kTuplesPerBlock) {
-    part.tuple_blocks.emplace_back().reserve(kTuplesPerBlock);
-  }
   extend_key_range(part.key_range, KeyRange{chunk_keys});
-  std::vector<Tuple>& tuple_block = part.tuple_blocks.back();
-  const std::size_t first_tuple = tuple_block.size();
-  tuple_block.resize(first_tuple + key_count);
-  const std::span<Tuple> new_tuples = std::span{tuple_block}.subspan(first_tuple);
+  const auto [new_tuples, block_index, first_tuple] = part.tuple_blocks.append(key_count);
   std::ranges::transform(chunk_keys, new_tuples.begin(), [](JoinKey key) { return Tuple{.key = key}; });
   std::size_t value_index = 0;
   for (const ValueColumn& value_column : build_output_.value_columns) {
     const std::vector<std::size_t> null_indices =
         write_tuple_values(chunk.data[value_column.input_column], part.chunk_rows, value_index, new_tuples);
-    std::ranges::transform(
-        null_indices, std::back_inserter(part.null_positions[value_index]), [&](std::size_t null_index) {
-          return TuplePosition{.block_index = part.tuple_blocks.size() - 1, .tuple_index = first_tuple + null_index};
-        });
+    std::ranges::transform(null_indices, std::back_inserter(part.null_positions[value_index]),
+                           [&](std::size_t null_index) {
+                             return TuplePosition{.block_index = block_index, .tuple_index = first_tuple + null_index};
+                           });
     ++value_index;
   }
   if (!part.stored_rows.has_value()) {
@@ -474,12 +469,12 @@ duckdb::SinkCombineResultType PhysicalUnchainedJoin<Tuple>::Combine(duckdb::Exec
   // The blocks of this thread go behind the ones of the threads that finished earlier.
   for (const auto& [part_positions, all_positions] : std::views::zip(part.null_positions, build_side.null_positions)) {
     std::ranges::transform(part_positions, std::back_inserter(all_positions),
-                           [first_block = build_side.tuple_blocks.size()](TuplePosition position) {
+                           [first_block = build_side.tuple_blocks.get_block_count()](TuplePosition position) {
                              position.block_index += first_block;
                              return position;
                            });
   }
-  std::ranges::move(part.tuple_blocks, std::back_inserter(build_side.tuple_blocks));
+  build_side.tuple_blocks.take_blocks_of(part.tuple_blocks);
   return duckdb::SinkCombineResultType::FINISHED;
 }
 
@@ -490,32 +485,34 @@ duckdb::SinkFinalizeType PhysicalUnchainedJoin<Tuple>::Finalize(duckdb::Pipeline
                                                                 duckdb::ClientContext& context,
                                                                 duckdb::OperatorSinkFinalizeInput& input) const {
   auto& build_side = input.global_state.Cast<BuildSideState<Tuple>>();
-  const std::size_t row_count =
-      std::transform_reduce(build_side.tuple_blocks.begin(), build_side.tuple_blocks.end(), std::size_t{0}, std::plus{},
-                            [](const std::vector<Tuple>& tuple_block) { return tuple_block.size(); });
+  const std::size_t row_count = build_side.tuple_blocks.count_tuples();
+  // The ranges refer to the blocks, which stay where they are until the workers free them below.
+  const std::vector<std::span<const Tuple>> tuple_ranges = build_side.tuple_blocks.get_ranges();
   assert((!build_side.rows.has_value() || build_side.rows->Count() == row_count) &&
          "Every build tuple needs exactly one row.");
   WorkerTeam team = make_build_team(context, row_count);
   if (build_side.filter_state != nullptr && row_count > 0) {
     build_side.key_bitmap =
         push_scan_filters(context, *this, *build_side.filter_state,
-                          BuildKeys<Tuple>{.tuple_blocks = build_side.tuple_blocks, .tuple_count = row_count}, team);
+                          BuildKeys<Tuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count}, team);
   }
   std::size_t value_index = 0;
   for (const auto& [positions, marker] : std::views::zip(build_side.null_positions, build_side.null_markers)) {
     if (!positions.empty()) {
-      marker = mark_nulls(build_side.tuple_blocks, std::span<const TuplePosition>{positions}, value_index, team);
+      const std::vector<std::span<Tuple>> blocks = build_side.tuple_blocks.get_blocks();
+      marker = mark_nulls(std::span{blocks}, std::span<const TuplePosition>{positions}, value_index, team);
     }
     ++value_index;
   }
-  build_table(build_side.tuple_blocks, row_count, build_side.key_range,
+  build_table(std::span{tuple_ranges}, row_count, build_side.key_range,
               this->join_type == duckdb::JoinType::SEMI ? DuplicateKeys::kKeepOne : DuplicateKeys::kRefuse, team,
               build_side.table);
   // The workers free the blocks, because this takes several milliseconds for a large build side.
-  team.run_jobs(build_side.tuple_blocks.size(), [&build_side](std::size_t /*worker_index*/, std::size_t block_index) {
-    build_side.tuple_blocks[block_index] = std::vector<Tuple>{};
-  });
-  build_side.tuple_blocks.clear();
+  team.run_jobs(build_side.tuple_blocks.get_block_count(),
+                [&build_side](std::size_t /*worker_index*/, std::size_t block_index) {
+                  build_side.tuple_blocks.release_block(block_index);
+                });
+  build_side.tuple_blocks = TupleBlocks<Tuple>{};
   return row_count == 0 ? duckdb::SinkFinalizeType::NO_OUTPUT_POSSIBLE : duckdb::SinkFinalizeType::READY;
 }
 

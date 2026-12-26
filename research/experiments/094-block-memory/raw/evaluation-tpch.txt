@@ -1,0 +1,9 @@
+16 threads control/sink: median 1.0100 min 0.9335 max 1.0760
+16 threads blocks/sink: median 1.0011 min 0.8911 max 1.0520
+not valid: the control is outside of 0.99 to 1.01
+16 threads control/sink: median 0.9936 min 0.9432 max 1.0383
+16 threads blocks/sink: median 0.9877 min 0.9579 max 1.0433
+valid
+1 threads control/sink: median 0.9985 min 0.9929 max 1.0015
+1 threads blocks/sink: median 0.9823 min 0.9768 max 0.9883
+valid

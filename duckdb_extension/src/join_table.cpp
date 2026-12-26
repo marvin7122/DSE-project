@@ -2,6 +2,7 @@
 
 #include <algorithm>  // std::clamp
 #include <cassert>    // assert
+#include <span>       // std::span
 #include <utility>    // std::move
 
 #include "key_types.h"               // dse::NarrowTuple, dse::WideTuple
@@ -35,14 +36,14 @@ PartitionCount choose_partition_count(std::size_t tuple_count, const WorkerTeam&
 
 //______________________________________________________________________________________________________________________
 template <typename Tuple>
-void build_table(const std::vector<std::vector<Tuple>>& tuple_blocks, std::size_t tuple_count,
+void build_table(std::span<const std::span<const Tuple>> tuple_ranges, std::size_t tuple_count,
                  const std::optional<KeyRange>& key_range, DuplicateKeys duplicate_keys, WorkerTeam& team,
                  JoinTable<Tuple>& table) {
   if (key_range.has_value() && BasicDenseKeyTable<Tuple>::is_suited_for(*key_range, tuple_count)) {
-    table.template emplace<BasicDenseKeyTable<Tuple>>(tuple_blocks, tuple_count, *key_range, team);
+    table.template emplace<BasicDenseKeyTable<Tuple>>(tuple_ranges, tuple_count, *key_range, team);
   } else {
     const PartitionCount partition_count = choose_partition_count<Tuple>(tuple_count, team);
-    const BasicPartitionedBuildSide<Tuple> build_side{tuple_blocks, partition_count, team};
+    const BasicPartitionedBuildSide<Tuple> build_side{tuple_ranges, partition_count, team};
     assert(build_side.count_tuples() == tuple_count && "Every build row needs exactly one build tuple.");
     if (const std::optional<JoinKey> absent_key = key_range.and_then(&KeyRange::find_absent_key);
         absent_key.has_value()) {
@@ -57,9 +58,9 @@ void build_table(const std::vector<std::vector<Tuple>>& tuple_blocks, std::size_
 }
 
 // The function is compiled here for the two kinds of build tuples.
-template void build_table(const std::vector<std::vector<NarrowTuple>>&, std::size_t, const std::optional<KeyRange>&,
+template void build_table(std::span<const std::span<const NarrowTuple>>, std::size_t, const std::optional<KeyRange>&,
                           DuplicateKeys, WorkerTeam&, JoinTable<NarrowTuple>&);
-template void build_table(const std::vector<std::vector<WideTuple>>&, std::size_t, const std::optional<KeyRange>&,
+template void build_table(std::span<const std::span<const WideTuple>>, std::size_t, const std::optional<KeyRange>&,
                           DuplicateKeys, WorkerTeam&, JoinTable<WideTuple>&);
 
 }  // namespace dse

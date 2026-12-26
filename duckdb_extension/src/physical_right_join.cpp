@@ -439,21 +439,26 @@ duckdb::SinkFinalizeType PhysicalRightJoin::Finalize(duckdb::Pipeline& /*pipelin
     return duckdb::SinkFinalizeType::NO_OUTPUT_POSSIBLE;
   }
   WorkerTeam team = make_build_team(context, row_count);
+  // Views of the blocks, which the shared functions of the build take.
+  const std::vector<std::span<WideTuple>> blocks(rows.blocks.begin(), rows.blocks.end());
   if (build_side.filter_state != nullptr) {
+    const std::vector<std::span<const WideTuple>> tuple_ranges(rows.blocks.begin(), rows.blocks.end());
     build_side.key_bitmap =
         push_scan_filters(context, *this, *build_side.filter_state,
-                          BuildKeys<WideTuple>{.tuple_blocks = rows.blocks, .tuple_count = row_count}, team);
+                          BuildKeys<WideTuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count}, team);
   }
   std::size_t value_index = 0;
   for (const auto& [positions, marker] : std::views::zip(rows.null_values, build_side.null_markers)) {
     if (!positions.empty()) {
-      marker = mark_nulls(rows.blocks, std::span<const TuplePosition>{positions}, value_index, team);
+      marker = mark_nulls(std::span{blocks}, std::span<const TuplePosition>{positions}, value_index, team);
     }
     ++value_index;
   }
   build_side.is_matched.assign(rows.blocks.size() * kRowsPerBlock, 0);
-  build_table(number_rows(rows, team), row_count - rows.null_keys.size(), rows.key_range, DuplicateKeys::kRefuse, team,
-              build_side.table);
+  const std::vector<std::vector<NarrowTuple>> numbered_blocks = number_rows(rows, team);
+  const std::vector<std::span<const NarrowTuple>> numbered_ranges(numbered_blocks.begin(), numbered_blocks.end());
+  build_table(std::span{numbered_ranges}, row_count - rows.null_keys.size(), rows.key_range, DuplicateKeys::kRefuse,
+              team, build_side.table);
   return duckdb::SinkFinalizeType::READY;
 }
 

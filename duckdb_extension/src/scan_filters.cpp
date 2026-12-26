@@ -56,9 +56,9 @@ bool can_filter_column(const duckdb::JoinFilterPushdownColumn& column, const duc
 template <typename Tuple, typename OnKeys>
 void visit_key_vectors(BuildKeys<Tuple> build_keys, const duckdb::LogicalType& key_type, WorkerTeam& team,
                        OnKeys on_keys) {
-  team.run_jobs(build_keys.tuple_blocks.size(), [&](std::size_t /*worker_index*/, std::size_t block_index) {
+  team.run_jobs(build_keys.tuple_ranges.size(), [&](std::size_t /*worker_index*/, std::size_t range_index) {
     duckdb::Vector keys{key_type};
-    std::span<const Tuple> remaining_tuples = build_keys.tuple_blocks[block_index];
+    std::span<const Tuple> remaining_tuples = build_keys.tuple_ranges[range_index];
     while (!remaining_tuples.empty()) {
       const std::span<const Tuple> tuples =
           remaining_tuples.first(std::min(remaining_tuples.size(), std::size_t{STANDARD_VECTOR_SIZE}));
