@@ -36,5 +36,17 @@ Scale factor 10, 4 rounds of 3 repetitions, mean time in ms. "Before" is E081.
 - For queries 13 and 15 with 16 threads, the change is about as large as the timer's resolution of 1 ms allows to see.
 - Tests: 286 comparisons with DuckDB's results without a difference, `make daily` 145 of 145.
 
+## The 22 TPC-H queries against DuckDB alone
+
+Scale factor 10, one common run on 2026-12-26 (`raw/tpch-total/`), sums of the medians in ms. DuckDB is the same binary with both settings off.
+
+| Threads | DuckDB | our joins | change | our joins and aggregation | change |
+|---|---|---|---|---|---|
+| 1 | 11187 | 9841 | -12.0 % | 8151 | -27.1 % |
+| 16 | 1217 | 1014 | -16.7 % | 896 | -26.4 % |
+
+AddressSanitizer and UndefinedBehaviorSanitizer: 286 comparisons without a difference or a report. ThreadSanitizer: the same, and 21 reports in the control without
+the lock.
+
 Raw data: `raw/`. `raw/profile-before/` is the profile of all 22 queries with both settings on. It was recorded with the binary of the rejected E083, which is as
 fast as E081.
