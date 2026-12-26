@@ -48,6 +48,8 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | Parallelism | Partitioned build | paper | kept, E005 |
 | | Small work packages for the probe | Leis et al. 2014 | kept, E035: 6 to 12 times faster with 16 workers |
 | | At most one own build thread per core | E086 | kept, E088: shapes with 32 threads -1 to -13 %, TPC-H -4 % |
+| | One check of the capacity per match instead of `push_back` | E087 | kept, E089: sparse duplicates -14 % with one thread, -6 % with 16 |
+| | One check of the capacity per chunk in the build | profile | kept, E090: lineitem with orders -3 to -5 % with one thread |
 | | Two threads per core | - | measured, E086: DuckDB -10 %, extension -5 %; the lead falls from 27 to 23 % |
 | | Number of partitions by the size of the build side | - | kept, E063: TPC-H from -1.6 to -4.7 % against DuckDB |
 | More queries profit | Several key columns | - | kept, E076: query 9 -11 % |
@@ -130,7 +132,7 @@ code and profiles.
 | 57 | Parallelism | Counters and states of different threads never in one cache line | - | first; only a check of the code |
 | 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
-| 61 | Compiler | Write into the code what Clang does better than GCC | E087 | first; six shapes, 8 to 18 % with one thread |
+| 61 | Compiler | Write into the code what Clang does better than GCC | E087 | open for the rest of the gap: wide tuples, and a small part for dense duplicates (E089) |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.

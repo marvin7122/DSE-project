@@ -1,0 +1,10 @@
+2026-12-26T13:12:00+00:00
+6.8.0-151-generic
+ 13:12:00 up 24 days, 22:42,  5 users,  load average: 0.62, 1.39, 3.22
+1bc520eff1101d22e6468c3e4fc593d2  bin/control
+1bc520eff1101d22e6468c3e4fc593d2  bin/cores
+e143e7ca2c07264432eb02c63b421c3d  bin/lists
+39c522883f4976a046686a2aef59729a  bin/sink
+processes of other users above 0.5 % CPU (top, second sample):
+after 16 threads:  13:22:42 up 24 days, 22:52,  5 users,  load average: 9.28, 9.47, 7.01
+after 1 threads:  13:43:43 up 24 days, 23:14,  5 users,  load average: 1.05, 1.17, 2.57

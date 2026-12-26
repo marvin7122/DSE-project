@@ -460,3 +460,16 @@ tuples, duplicates and dense keys, and 5 to 12 % slower for sparse keys. Lesson:
 The extension built its tables with as many threads as DuckDB has, so 32 on 16 cores. With one per core, shapes with 32 threads take 1 to 13 % less time, and the
 lead in TPC-H rises from 22.6 to 24.9 %. Nothing changes with 16 threads. Lesson: a phase that is limited by the memory gets slower from a second thread per core.
 `experiments/088-build-threads-per-core/`.
+
+## E089 One check of the capacity per match (2026-12-26): kept
+
+The probe appended every match of a build side with duplicates to several lists with `push_back`. With one check per match, sparse keys with duplicates take 14 %
+less time with one thread and 6 % less with 16, dense keys with duplicates 0 to 7 % less. TPC-H does not change (0.998). A first TPC-H run missed the limit of 1 %
+(1.014), so a second run with a control decided. Lesson: a limit of 1 % needs a control and enough rounds to resolve 1 %.
+`experiments/089-match-lists/`.
+
+## E090 One check of the capacity per chunk in the build (2026-12-26): kept
+
+The build appended keys and tuples row by row. Writing into lists of the right length takes 3 to 5 % off the join of lineitem with orders with one thread and 1 %
+with 16. TPC-H does not change. Measured on top of E089. Lesson: a change of the build shows only in joins whose build side is large, so the total of TPC-H cannot
+show it. `experiments/090-sink-loops/`.

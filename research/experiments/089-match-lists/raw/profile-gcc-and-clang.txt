@@ -1,0 +1,48 @@
+== loops dense_orders_three_columns 0 errors
+    15.11%  [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<32ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuild
+    10.78%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     2.77%  [.] void dse::call_with_key_type<dse::write_tuple_values<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&,
+     2.66%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::place_
+     1.78%  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, Vector&)
+== loops sparse_three_columns 0 errors
+    49.76%  [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_u
+     7.69%  [.] dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<
+     4.03%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     1.84%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::JoinKey>, d
+     0.99%  [.] void dse::call_with_key_type<dse::write_tuple_values<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&,
+== loops sparse_duplicates 0 errors
+    63.59%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, Glob
+     2.39%  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>
+     1.52%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     1.29%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, d
+     0.77%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::(anonymous namespace)::visit_key_vectors<dse::SizedBuildTuple<16ul, d
+== loops dense_duplicates 0 errors
+    51.51%  [.] void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::(anonymous namespace)::probe_chun
+     5.99%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_
+     2.02%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, Glob
+     1.84%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_
+     1.76%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+== clang dense_orders_three_columns 0 errors
+    13.67%  [.] void dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<32ul, dse::JoinKey> >(std::variant<std::monostate, dse::BasicDenseKe
+     4.28%  [.] auto dse::write_tuple_values<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&, unsigned long, std::spa
+     3.30%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::place_
+     2.49%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     2.12%  [.] auto dse::write_tuple_values<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&, unsigned long, std::spa
+== clang sparse_three_columns 0 errors
+    53.10%  [.] void dse::call_with_key_type<dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<32ul, dse::JoinKey>, dse::BasicBucke
+     3.07%  [.] dse::BasicTupleCollector<dse::SizedBuildTuple<32ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::append(dse::SizedBuildTuple<32ul, 
+     2.38%  [.] auto dse::write_tuple_values<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&, unsigned long, std::spa
+     1.78%  [.] void dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::for_each_tuple<dse::Bas
+     1.14%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+== clang sparse_duplicates 0 errors
+    62.62%  [.] void dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::monostate, dse::BasicDenseKe
+     3.36%  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>
+     1.82%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, d
+     1.04%  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, Vector&)
+     0.71%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::(anonymous namespace)::visit_key_vectors<dse::SizedBuildTuple<16ul, d
+== clang dense_duplicates 0 errors
+    44.02%  [.] void dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::monostate, dse::BasicDenseKe
+     6.83%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_
+     2.60%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_
+     1.58%  [.] auto dse::write_tuple_values<dse::SizedBuildTuple<16ul, dse::JoinKey> >(Vector const&, SelectionVector const&, unsigned long, std::spa
+     1.16%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::mark_p

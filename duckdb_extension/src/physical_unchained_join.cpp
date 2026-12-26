@@ -125,8 +125,9 @@ struct BuildPartState : public duckdb::LocalSinkState {
   std::optional<KeyRange> key_range{};             // The range of the keys of all tuples; empty if there is none.
   // `null_positions[v]` = the tuples whose value `v` is NULL.
   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
-  PackedKeys packed_keys{};           // The keys of the current chunk if there are several key columns.
-  std::vector<JoinKey> chunk_keys{};  // The keys of the current chunk that are not NULL.
+  PackedKeys packed_keys{};  // The keys of the current chunk if there are several key columns.
+  // Holds the keys of the current chunk that are not NULL, at the front; the rest of the list is unused.
+  std::vector<JoinKey> chunk_keys = std::vector<JoinKey>(STANDARD_VECTOR_SIZE);
   duckdb::SelectionVector chunk_rows{STANDARD_VECTOR_SIZE};         // `chunk_rows[i]` = the row of `chunk_keys[i]`.
   duckdb::unique_ptr<duckdb::JoinFilterLocalState> filter_state{};  // The key range; null if no scan can be filtered.
   duckdb::DataChunk key_chunk{};                                    // The key columns of the current chunk.
@@ -229,6 +230,32 @@ void find_unique_matches(const Table& table, duckdb::DataChunk& input, std::span
   });
 }
 
+// Represents the match lists of a `ProbeState` for writing, until the lists grow.
+template <typename Tuple>
+struct MatchSpans {
+  std::span<duckdb::sel_t> rows;                                      // The probe rows of the matches.
+  std::array<std::span<std::uint64_t>, kValueCount<Tuple>> values{};  // The values of the build tuples.
+};
+
+//______________________________________________________________________________________
+// Return the whole match lists of `state`.
+template <typename Tuple>
+MatchSpans<Tuple> get_match_spans(ProbeState<Tuple>& state) {
+  MatchSpans<Tuple> spans{.rows = state.matched_rows};
+  std::ranges::copy(state.matched_values, spans.values.begin());
+  return spans;
+}
+
+//______________________________________________________________________________________
+// Double the length of all match lists of `state`, to at least one chunk. The stored matches stay.
+template <typename Tuple>
+void grow_match_lists(ProbeState<Tuple>& state) {
+  const std::size_t new_length =
+      std::max(2 * state.matched_rows.size(), static_cast<std::size_t>(STANDARD_VECTOR_SIZE));
+  state.matched_rows.resize(new_length);
+  std::ranges::for_each(state.matched_values, [new_length](auto& value_list) { value_list.resize(new_length); });
+}
+
 //______________________________________________________________________________________
 // Replace the matches in `state` by all matches of the keys of `input` in `table`. Requires: `table` is built.
 template <typename Tuple>
@@ -243,24 +270,36 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
     return;
   }
   state.probe_tuples.clear();
-  state.matched_rows.clear();
-  std::ranges::for_each(state.matched_values, [](auto& value_list) { value_list.clear(); });
   state.returned_match_count = 0;
   visit_join_keys(input, key_columns, &KeyColumn::probe_column, state.packed_keys,
                   [&state](std::size_t row_index, JoinKey key) {
                     state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
                   });
   using Values = BasicDenseKeyTable<Tuple>::Values;
-  const auto append_match = [&state, join_type](const ProbeTuple& probe_tuple, const Values& build_values) {
+  // Optimization E089: all lists have the same length, which is checked once per match, and `match_count` says how many
+  // matches they hold. `push_back` would check and write the size of every list.
+  // Evidence: research/experiments/089-match-lists/.
+  if (state.matched_rows.empty()) {
+    grow_match_lists(state);
+  }
+  std::size_t match_count = 0;
+  MatchSpans<Tuple> spans = get_match_spans(state);
+  const auto append_match = [&state, &match_count, &spans, join_type](const ProbeTuple& probe_tuple,
+                                                                      const Values& build_values) {
     const auto row = static_cast<duckdb::sel_t>(probe_tuple.payload.bits);
     // The matches of a row follow each other. A semi join returns the row once.
-    if (join_type == duckdb::JoinType::SEMI && !state.matched_rows.empty() && state.matched_rows.back() == row) {
+    if (join_type == duckdb::JoinType::SEMI && match_count > 0 && spans.rows[match_count - 1] == row) {
       return;
     }
-    state.matched_rows.push_back(row);
-    for (const auto& [value_list, value] : std::views::zip(state.matched_values, build_values)) {
-      value_list.push_back(value);
+    if (match_count == spans.rows.size()) [[unlikely]] {
+      grow_match_lists(state);
+      spans = get_match_spans(state);
     }
+    spans.rows[match_count] = row;
+    for (const auto& [value_span, value] : std::views::zip(spans.values, build_values)) {
+      value_span[match_count] = value;
+    }
+    ++match_count;
   };
   if (std::holds_alternative<BasicDenseKeyTable<Tuple>>(table)) {
     std::get<BasicDenseKeyTable<Tuple>>(table).for_each_match_batched(state.probe_tuples, append_match);
@@ -270,7 +309,7 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
           append_match(probe_tuple, collect_values(build_tuple));
         });
   }
-  state.match_count = state.matched_rows.size();
+  state.match_count = match_count;
 }
 
 //______________________________________________________________________________________
@@ -358,15 +397,21 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
                                                           duckdb::DataChunk& chunk,
                                                           duckdb::OperatorSinkInput& input) const {
   auto& part = input.local_state.Cast<BuildPartState<Tuple>>();
-  part.chunk_keys.clear();
+  // Optimization E090: the keys and tuples of a chunk are written into lists that are long enough, so the loops need no
+  // check of the capacity per row. Evidence: research/experiments/090-sink-loops/.
+  assert(chunk.size() <= part.chunk_keys.size() && "Sink() got a chunk with more rows than STANDARD_VECTOR_SIZE.");
+  const std::span<JoinKey> key_list{part.chunk_keys};
+  std::size_t key_count = 0;
   visit_join_keys(chunk, join_columns_.key_columns, &KeyColumn::build_column, part.packed_keys,
-                  [&part](std::size_t row_index, JoinKey key) {
-                    part.chunk_rows.set_index(part.chunk_keys.size(), row_index);
-                    part.chunk_keys.push_back(key);
+                  [&part, &key_count, key_list](std::size_t row_index, JoinKey key) {
+                    part.chunk_rows.set_index(key_count, row_index);
+                    key_list[key_count] = key;
+                    ++key_count;
                   });
-  if (part.chunk_keys.empty()) {
+  if (key_count == 0) {
     return duckdb::SinkResultType::NEED_MORE_INPUT;
   }
+  const std::span<const JoinKey> chunk_keys = key_list.first(key_count);
 
   if (part.filter_state != nullptr) {
     // The filters expect key column `c` in column `c`. They ignore NULL.
@@ -375,15 +420,15 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
     part.key_chunk.ReferenceColumns(chunk, build_key_columns);
     this->filter_pushdown->Sink(part.key_chunk, *part.filter_state);
   }
-  if (part.tuple_blocks.empty() || part.tuple_blocks.back().size() + part.chunk_keys.size() > kTuplesPerBlock) {
+  if (part.tuple_blocks.empty() || part.tuple_blocks.back().size() + key_count > kTuplesPerBlock) {
     part.tuple_blocks.emplace_back().reserve(kTuplesPerBlock);
   }
-  extend_key_range(part.key_range, KeyRange{part.chunk_keys});
+  extend_key_range(part.key_range, KeyRange{chunk_keys});
   std::vector<Tuple>& tuple_block = part.tuple_blocks.back();
   const std::size_t first_tuple = tuple_block.size();
-  std::ranges::transform(part.chunk_keys, std::back_inserter(tuple_block),
-                         [](JoinKey key) { return Tuple{.key = key}; });
+  tuple_block.resize(first_tuple + key_count);
   const std::span<Tuple> new_tuples = std::span{tuple_block}.subspan(first_tuple);
+  std::ranges::transform(chunk_keys, new_tuples.begin(), [](JoinKey key) { return Tuple{.key = key}; });
   std::size_t value_index = 0;
   for (const ValueColumn& value_column : build_output_.value_columns) {
     const std::vector<std::size_t> null_indices =
@@ -398,7 +443,7 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
     return duckdb::SinkResultType::NEED_MORE_INPUT;
   }
   const std::span<const duckdb::data_ptr_t> row_addresses =
-      part.stored_rows->append(chunk, build_output_.row_input_columns, part.chunk_rows, part.chunk_keys.size());
+      part.stored_rows->append(chunk, build_output_.row_input_columns, part.chunk_rows, key_count);
   for (const auto& [tuple, row_address] : std::views::zip(new_tuples, row_addresses)) {
     tuple.payload = Payload{std::bit_cast<std::uintptr_t>(row_address)};
   }
