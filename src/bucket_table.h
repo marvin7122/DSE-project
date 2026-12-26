@@ -1,12 +1,16 @@
 #ifndef DSE_BUCKET_TABLE_H
 #define DSE_BUCKET_TABLE_H
 
+#ifdef __AVX2__
+#include <immintrin.h>  // _mm256_* intrinsics
+#endif
+
 #include <algorithm>  // std::min, std::ranges::all_of
 #include <array>      // std::array
-#include <bit>        // std::countr_zero
+#include <bit>        // std::bit_cast, std::countr_zero
 #include <cassert>    // assert
-#include <cstddef>    // std::size_t
-#include <cstdint>    // std::uint32_t, std::uint64_t
+#include <cstddef>    // offsetof, std::size_t
+#include <cstdint>    // std::int64_t, std::uint32_t, std::uint64_t
 #include <optional>   // std::optional
 #include <ranges>     // std::views::iota, std::views::stride, std::views::zip
 #include <span>       // std::span
@@ -76,6 +80,27 @@ class BasicBucketTable {
   //______________________________________________________________________________________
   // Return one bit per place of `bucket`: bit `p` = whether place `p` holds `key`.
   [[nodiscard]] static unsigned find_places(const Bucket& bucket, JoinKey key) {
+#ifdef __AVX2__
+    if constexpr (kPlacesPerBucket == 4) {
+      // Optimization E079: compare the four keys at once; for the loop below, GCC emits four scalar comparisons.
+      // Source: Ross, "Efficient Hash Probes on Modern Processors", ICDE 2007.
+      // Evidence: research/experiments/079-simd-bucket-compare/.
+      static_assert(offsetof(Tuple, key) == 0 && sizeof(JoinKey) == 8, "The keys must be the even numbers of 64 bits.");
+      // Represents the bucket as two vectors with two places each.
+      struct BucketVectors {
+        __m256i first_places;
+        __m256i last_places;
+      };
+      const auto vectors = std::bit_cast<BucketVectors>(bucket);
+      const __m256i searched_key = _mm256_set1_epi64x(std::bit_cast<std::int64_t>(key));
+      // Take the results of the keys and leave out the ones of the values: places 0, 2, 1, 3.
+      const __m256i key_results = _mm256_unpacklo_epi64(_mm256_cmpeq_epi64(vectors.first_places, searched_key),
+                                                        _mm256_cmpeq_epi64(vectors.last_places, searched_key));
+      constexpr int kPlacesInOrder = 0b11'01'10'00;
+      return static_cast<unsigned>(
+          _mm256_movemask_pd(_mm256_castsi256_pd(_mm256_permute4x64_epi64(key_results, kPlacesInOrder))));
+    }
+#endif
     unsigned place_bits = 0;
     for (const std::size_t place_index : std::views::iota(std::size_t{0}, kPlacesPerBucket)) {
       place_bits |= static_cast<unsigned>(bucket.places[place_index].key == key) << place_index;

@@ -124,6 +124,29 @@ TYPED_TEST(BucketTable, findsExactlyTheBuildKeys) {
 }
 
 //______________________________________________________________________________________
+// Intent: a value next to the keys is not mistaken for a key. The table compares all keys of a bucket at once, and the
+// values lie between them.
+TYPED_TEST(BucketTable, doesNotFindValues) {
+  std::vector<TypeParam> tuples = make_tuples<TypeParam>(1'000);
+  // Every value becomes a key that no tuple has. With as few buckets as possible, some probes read the bucket that
+  // holds their key as a value.
+  std::vector<JoinKey> probe_keys{};
+  std::uint64_t key_number = tuples.size();
+  for (TypeParam& tuple : tuples) {
+    for (const std::size_t value_index : std::views::iota(std::size_t{0}, BasicBucketTable<TypeParam>::kValueCount)) {
+      dse::get_value(tuple, value_index) = make_build_key(key_number).bits;
+      probe_keys.push_back(make_build_key(key_number));
+      ++key_number;
+    }
+  }
+  const auto table = try_build<TypeParam>(tuples, PartitionCount::round_up(1), 1);
+  if (!table.has_value()) {
+    FAIL() << "Unique keys must not be refused.";
+  }
+  EXPECT_TRUE(find_matches(*table, probe_keys).empty());
+}
+
+//______________________________________________________________________________________
 // Intent: a single duplicate in a large build side is noticed, wherever it is.
 TYPED_TEST(BucketTable, refusesDuplicates) {
   std::vector<TypeParam> tuples = make_tuples<TypeParam>(50'000);
