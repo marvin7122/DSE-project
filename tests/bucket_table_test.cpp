@@ -110,9 +110,8 @@ TYPED_TEST(BucketTable, findsExactlyTheBuildKeys) {
     }
 
     // The probe keys are the build keys, as many other keys, and the marker of free places.
-    std::vector<JoinKey> probe_keys(2 * tuple_count);
+    std::vector<JoinKey> probe_keys((2 * tuple_count) + 1, kAbsentKey);
     std::ranges::transform(std::views::iota(std::size_t{0}, 2 * tuple_count), probe_keys.begin(), make_build_key);
-    probe_keys.push_back(kAbsentKey);
     std::vector<Match<TypeParam>> expected_matches{};
     expected_matches.reserve(tuple_count);
     for (const TypeParam& tuple : tuples) {
