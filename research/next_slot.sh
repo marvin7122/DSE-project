@@ -7,7 +7,7 @@ set -uo pipefail
 cd ~/autoresearch/duckdb || exit 1
 rm -f DONE_NEXT_SLOT; trap 'touch ~/autoresearch/duckdb/DONE_NEXT_SLOT' EXIT
 load=$(cut -d ' ' -f 1 /proc/loadavg)
-awk -v load="$load" 'BEGIN { exit !(load < 2) }' || { echo "The server is busy (load $load); nothing started."; exit 1; }
+awk -v current_load="$load" 'BEGIN { exit !(current_load < 2) }' || { echo "The server is busy (load $load); nothing started."; exit 1; }
 ten=$HOME/autoresearch/queue-2026-12-23/traces-sf10/tpch.duckdb
 step() { echo "== $1, $(date --iso-8601=seconds)"; }
 

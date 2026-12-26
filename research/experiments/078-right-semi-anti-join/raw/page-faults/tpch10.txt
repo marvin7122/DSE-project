@@ -1,0 +1,131 @@
+        177152  [.] duckdb::FileBuffer::Read(duckdb::QueryContext, duckdb::FileHandle&, unsigned long)
+         67824  [.] __memmove_avx512_unaligned_erms
+         34640  [.] duckdb::TupleDataCollection::Scatter(duckdb::TupleDataChunkState&, duckdb::DataChunk const&, duckdb::SelectionVector const&, unsigned long) const
+         23936  [.] __memset_avx512_unaligned_erms
+         16256  [.] duckdb::InitializeValidityMask(unsigned char* const*, unsigned long, unsigned long)
+          7280  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+          3184  [.] _int_malloc
+          2976  [k] 0xffffffff8e67f068
+          2848  [.] memset
+          2592  [.] duckdb::CopyVectorBuffer(unsigned char*, unsigned char const*, duckdb::SelectionVector const&, unsigned long, unsigned long, unsigned long, unsigned long)
+          2384  [.] duckdb::VectorStringBuffer::CopyInternal(duckdb::Vector const&, duckdb::SelectionVector const&, unsigned long, unsigned long, unsigned long, unsigned long)
+          1680  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::(anonymous namespace)::fill_in_parallel<unsigned int>(std::span<unsigned int, 18446744073709551615ul>, unsigned int, dse::WorkerTeam&)::{lambda(unsigned long, unsigned long)#1}>::_M_invoke(std::_Any_data const&, unsigned long&&, unsigned long&&)
+           496  [.] void duckdb::ScalarExecutor::ExecuteInternal<duckdb::UnaryExecutor::ExecutePolicy, duckdb::uhugeint_t, duckdb::UnaryScalarAdapter<duckdb::string_t, duckdb::uhugeint_t, duckdb::UnaryLambdaWrapper, duckdb::uhugeint_t (*)(duckdb::string_t const&), duckdb::uhugeint_t (*)(duckdb::string_t const&), false>, duckdb::string_t, 0ul>(std::array<std::reference_wrapper<duckdb::Vector const>, 1> const&, duckdb::Vector&, unsigned long, duckdb::UnaryScalarAdapter<duckdb::string_t, duckdb::uhugeint_t, duckdb::UnaryLambdaWrapper, duckdb::uhugeint_t (*)(duckdb::string_t const&), duckdb::uhugeint_t (*)(duckdb::string_t const&), false>&, std::integer_sequence<unsigned long, 0ul>) [clone .isra.0]
+           480  [.] duckdb_je_base_alloc_edata
+           464  [.] duckdb_je_emap_split_commit
+           448  [.] duckdb::TupleDataAllocator::InitializeChunkStateInternal(duckdb::TupleDataPinState&, duckdb::TupleDataChunkState&, unsigned long, bool, bool, bool, duckdb::vector<std::reference_wrapper<duckdb::TupleDataChunkPart>, false, std::allocator<std::reference_wrapper<duckdb::TupleDataChunkPart> > >&, duckdb::optional_ptr<duckdb::SortKeyPayloadState, true>)
+           432  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_unique_values(std::span<std::vector<dse::SizedBuildTuple<16ul, dse::JoinKey>, std::allocator<dse::SizedBuildTuple<16ul, dse::JoinKey> > > const, 18446744073709551615ul>, dse::WorkerTeam&)::{lambda(unsigned long, unsigned long)#1}>::_M_invoke(std::_Any_data const&, unsigned long&&, unsigned long&&)
+           416  [.] void duckdb::TupleDataTemplatedGather<duckdb::string_t>(duckdb::TupleDataLayout const&, duckdb::Vector&, unsigned long, duckdb::SelectionVector const&, unsigned long, duckdb::Vector&, duckdb::SelectionVector const&, duckdb::optional_ptr<duckdb::Vector, true>, duckdb::vector<duckdb::TupleDataGatherFunction, true, std::allocator<duckdb::TupleDataGatherFunction> > const&)
+           400  [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, duckdb::SelectionVector&)
+           400  [.] duckdb::string_t duckdb::(anonymous namespace)::StringDecompress<duckdb::uhugeint_t>(duckdb::uhugeint_t const&, duckdb::ArenaAllocator&) [clone .isra.0]
+           400  [.] duckdb_fsst_decompress
+           368  [.] memmove
+           368  [.] void duckdb::ScalarExecutor::ExecuteInternal<duckdb::UnaryExecutor::ExecutePolicy, duckdb::string_t, duckdb::UnaryScalarAdapter<duckdb::uhugeint_t, duckdb::string_t, duckdb::UnaryLambdaWrapper, duckdb::(anonymous namespace)::StringDecompressFunction<duckdb::uhugeint_t>(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)::{lambda(duckdb::uhugeint_t const&)#1}, duckdb::(anonymous namespace)::StringDecompressFunction<duckdb::uhugeint_t>(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)::{lambda(duckdb::uhugeint_t const&)#1}, false>, duckdb::uhugeint_t, 0ul>(std::array<std::reference_wrapper<duckdb::Vector const>, 1> const&, duckdb::Vector&, unsigned long, duckdb::UnaryScalarAdapter<duckdb::uhugeint_t, duckdb::string_t, duckdb::UnaryLambdaWrapper, duckdb::(anonymous namespace)::StringDecompressFunction<duckdb::uhugeint_t>(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)::{lambda(duckdb::uhugeint_t const&)#1}, duckdb::(anonymous namespace)::StringDecompressFunction<duckdb::uhugeint_t>(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)::{lambda(duckdb::uhugeint_t const&)#1}, false>&, std::integer_sequence<unsigned long, 0ul>) [clone .isra.0]
+           336  [.] pthread_create@GLIBC_2.2.5
+           304  [.] duckdb_je_eset_init
+           304  [.] void duckdb::TupleDataTemplatedGather<duckdb::uhugeint_t>(duckdb::TupleDataLayout const&, duckdb::Vector&, unsigned long, duckdb::SelectionVector const&, unsigned long, duckdb::Vector&, duckdb::SelectionVector const&, duckdb::optional_ptr<duckdb::Vector, true>, duckdb::vector<duckdb::TupleDataGatherFunction, true, std::allocator<duckdb::TupleDataGatherFunction> > const&)
+           288  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::(anonymous namespace)::fill_in_parallel<dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::KeyBlock>(std::span<dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::KeyBlock, 18446744073709551615ul>, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::KeyBlock, dse::WorkerTeam&)::{lambda(unsigned long, unsigned long)#1}>::_M_invoke(std::_Any_data const&, unsigned long&&, unsigned long&&)
+           240  [.] duckdb::OptionalFilterSelect(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::optional_ptr<duckdb::SelectionVector const, true>, duckdb::optional_ptr<duckdb::SelectionVector, true>, duckdb::optional_ptr<duckdb::SelectionVector, true>)
+           224  [.] duckdb::SelectionVector::Slice(duckdb::SelectionVector const&, unsigned long) const
+           224  [.] void duckdb::TupleDataValueStore<duckdb::string_t>(duckdb::string_t const&, unsigned char* const restrict&, unsigned long const&, unsigned char*&)
+           208  [.] duckdb::FSSTStorage::Select(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, duckdb::SelectionVector const&, unsigned long, unsigned long, duckdb::ScanVectorType)
+           208  [.] duckdb_je_emap_register_boundary
+           192  [.] _dl_relocate_object
+           176  [.] duckdb_fastpforlib::internal::__fastunpack21(unsigned int const*, unsigned long*)
+           176  [.] duckdb_je_edata_heap_new
+           144  [.] void duckdb::TupleDataTemplatedGather<unsigned long>(duckdb::TupleDataLayout const&, duckdb::Vector&, unsigned long, duckdb::SelectionVector const&, unsigned long, duckdb::Vector&, duckdb::SelectionVector const&, duckdb::optional_ptr<duckdb::Vector, true>, duckdb::vector<duckdb::TupleDataGatherFunction, true, std::allocator<duckdb::TupleDataGatherFunction> > const&)
+           128  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<int, long, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::CastParameters&)
+           112  [.] void duckdb::PartitionedTupleData::BuildPartitionSel<true>(duckdb::PartitionedTupleDataAppendState&, duckdb::SelectionVector const&, unsigned long, unsigned long)
+           112  [.] void duckdb::ScalarFunction::BinaryFunction<long, long, long, duckdb::MultiplyOperator>(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)
+           112  [.] void duckdb::TupleDataTemplatedGather<int>(duckdb::TupleDataLayout const&, duckdb::Vector&, unsigned long, duckdb::SelectionVector const&, unsigned long, duckdb::Vector&, duckdb::SelectionVector const&, duckdb::optional_ptr<duckdb::Vector, true>, duckdb::vector<duckdb::TupleDataGatherFunction, true, std::allocator<duckdb::TupleDataGatherFunction> > const&)
+           112  [.] void duckdb::TupleDataTemplatedScatter<duckdb::uhugeint_t>(duckdb::Vector const&, duckdb::TupleDataVectorFormat const&, duckdb::SelectionVector const&, unsigned long, duckdb::TupleDataLayout const&, duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::UnifiedVectorFormat const&, duckdb::vector<duckdb::TupleDataScatterFunction, true, std::allocator<duckdb::TupleDataScatterFunction> > const&)
+            80  [.] duckdb::NumericPrefixRangeFilter<int>::LookupKeys(duckdb::Vector&, duckdb::SelectionVector&, unsigned long) const
+            80  [.] duckdb::TupleDataCollection::Initialize()
+            80  [.] duckdb_je_malloc
+            80  [.] void duckdb::AggregateFunction::StateInitialize<duckdb::SumState<duckdb::hugeint_t>, duckdb::(anonymous namespace)::DecimalSumOperation<duckdb::(anonymous namespace)::SumToHugeintOperation>, (duckdb::AggregateDestructorType)0>(duckdb::AggregateStateInput&, unsigned char**, unsigned long)
+            80  [.] void duckdb::Store<unsigned long>(unsigned long const&, unsigned char*)
+            64  [.] bool duckdb::VectorCastHelpers::TryCastLoop<long, int, duckdb::NumericTryCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::CastParameters&)
+            64  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::OperatorState&) const
+            64  [.] dse::gather_rows(duckdb::TupleDataCollection const&, std::span<unsigned long const, 18446744073709551615ul>, duckdb::vector<unsigned long, true, std::allocator<unsigned long> > const&, duckdb::Vector&, duckdb::DataChunk&)
+            64  [.] duckdb::FlattenVectorBuffer(unsigned char*, unsigned char const*, duckdb::SelectionVector const&, unsigned long, unsigned long)
+            64  [.] duckdb_fastpforlib::internal::__fastunpack4(unsigned int const*, unsigned long*)
+            64  [.] duckdb_je_arena_cache_bin_fill_small
+            64  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::vector<dse::SizedBuildTuple<16ul, dse::JoinKey>, std::allocator<dse::SizedBuildTuple<16ul, dse::JoinKey> > > const, 18446744073709551615ul>, dse::WorkerTeam&)::{lambda(unsigned long, unsigned long)#2}>::_M_invoke(std::_Any_data const&, unsigned long&&, unsigned long&&)
+            48  [.] duckdb::MatcherResult duckdb::MatchState::AllocateParseResult<duckdb::ChoiceParseResult, duckdb::ParseResult&, unsigned long&, duckdb::optional_idx&>(duckdb::ParseResult&, unsigned long&, duckdb::optional_idx&)
+            48  [.] duckdb::VectorOperations::Hash(duckdb::Vector const&, duckdb::Vector&, unsigned long)
+            48  [.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, unsigned long*)
+            48  [.] duckdb_zstd::ZSTD_decompressBlock_internal(duckdb_zstd::ZSTD_DCtx_s*, void*, unsigned long, void const*, unsigned long, duckdb_zstd::streaming_operation)
+            48  [.] unsigned long duckdb::ComparisonFilterExecutor::SelectTyped<int>(duckdb::UnifiedVectorFormat const&, duckdb::SelectionVector const&, unsigned long)
+            48  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+            48  [.] void duckdb::ScalarFunction::BinaryFunction<long, long, long, duckdb::SubtractOperator>(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)
+            48  [.] void duckdb::TupleDataTemplatedScatter<int>(duckdb::Vector const&, duckdb::TupleDataVectorFormat const&, duckdb::SelectionVector const&, unsigned long, duckdb::TupleDataLayout const&, duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::UnifiedVectorFormat const&, duckdb::vector<duckdb::TupleDataScatterFunction, true, std::allocator<duckdb::TupleDataScatterFunction> > const&)
+            48  [.] void std::vector<std::reference_wrapper<duckdb::Matcher>, std::allocator<std::reference_wrapper<duckdb::Matcher> > >::_M_realloc_append<std::reference_wrapper<duckdb::Matcher> >(std::reference_wrapper<duckdb::Matcher>&&)
+            32  [.] bool duckdb::ScalarExecutor::TrySelectFlat<7ul, duckdb::ScalarExecutor::StaticSelectionSink<true, false>, duckdb::BinarySelectAdapter<long, long, duckdb::GreaterThanEquals>, long, long, 0ul, 1ul>(std::array<std::reference_wrapper<duckdb::Vector const>, 2> const&, duckdb::SelectionVector const&, unsigned long, unsigned long, duckdb::ScalarExecutor::StaticSelectionSink<true, false> const&, duckdb::BinarySelectAdapter<long, long, duckdb::GreaterThanEquals>&, std::integer_sequence<unsigned long, 0ul, 1ul>, unsigned long&) [clone .isra.0]
+            32  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<long, int, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::CastParameters&)
+            32  [.] ctl_init
+            32  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, duckdb::Vector&)
+            32  [.] duckdb::TupleDataChunkPart::TupleDataChunkPart(std::mutex&)
+            32  [.] duckdb::TupleDataSegment::TupleDataSegment(duckdb::shared_ptr<duckdb::TupleDataAllocator, true>)
+            32  [.] duckdb::unique_ptr<duckdb::SegmentScanState, std::default_delete<duckdb::SegmentScanState>, true> duckdb::BitpackingInitScan<long>(duckdb::QueryContext const&, duckdb::ColumnSegment&)
+            32  [.] duckdb_je_tcache_bin_flush_stashed
+            32  [.] unsigned long duckdb::ComparisonFilterExecutor::SelectTyped<duckdb::string_t>(duckdb::UnifiedVectorFormat const&, duckdb::SelectionVector const&, unsigned long)
+            32  [.] void duckdb::AggregateFunction::StateFinalize<duckdb::SumState<duckdb::hugeint_t>, duckdb::hugeint_t, duckdb::(anonymous namespace)::DecimalSumOperation<duckdb::(anonymous namespace)::SumToHugeintOperation> >(duckdb::Vector&, duckdb::AggregateFinalizeInputData&, duckdb::Vector&, unsigned long, unsigned long)
+            32  [.] void duckdb::ComputePartitionIndicesFunctor::Operation<4ul>(duckdb::Vector const&, duckdb::Vector&, unsigned long, duckdb::SelectionVector const&, unsigned long) [clone .isra.0]
+            32  [.] void duckdb::TupleDataTemplatedGather<long>(duckdb::TupleDataLayout const&, duckdb::Vector&, unsigned long, duckdb::SelectionVector const&, unsigned long, duckdb::Vector&, duckdb::SelectionVector const&, duckdb::optional_ptr<duckdb::Vector, true>, duckdb::vector<duckdb::TupleDataGatherFunction, true, std::allocator<duckdb::TupleDataGatherFunction> > const&)
+            16  [.] __ieee754_pow_fma
+            16  [.] __libc_early_init
+            16  [.] __vsnprintf_internal
+            16  [.] _dl_init_paths
+            16  [.] _dl_map_object_from_fd
+            16  [.] _init
+            16  [.] base_block_alloc.isra.0
+            16  [.] bool duckdb::VectorCastHelpers::StringCast<long, duckdb::StringCast, duckdb::string_t>(duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::CastParameters&)
+            16  [.] bool duckdb::VectorCastHelpers::TryCastLoop<int, duckdb::hugeint_t, duckdb::NumericTryCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::CastParameters&)
+            16  [.] do_lookup_x
+            16  [.] duckdb::(anonymous namespace)::CreateSortKeyInternal(duckdb::vector<duckdb::unique_ptr<duckdb::(anonymous namespace)::SortKeyVectorData, std::default_delete<duckdb::(anonymous namespace)::SortKeyVectorData>, true>, true, std::allocator<duckdb::unique_ptr<duckdb::(anonymous namespace)::SortKeyVectorData, std::default_delete<duckdb::(anonymous namespace)::SortKeyVectorData>, true> > >&, duckdb::vector<duckdb::OrderModifiers, true, std::allocator<duckdb::OrderModifiers> > const&, bool const&, duckdb::Vector&, unsigned long)
+            16  [.] duckdb::(anonymous namespace)::ListMatchFrame::CompleteList()
+            16  [.] duckdb::(anonymous namespace)::PEGExpressionParser::ParseChoice()
+            16  [.] duckdb::ART::GetARTIndexType()
+            16  [.] duckdb::BindContext::GenerateAllColumnExpressions(duckdb::StarExpression&, duckdb::vector<duckdb::unique_ptr<duckdb::ParsedExpression, std::default_delete<duckdb::ParsedExpression>, true>, true, std::allocator<duckdb::unique_ptr<duckdb::ParsedExpression, std::default_delete<duckdb::ParsedExpression>, true> > >&)
+            16  [.] duckdb::Binder::BindNode(duckdb::QueryNode&)
+            16  [.] duckdb::BufferPool::MemoryUsage::MemoryUsage()
+            16  [.] duckdb::ColumnData::SelectVector(duckdb::ColumnScanState&, duckdb::Vector&, unsigned long, duckdb::SelectionVector const&, unsigned long, duckdb::ScanVectorType)
+            16  [.] duckdb::ColumnIndex* std::__do_uninit_copy<__gnu_cxx::__normal_iterator<duckdb::ColumnIndex const*, std::vector<duckdb::ColumnIndex, std::allocator<duckdb::ColumnIndex> > >, duckdb::ColumnIndex*>(__gnu_cxx::__normal_iterator<duckdb::ColumnIndex const*, std::vector<duckdb::ColumnIndex, std::allocator<duckdb::ColumnIndex> > >, __gnu_cxx::__normal_iterator<duckdb::ColumnIndex const*, std::vector<duckdb::ColumnIndex, std::allocator<duckdb::ColumnIndex> > >, duckdb::ColumnIndex*)
+            16  [.] duckdb::ExceptionFormatValue& std::vector<duckdb::ExceptionFormatValue, std::allocator<duckdb::ExceptionFormatValue> >::emplace_back<duckdb::ExceptionFormatValue>(duckdb::ExceptionFormatValue&&) [clone .isra.0]
+            16  [.] duckdb::FunctionSignature::AddPositionalOnly(duckdb::Identifier, duckdb::LogicalType)
+            16  [.] duckdb::Identifier& std::vector<duckdb::Identifier, std::allocator<duckdb::Identifier> >::emplace_back<duckdb::Identifier>(duckdb::Identifier&&) [clone .isra.0]
+            16  [.] duckdb::JSONFunctions::GetMergePatchFunction()
+            16  [.] duckdb::LogicalType::MAP(duckdb::LogicalType, duckdb::LogicalType)
+            16  [.] duckdb::MatcherAllocator::Allocate(duckdb::unique_ptr<duckdb::Matcher, std::default_delete<duckdb::Matcher>, true>)
+            16  [.] duckdb::MatcherResult duckdb::MatchState::AllocateParseResult<duckdb::IdentifierParseResult, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, duckdb::optional_idx&, duckdb::optional_idx&>(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, duckdb::optional_idx&, duckdb::optional_idx&)
+            16  [.] duckdb::MatcherResult duckdb::MatchState::AllocateParseResult<duckdb::OptionalParseResult, duckdb::optional_ptr<duckdb::ParseResult, true>, duckdb::optional_idx&>(duckdb::optional_ptr<duckdb::ParseResult, true>&&, duckdb::optional_idx&)
+            16  [.] duckdb::PEGTransformerFactory::FinalizeIsLiteralTrampoline(duckdb::PEGTransformer&, duckdb::GeneratedTransformProcess&)
+            16  [.] duckdb::ParsedExpression::ChildrenMutable()
+            16  [.] duckdb::RegisterICUDateSubFunctions(duckdb::ExtensionLoader&)
+            16  [.] duckdb::RowGroupCollection::RowGroupCollection(duckdb::shared_ptr<duckdb::DataTableInfo, true>, duckdb::TableIOManager&, duckdb::vector<duckdb::LogicalType, true, std::allocator<duckdb::LogicalType> >, unsigned long, unsigned long)
+            16  [.] duckdb::Settings::TryGetSettingInternal(duckdb::DatabaseInstance const&, unsigned long, duckdb::Value&)
+            16  [.] duckdb::StandardVectorBuffer::SetValue(duckdb::LogicalType const&, unsigned long, duckdb::Value const&)
+            16  [.] duckdb::TopNHeap::AddSmallHeap(duckdb::DataChunk&, duckdb::Vector const&)
+            16  [.] duckdb::TopNHeap::Combine(duckdb::TopNHeap&)
+            16  [.] duckdb::TupleDataAllocator::Build(duckdb::TupleDataSegment&, duckdb::TupleDataPinState&, duckdb::TupleDataChunkState&, unsigned long, unsigned long)
+            16  [.] duckdb::VectorOperations::DistinctComparatorNullsFirstFill(duckdb::Vector const&, duckdb::Vector const&, duckdb::Vector&, unsigned long)
+            16  [.] duckdb::VectorStringBuffer::SetValue(duckdb::LogicalType const&, unsigned long, duckdb::Value const&)
+            16  [.] duckdb_extension_core_functions_describe
+            16  [.] duckdb_fastpforlib::internal::__fastunpack2(unsigned int const*, unsigned int*)
+            16  [.] duckdb_fmt::v6::internal::basic_writer<duckdb_fmt::v6::buffer_range<char> >::int_writer<duckdb::hugeint_t, duckdb_fmt::v6::basic_format_specs<char> >::on_dec()
+            16  [.] duckdb_je_ecache_init
+            16  [.] duckdb_je_sz_boot
+            16  [.] duckdb_zstd::HUF_selectDecoder(unsigned long, unsigned long)
+            16  [.] long* duckdb::ConstantVector::GetData<long>(duckdb::Vector&)
+            16  [.] std::_Function_handler<void (), duckdb::Optimizer::RunBuiltInOptimizers()::{lambda()#4}>::_M_invoke(std::_Any_data const&)
+            16  [.] std::_Hashtable<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, duckdb::LiteralInfo>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, duckdb::LiteralInfo> >, std::__detail::_Select1st, duckdb::CaseInsensitiveStringEquality, duckdb::CaseInsensitiveStringHashFunction, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true> >::find(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const
+            16  [.] std::_Rb_tree<unsigned long, unsigned long, std::_Identity<unsigned long>, std::less<unsigned long>, std::allocator<unsigned long> >::_M_erase(std::_Rb_tree_node<unsigned long>*) [clone .isra.0]
+            16  [.] std::_Sp_counted_ptr_inplace<duckdb::HTTPLibHTTPUtil, std::allocator<void>, (__gnu_cxx::_Lock_policy)2>::_M_dispose()
+            16  [.] std::locale::_Impl::_Impl(unsigned long)
+            16  [.] void duckdb::(anonymous namespace)::TemplatedConstructSortKey<duckdb::(anonymous namespace)::SortKeyConstantOperator<duckdb::hugeint_t> >(duckdb::(anonymous namespace)::SortKeyVectorData&, duckdb::(anonymous namespace)::SortKeyChunk, duckdb::(anonymous namespace)::SortKeyConstructInfo&) [clone .isra.0]
+            16  [.] void duckdb::BitpackingScanPartial<int, int, unsigned int>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+            16  [.] void duckdb::ColumnDataCopy<duckdb::string_t>(duckdb::ColumnDataMetaData&, duckdb::UnifiedVectorFormat const&, duckdb::Vector&, unsigned long, unsigned long)
+            16  [.] void duckdb::CompressedStringScanState::ScanToFlatVector<false>(duckdb::Vector&, unsigned long, unsigned long, unsigned long)
+            16  [.] void duckdb::TupleDataTemplatedScatter<long>(duckdb::Vector const&, duckdb::TupleDataVectorFormat const&, duckdb::SelectionVector const&, unsigned long, duckdb::TupleDataLayout const&, duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::UnifiedVectorFormat const&, duckdb::vector<duckdb::TupleDataScatterFunction, true, std::allocator<duckdb::TupleDataScatterFunction> > const&)
+            16  [.] void std::vector<duckdb::(anonymous namespace)::PEGToken, std::allocator<duckdb::(anonymous namespace)::PEGToken> >::_M_realloc_append<duckdb::(anonymous namespace)::PEGToken const&>(duckdb::(anonymous namespace)::PEGToken const&)
+            16  [.] void std::vector<duckdb::TupleDataPinState, std::allocator<duckdb::TupleDataPinState> >::_M_realloc_append<>()

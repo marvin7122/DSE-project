@@ -1,0 +1,380 @@
+    1571856444  [.] unsigned long duckdb::ComparisonFilterExecutor::SelectTyped<long>(duckdb::UnifiedVectorFormat const&, duckdb::SelectionVector const&, unsigned long)
+    1053558990  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+     982688598  [.] unsigned long duckdb::ComparisonFilterExecutor::SelectTyped<int>(duckdb::UnifiedVectorFormat const&, duckdb::SelectionVector const&, unsigned long)
+     968616079  [.] duckdb_fastpforlib::internal::__fastunpack13(unsigned int const*, unsigned long*)
+     804493022  [.] duckdb_fastpforlib::internal::__fastunpack12(unsigned int const*, unsigned int*)
+     795510025  [.] duckdb_fastpforlib::internal::__fastunpack24(unsigned int const*, unsigned long*)
+     455813031  [.] duckdb_fastpforlib::internal::__fastunpack4(unsigned int const*, unsigned long*)
+     378129379  [.] duckdb::Checksum(unsigned long)
+     368886803  [.] void duckdb::BitpackingScanPartial<int, int, unsigned int>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+     311485121  [k] 0xffffffff8efeec57
+     175982412  [k] 0xffffffff8e67f068
+     173466138  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     164757308  [k] 0xffffffff8f08070f
+     160512826  [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+     123871752  [k] 0xffffffff8f30410b
+      99756903  [.] malloc
+      99609245  [.] duckdb_fastpforlib::fastunpack(unsigned int const*, unsigned long*, unsigned int)
+      93421464  [.] pthread_mutex_lock@@GLIBC_2.2.5
+      82240697  [.] duckdb::RowGroup::CheckZonemapSegments(duckdb::CollectionScanState&)
+      74067029  [.] duckdb::StandardVectorBuffer::SliceInternal(duckdb::LogicalType const&, duckdb::SelectionVector const&, unsigned long)
+      72856665  [k] 0xffffffff8f2011d3
+      70251893  [k] 0xffffffff8f0797f2
+      69888967  [.] duckdb::unique_ptr<duckdb::SegmentScanState, std::default_delete<duckdb::SegmentScanState>, true> duckdb::BitpackingInitScan<long>(duckdb::QueryContext const&, duckdb::ColumnSegment&)
+      68985461  [k] 0xffffffff8e1cd04b
+      68640831  [.] _int_free
+      65848895  [.] duckdb::ClusteredAggr::SetSingleRun(unsigned char*, unsigned long)
+      65763363  [k] 0xffffffff8e237532
+      65742568  [k] 0xffffffff8f08070a
+      64594356  [.] duckdb::ColumnData::ScanVector(duckdb::ColumnScanState&, duckdb::Vector&, unsigned long, duckdb::ScanVectorType, unsigned long)
+      64379631  [.] duckdb::VectorCacheEntry::ResetFromCache(duckdb::Vector&)
+      63440481  [.] void duckdb::ScalarFunction::BinaryFunction<long, long, long, duckdb::MultiplyOperator>(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)
+      59874494  [k] 0xffffffff8dedc6d5
+      52399466  [.] duckdb::DictionaryBuffer::DictionaryBuffer(duckdb::SelectionVector const&, unsigned long, duckdb::shared_ptr<duckdb::DictionaryEntry, true>)
+      48023761  [.] duckdb::ColumnData::GetVectorScanType(duckdb::ColumnScanState&, unsigned long, duckdb::Vector&)
+      47049572  [k] 0xffffffff8de6cb9a
+      46002996  [.] duckdb::BitpackingScanState<long, long>::LoadGroup(unsigned long)
+      44027227  [.] pthread_mutex_unlock@@GLIBC_2.2.5
+      43012561  [.] duckdb::ConjunctionAndFilterExecutor::FilterSelection(duckdb::SelectionVector&, duckdb::Vector&, unsigned long, unsigned long&)
+      42573674  [.] duckdb::LogicalType::TryGetBuiltinTypeInfo(duckdb::LogicalTypeId)
+      42506858  [.] cfree@GLIBC_2.2.5
+      41401803  [.] 0x0000000000000b00
+      39075081  [.] duckdb_fastpforlib::fastunpack(unsigned int const*, unsigned int*, unsigned int)
+      37574039  [k] 0xffffffff8e67f06d
+      37298060  [.] duckdb::FileBuffer::Read(duckdb::QueryContext, duckdb::FileHandle&, unsigned long)
+      33267432  [.] duckdb::StorageIndex::~StorageIndex()
+      31556639  [.] duckdb::StorageIndex::StorageIndex(duckdb::StorageIndex const&)
+      30921645  [.] duckdb::DataChunk::SetChildCardinality(unsigned long)
+      30879858  [.] duckdb_je_free
+      30088363  [.] duckdb::OperatorProfiler::StartOperator(duckdb::optional_ptr<duckdb::PhysicalOperator const, true>)
+      27466476  [.] duckdb::DataChunk::Reset()
+      25516705  [k] 0xffffffff8ded930f
+      23645589  [.] duckdb::RowGroup::ProcessPreparedScan(duckdb::ScanOptions, duckdb::CollectionScanState&, duckdb::DataChunk&)
+      23296713  [.] duckdb::ExpressionExecutor::Execute(duckdb::Expression const&, duckdb::ExpressionState*, duckdb::SelectionVector const*, unsigned long, duckdb::Vector&)
+      22412670  [k] 0xffffffff8ded912c
+      22393147  [.] duckdb::AsyncResult::ConvertToAsyncResultExecutionMode(duckdb::PhysicalTableScanExecutionStrategy const&)
+      22285990  [.] duckdb::ExpressionExecutor::Execute(duckdb::BoundFunctionExpression const&, duckdb::ExpressionState*, duckdb::SelectionVector const*, unsigned long, duckdb::Vector&)
+      22078611  [k] 0xffffffff8e2649f2
+      21781606  [.] duckdb::PipelineExecutor::Execute(unsigned long)
+      21774994  [.] std::_Sp_counted_ptr_inplace<duckdb::DictionaryBuffer, std::allocator<void>, (__gnu_cxx::_Lock_policy)2>::_M_dispose()
+      21670341  [k] 0xffffffff8e0318a6
+      21440268  [.] duckdb::RowGroup::CollectScanIOTasks(duckdb::CollectionScanState&, unsigned long) const
+      21311931  [.] duckdb::DictionaryBuffer::~DictionaryBuffer()
+      21305571  [.] duckdb::PipelineExecutor::FetchFromSource(duckdb::DataChunk&)
+      20888143  [.] duckdb::ClientContext::InterruptCheck() const
+      20811377  [.] duckdb::StandardVectorBuffer::ToUnifiedFormat(duckdb::UnifiedVectorFormat&) const
+      20663494  [.] duckdb_je_tcache_bin_flush_small
+      20608035  [k] 0xffffffff8e60bfb9
+      20572895  [.] duckdb::RowGroup::GetColumn(duckdb::StorageIndex const&) const
+      20447974  [.] duckdb::DataChunk::ReferenceColumns(duckdb::DataChunk&, duckdb::vector<unsigned long, true, std::allocator<unsigned long> > const&)
+      20422716  [.] duckdb::ExpressionExecutor::Verify(duckdb::Expression const&, duckdb::Vector&, unsigned long)
+      20291080  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<long>, long, duckdb::(anonymous namespace)::IntegerSumOperation>(duckdb::Vector&, duckdb::AggregateInputData&, duckdb::ClusteredAggr const&, unsigned long) [clone .isra.0]
+      20285353  [.] duckdb::RowGroup::RowGroup(duckdb::RowGroupCollection&, duckdb::RowGroupPointer)
+      20267362  [.] duckdb::ScanFilterInfo::ColumnHasFilters(unsigned long)
+      20117463  [.] duckdb::Vector::Vector(duckdb::Vector&&)
+      20055368  [.] duckdb::StandardVectorBuffer::Capacity() const
+      19984039  [k] 0xffffffff8e23630c
+      18981079  [.] duckdb::ExpressionFilter::CheckExpressionStatistics(duckdb::optional_ptr<duckdb::ClientContext, true>, duckdb::Expression const&, duckdb::array_ptr<duckdb::BaseStatistics const, true>)
+      18881620  [k] 0xffffffff8e23657c
+      17200945  [.] duckdb::TimePoint::ElapsedSeconds() const
+      17132442  [k] 0xffffffff8e2dc14a
+      17116499  [k] 0xffffffff8e2a097a
+      16736195  [k] 0xffffffff8e1e14cf
+      16673950  [k] 0xffffffff8e206b3b
+      16083720  [k] 0xffffffff8e236581
+      15668236  [k] 0xffffffff8e1cceb3
+      15519492  [k] 0xffffffff8df3fd25
+      14955235  [k] 0xffffffff8e262c0b
+      14558763  [k] 0xffffffff8df76c05
+      14509780  [.] duckdb::PhysicalUngroupedAggregate::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+      14335410  [k] 0xffffffff8e22f36d
+      14319654  [k] 0xffffffff8e237f1e
+      14051342  [k] 0xffffffff8e206862
+      14001223  [k] 0xffffffff8e23ebab
+      13988244  [.] clock_gettime@@GLIBC_2.17
+      13899433  [k] 0xffffffff8f201190
+      13787087  [k] 0xffffffff8e2d7196
+      12925584  [k] 0xffffffff8e237732
+      12872435  [k] 0xffffffff8e23786f
+      12836614  [.] duckdb::LocalFileSystem::Read(duckdb::FileHandle&, void*, long, unsigned long)
+      12800083  [k] 0xffffffff8e263e8d
+      12587445  [k] 0xffffffff8ded7c91
+      12541170  [k] 0xffffffff8e2a0964
+      12505777  [k] 0xffffffff8e22a6b2
+      12382663  [k] 0xffffffff8efda1fc
+      12174821  [k] 0xffffffff8e2045e1
+      12147385  [.] duckdb::StandardColumnData::GetVectorScanType(duckdb::ColumnScanState&, unsigned long, duckdb::Vector&)
+      12057452  [k] 0xffffffff8e24d466
+      11990824  [k] 0xffffffff8e236741
+      11879433  [k] 0xffffffff8f304109
+      11777295  [k] 0xffffffff8e236804
+      11755934  [k] 0xffffffff8e1e1383
+      11674441  [k] 0xffffffff8f080681
+      11544786  [k] 0xffffffff8e21f407
+      11469294  [.] duckdb::VectorBuffer::Slice(duckdb::LogicalType const&, duckdb::SelectionVector const&, unsigned long)
+      11429624  [k] 0xffffffff8e2364f7
+      11383326  [.] duckdb::CollectionScanState::PrepareScanIO(duckdb::DuckTransaction&, duckdb::vector<duckdb::unique_ptr<duckdb::AsyncTask, std::default_delete<duckdb::AsyncTask>, true>, true, std::allocator<duckdb::unique_ptr<duckdb::AsyncTask, std::default_delete<duckdb::AsyncTask>, true> > >&, bool)
+      11346635  [k] 0xffffffff8e359930
+      11334018  [k] 0xffffffff8e232fb8
+      11221741  [k] 0xffffffff8e2376cb
+      11213891  [k] 0xffffffff8e206b41
+      11159234  [k] 0xffffffff8f06bbd4
+      11107706  [k] 0xffffffff8df6d6cc
+      11103571  [k] 0xffffffff8e266376
+      11093302  [k] 0xffffffff8e1e03a2
+      11085606  [k] 0xffffffff8df76c47
+      11075352  [.] duckdb::RowGroup::LoadColumn(unsigned long) const
+      11032030  [k] 0xffffffff8df5cefc
+      10996286  [k] 0xffffffff8e2a05b5
+      10964804  [k] 0xffffffff8f201668
+      10921709  [.] duckdb::ColumnData::HasUpdates() const
+      10888354  [.] std::chrono::_V2::steady_clock::now()@plt
+      10863748  [k] 0xffffffff8ded9314
+      10845838  [k] 0xffffffff8f080708
+      10825462  [.] duckdb::ComparisonFilterExecutor::FilterSelection(duckdb::SelectionVector&, duckdb::Vector&, unsigned long, unsigned long&)
+      10809763  [k] 0xffffffff8df8c617
+      10794466  [k] 0xffffffff8e262488
+      10787274  [.] duckdb::TimePoint::Tick()
+      10773537  [.] duckdb::BitpackingScanState<int, int>::LoadGroup(unsigned long)
+      10768649  [.] duckdb::StandardColumnData::Scan(duckdb::TransactionData, unsigned long, duckdb::ColumnScanState&, duckdb::Vector&, unsigned long)
+      10765098  [.] duckdb::DictionaryBuffer::ToUnifiedFormat(duckdb::UnifiedVectorFormat&) const
+      10759324  [.] duckdb::FlatVector::Validity(duckdb::Vector const&)
+      10749916  [k] 0xffffffff8e2d7230
+      10724252  [k] 0xffffffff8e2d723c
+      10701114  [k] 0xffffffff8df6a1e8
+      10682966  [.] duckdb::ColumnData::BeginScanVectorInternal(duckdb::ColumnScanState&)
+      10682195  [.] duckdb::UngroupedAggregateExecuteState::Sink(duckdb::LocalUngroupedAggregateState&, duckdb::DataChunk&)
+      10678007  [.] duckdb::ColumnData::Select(duckdb::TransactionData, unsigned long, duckdb::ColumnScanState&, duckdb::Vector&, duckdb::SelectionVector&, unsigned long)
+      10676520  [.] duckdb::LocalUngroupedAggregateState::Sink(duckdb::DataChunk&, unsigned long, unsigned long, unsigned long)
+      10665584  [.] duckdb::TableScanState::GetColumnIds()
+      10664833  [.] duckdb::Vector::Vector(duckdb::LogicalType, duckdb::shared_ptr<duckdb::VectorBuffer, true>)
+      10636679  [k] 0xffffffff8e2d5ed9
+      10606856  [.] __strlen_evex
+      10544323  [.] duckdb_je_free_default
+      10501658  [.] duckdb::QueryResult::EndFinishedInternal(duckdb::ClientContextLock&)
+      10460380  [k] 0xffffffff8df6fcf0
+      10460304  [.] duckdb::AsyncResult::GetSourceResultType(duckdb::AsyncResultType, unsigned long)
+      10449541  [.] duckdb::StringUtil::CIEquals(char const*, unsigned long, char const*, unsigned long)
+      10448098  [.] duckdb::RowGroupCollection::NextParallelScan(duckdb::ClientContext&, duckdb::ParallelCollectionScanState&, duckdb::CollectionScanState&, bool)
+      10446618  [.] duckdb::PipelineExecutor::StartOperator(duckdb::PhysicalOperator&)
+      10431253  [.] duckdb::Value::~Value()
+      10419864  [.] duckdb::RowGroup::GetBlockManager() const
+      10418098  [.] duckdb::AdaptiveFilter::AdaptRuntimeStatistics(double)
+      10410712  [.] duckdb::Vector::~Vector()
+      10403497  [.] long duckdb::Value::GetValueUnsafe<long>() const
+      10394051  [k] 0xffffffff8e1abc4d
+      10391293  [.] duckdb::PipelineExecutor::EndOperator(duckdb::PhysicalOperator&, duckdb::optional_ptr<duckdb::DataChunk, true>)
+      10385751  [.] duckdb::Vector::size() const
+      10378843  [.] long const* duckdb::FlatVector::GetData<long>(duckdb::Vector const&)
+      10369311  [.] pthread_mutex_lock@plt
+      10364443  [.] duckdb::DuckTableScanState::InitializeScanState(duckdb::ClientContext&, duckdb::TableScanState&) const
+      10360280  [.] duckdb::Vector::Slice(duckdb::SelectionVector const&, unsigned long)
+      10356650  [.] 0x0000000000000ab4
+      10355874  [.] duckdb::FlatVector::SetSize(duckdb::Vector&, unsigned long)
+      10351811  [.] duckdb::ScanFilterInfo::BeginFilter() const
+      10338308  [.] duckdb::StringUtil::StringToEnum(duckdb::StringUtil::EnumStringLiteral const*, unsigned long, char const*, char const*)
+      10337100  [.] duckdb::Vector::ConstReference(duckdb::Vector const&) const
+      10336326  [.] duckdb::RandomEngine::NextRandom()
+      10335718  [.] duckdb::AllocatedData::operator=(duckdb::AllocatedData&&)
+      10330076  [.] duckdb::BlockHandle::Load(std::unique_lock<std::mutex>&, duckdb::QueryContext, duckdb::unique_ptr<duckdb::FileBuffer, std::default_delete<duckdb::FileBuffer>, true>)
+      10329594  [.] duckdb::DatabaseHandle::OnDiskFile() const
+      10328411  [.] duckdb::StandardVectorBuffer::ResetCapacity(unsigned long)
+      10325497  [.] duckdb::RowGroup::HasUnloadedDeletes() const
+      10323221  [k] 0xffffffff8e2d5dfc
+      10323168  [k] 0xffffffff8e0318a3
+      10321053  [.] void duckdb::BitpackingScan<int>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&)
+      10317789  [k] 0xffffffff8df127c5
+      10315170  [.] pthread_mutex_unlock@plt
+      10314929  [.] duckdb::ColumnData::ScanVector(duckdb::TransactionData, unsigned long, duckdb::ColumnScanState&, duckdb::Vector&, unsigned long, duckdb::ScanVectorType, duckdb::UpdateScanType)
+      10312124  [.] duckdb::ColumnData::Filter(duckdb::TransactionData, unsigned long, duckdb::ColumnScanState&, duckdb::Vector&, duckdb::SelectionVector&, unsigned long&, duckdb::TableFilter const&, duckdb::TableFilterState&)
+      10303847  [k] 0xffffffff8e20687d
+      10294563  [.] void duckdb::shared_ptr<duckdb::ShreddedVectorBuffer, true>::__enable_weak_this<duckdb::VectorBuffer, duckdb::ShreddedVectorBuffer, 0>(duckdb::enable_shared_from_this<duckdb::VectorBuffer> const*, duckdb::ShreddedVectorBuffer*) [clone .part.0]
+      10286681  [.] operator new(unsigned long)
+      10286403  [k] 0xffffffff8f080717
+      10285947  [k] 0xffffffff8e2d5eb6
+      10259751  [.] duckdb::SingleFileBlockManager::~SingleFileBlockManager()
+      10250011  [.] duckdb::ClientContext::HasQueryDeadline() const
+      10223390  [.] duckdb::StandardColumnData::Filter(duckdb::TransactionData, unsigned long, duckdb::ColumnScanState&, duckdb::Vector&, duckdb::SelectionVector&, unsigned long&, duckdb::TableFilter const&, duckdb::TableFilterState&)
+      10122526  [.] duckdb_je_malloc_default
+      10114140  [k] 0xffffffff8e250738
+      10040604  [.] duckdb::RandomEngine::NextRandomInteger64()
+       9948341  [k] 0xffffffff8e2d7235
+       9942066  [.] duckdb::ColumnSegment::InitializeScan(duckdb::ColumnScanState&)
+       9892583  [.] duckdb::StorageIndex::GetPrimaryIndex() const
+       9722001  [k] 0xffffffff8e22f3b7
+       9647469  [.] malloc_consolidate
+       9630010  [k] 0xffffffff8e2dc4dd
+       9571154  [.] duckdb::RowGroup::GetColumn(unsigned long) const
+       9552071  [.] duckdb::ScanFilterInfo::HasFilters() const
+       9456612  [k] 0xffffffff8e25eb7a
+        718414  [.] duckdb_je_malloc_mutex_lock_slow
+        600763  [k] 0xffffffff8e2d722b
+        577756  [k] 0xffffffff8de05a11
+        576958  [.] __malloc_arena_thread_freeres
+        558421  [k] 0xffffffff8df7850c
+        554887  [k] 0xffffffff8efd7bf5
+        553333  [.] pthread_mutex_trylock@@GLIBC_2.34
+        542221  [k] 0xffffffff8e1aad9d
+        513793  [.] duckdb::ExpressionExecutorState::ExpressionExecutorState()
+        505600  [k] 0xffffffff8e1ddf7e
+        459956  [k] 0xffffffff8dfa7e00
+        407373  [k] 0xffffffff8e206864
+        392248  [k] 0xffffffff8f06a57e
+        388937  [.] duckdb::TaskSchedulerPool::Wait(long)
+        375293  [k] 0xffffffff8dfa7f98
+        364389  [k] 0xffffffff8dfa7df5
+        362165  [.] void std::vector<duckdb::ColumnScanState, std::allocator<duckdb::ColumnScanState> >::_M_realloc_append<duckdb::optional_ptr<duckdb::CollectionScanState, true>&>(duckdb::optional_ptr<duckdb::CollectionScanState, true>&)
+        316136  [k] 0xffffffff8f06bab8
+        306206  [k] 0xffffffff8e1abc47
+        296238  [.] duckdb::MetadataReader::ReadData(duckdb::QueryContext, unsigned char*, unsigned long)
+        289346  [k] 0xffffffff8e1e3149
+        275689  [k] 0xffffffff8e23106b
+        272278  [k] 0xffffffff8de6d1cb
+        262435  [.] duckdb_je_edata_heap_new
+        260495  [k] 0xffffffff8e237fb1
+        255405  [.] std::__detail::_Prime_rehash_policy::_M_next_bkt(unsigned long) const
+        223086  [.] duckdb_je_arena_cache_bin_fill_small
+        180542  [k] 0xffffffff8e237f11
+        178813  [k] 0xffffffff8e1abc41
+        166827  [k] 0xffffffff8e22f4d2
+        156841  [k] 0xffffffff8e23d8e6
+        153640  [k] 0xffffffff8e2611b6
+        144836  [k] 0xffffffff8e1b0d56
+        138975  [.] duckdb::BoundAggregateFunction::BoundAggregateFunction(duckdb::BoundAggregateFunction const&)
+        135266  [k] 0xffffffff8e2d7303
+        128757  [k] 0xffffffff8f080683
+        118903  [k] 0xffffffff8ded9118
+        117336  [k] 0xffffffff8ded7cc0
+         96605  [.] operator delete(void*)@plt
+         91205  [k] 0xffffffff8efd9631
+         59177  [k] 0xffffffff8dffa8ba
+         26727  [k] 0xffffffff8f06f343
+         20118  [k] 0xffffffff8f20195e
+         15600  [k] 0xffffffff8dec8c74
+         13387  [k] 0xffffffff8e031ed2
+         10712  [k] 0xffffffff8de6d1bd
+         10359  [k] 0xffffffff8efeffa2
+          8895  [k] 0xffffffff8df59470
+          6890  [k] 0xffffffff8f07b208
+          6877  [k] 0xffffffff8e27da28
+          6159  [k] 0xffffffff8efdf9e1
+          5995  [k] 0xffffffff8e1a431a
+          5577  [k] 0xffffffff8f06f275
+          5408  [k] 0xffffffff8de6d194
+          5356  [k] 0xffffffff8e1a4315
+          5236  [k] 0xffffffff8efd7d8d
+          5174  [k] 0xffffffff8f06f1c1
+          5159  [k] 0xffffffff8f06f33e
+          4776  [k] 0xffffffff8f304104
+          4744  [k] 0xffffffff8e240806
+          4682  [k] 0xffffffff8f077f85
+          4595  [k] 0xffffffff8e1a4319
+          4333  [k] 0xffffffff8e27da23
+          4022  [k] 0xffffffff8df592fe
+          3396  [k] 0xffffffff8e1a216c
+          3306  [k] 0xffffffff8e1b0e3c
+          2961  [k] 0xffffffff8efdef21
+          2961  [k] 0xffffffff8f06f35b
+          2857  [k] 0xffffffff8dfa85c7
+          2820  [k] 0xffffffff8e1ad715
+          2817  [k] 0xffffffff8de6d186
+          2779  [k] 0xffffffff8e0301e4
+          2722  [k] 0xffffffff8de6a89c
+          2722  [k] 0xffffffff8f06f23f
+          2704  [k] 0xffffffff8de6d266
+          2704  [k] 0xffffffff8de71300
+          2704  [k] 0xffffffff8e24083a
+          2704  [k] 0xffffffff8efd6d18
+          2704  [k] 0xffffffff8f06f1b0
+          2686  [k] 0xffffffff8dffa937
+          2686  [k] 0xffffffff8e27ae16
+          2686  [k] 0xffffffff8e27d005
+          2669  [k] 0xffffffff8de6d269
+          2669  [k] 0xffffffff8df1dd55
+          2669  [k] 0xffffffff8e27d00b
+          2669  [k] 0xffffffff8e27d314
+          2669  [k] 0xffffffff8efd6cc1
+          2669  [k] 0xffffffff8efd7b82
+          2665  [k] 0xffffffff8e1ad77e
+          2634  [k] 0xffffffff8e244c84
+          2634  [k] 0xffffffff8efeff9a
+          2632  [k] 0xffffffff8de6cb65
+          2617  [k] 0xffffffff8df205d3
+          2617  [k] 0xffffffff8e27d000
+          2600  [k] 0xffffffff8e030ae4
+          2584  [k] 0xffffffff8efcd73a
+          2567  [k] 0xffffffff8efcd2ab
+          2567  [k] 0xffffffff8efcd664
+          2551  [k] 0xffffffff8e244c65
+          2535  [k] 0xffffffff8f06f1bc
+          2535  [k] 0xffffffff8f07af4b
+          2519  [k] 0xffffffff8e27d006
+          2504  [k] 0xffffffff8dffa8a0
+          2504  [k] 0xffffffff8e22f7c7
+          2504  [k] 0xffffffff8e27b167
+          2487  [k] 0xffffffff8e25fbfc
+          2473  [k] 0xffffffff8e24084c
+          2443  [k] 0xffffffff8e010615
+          2443  [k] 0xffffffff8e1a7d93
+          2386  [k] 0xffffffff8f06f318
+          2358  [k] 0xffffffff8dea82e6
+          2358  [k] 0xffffffff8f0773d1
+          2331  [k] 0xffffffff8e6830e0
+          2318  [k] 0xffffffff8e031ea4
+          2305  [k] 0xffffffff8e27d799
+          2292  [k] 0xffffffff8e031ec0
+          2266  [k] 0xffffffff8f077853
+          2266  [k] 0xffffffff8f07785e
+          2253  [k] 0xffffffff8e2d9152
+          2229  [k] 0xffffffff8e1a1c42
+          2217  [k] 0xffffffff8e6830f2
+          2169  [k] 0xffffffff8e1b0394
+          2169  [k] 0xffffffff8e1b0e12
+          2146  [k] 0xffffffff8e1a7da5
+          2135  [k] 0xffffffff8df59319
+          2135  [k] 0xffffffff8e1b0203
+          2113  [k] 0xffffffff8efdefc5
+          2102  [k] 0xffffffff8e1a7dae
+          2102  [k] 0xffffffff8f07785a
+          2091  [k] 0xffffffff8e0309e5
+          2091  [k] 0xffffffff8f080320
+          2070  [k] 0xffffffff8e1b0713
+          2049  [k] 0xffffffff8f080326
+          2039  [k] 0xffffffff8f0773d5
+          2008  [k] 0xffffffff8f0689cf
+          1932  [k] 0xffffffff8e1a7d96
+          1905  [k] 0xffffffff8e1b0ae3
+          1870  [k] 0xffffffff8e1b0d84
+          1853  [k] 0xffffffff8df59303
+          1836  [k] 0xffffffff8e1a4316
+          1828  [k] 0xffffffff8e1a1bf9
+          1828  [k] 0xffffffff8e1b0d69
+          1812  [k] 0xffffffff8e1b0e17
+          1804  [k] 0xffffffff8e1a7dc8
+          1735  [k] 0xffffffff8de1138d
+          1713  [k] 0xffffffff8e1b0d51
+          1698  [k] 0xffffffff8e1a2160
+          1684  [k] 0xffffffff8e1a1c70
+          1664  [k] 0xffffffff8e1b07e2
+          1650  [k] 0xffffffff8e1b081c
+          1631  [k] 0xffffffff8e1a7d87
+          1611  [k] 0xffffffff8e1a28fb
+          1562  [k] 0xffffffff8e1a28e1
+          1544  [k] 0xffffffff8e1b0e1a
+          1538  [k] 0xffffffff8e1b0710
+          1533  [k] 0xffffffff8e1a1bf5
+          1533  [k] 0xffffffff8e1a2168
+          1488  [k] 0xffffffff8e1b0391
+          1488  [k] 0xffffffff8e1b06fa
+          1467  [k] 0xffffffff8e1b06fd
+          1411  [k] 0xffffffff8e1a1c14
+          1350  [k] 0xffffffff8e1a216b
+          1346  [k] 0xffffffff8e1b036d
+          1328  [k] 0xffffffff8e1ad78b
+          1320  [k] 0xffffffff8e1ad764
+          1303  [k] 0xffffffff8e1ad75d
+          1255  [k] 0xffffffff8e1ad718
+          1248  [k] 0xffffffff8de15bad
+          1225  [k] 0xffffffff8de15d01
+          1193  [k] 0xffffffff8de15d04
+          1069  [k] 0xffffffff8e1b0e1f

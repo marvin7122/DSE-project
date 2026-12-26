@@ -401,3 +401,9 @@ One tuple per key is enough for a semi join. A semi join of lineitem with orders
 A new operator marks the build rows with a match and returns the rows with or without a mark. TPC-H query 21 takes 15 % less time and query 4 33 %
 less, and both are now faster than with DuckDB's join. The 22 queries take 15.3 % less time than with DuckDB's join (16 threads, scale factor 10).
 Lesson: a comparison of results does not show that the new code ran; the test must also check the plan. `experiments/078-right-semi-anti-join/`.
+
+## E079 Compare all keys of a bucket at once (2026-12-26): kept
+
+GCC compares the four keys of a bucket one after the other, so AVX2 instructions now do it at once. Joins on sparse unique keys with one build
+column take 24 % less time with one thread and 7 % less with 16. TPC-H does not change, because it hardly runs this code. Lesson: work of the processor
+between two cache misses is not free, even if the probe waits for main memory most of the time. `experiments/079-simd-bucket-compare/`.
