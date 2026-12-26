@@ -432,3 +432,9 @@ sorted keys, but no join gets faster. Lesson: a share in the profile says where 
 With counts of the TPC-H queries (`-fprofile-use`), joins like those of the training take 1 to 3 % less time, but joins on sparse unique keys, which the training
 hardly contains, up to 35 % more. TPC-H does not change. Lesson: profile-guided optimization makes everything slower that the training forgets, so a library
 for arbitrary queries needs a training with every kind of query. `experiments/082-profile-guided/`.
+
+## E084 Aggregation on dense keys with simpler loops (2026-12-26): kept
+
+One loop per kind of column, as in E069 and E080, and the current run in registers. Query 18 takes 9 % less time with one thread and 5 % less with 16, the
+aggregations alone 6 to 10 % and 2 to 5 % less. Lesson: this is the third function in which the separation of plain columns, columns with a list of rows and
+columns with NULL paid off, so new operators should start with it. `experiments/084-dense-aggregate-loops/`.

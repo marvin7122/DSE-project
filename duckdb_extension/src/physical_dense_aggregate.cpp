@@ -6,6 +6,7 @@
 #include <bit>          // std::countr_zero
 #include <cassert>      // assert
 #include <cstddef>      // std::size_t
+#include <functional>   // std::identity
 #include <optional>     // std::optional
 #include <ranges>       // std::views::iota, std::views::zip
 #include <span>         // std::span
@@ -90,37 +91,70 @@ struct DenseResultPart : public duckdb::LocalSourceState {
 };
 
 //______________________________________________________________________________________
+// Call `function(get_value_index, is_valid)` for a column of the format `column`: `get_value_index(r)` is the index of
+// the value of row `r`, and `is_valid(i)` is whether the value with the index `i` is not NULL.
+//
+// Optimization E084: the function is compiled once per case, so that plain columns pay neither for the list of rows nor
+// for NULL. Evidence: research/experiments/084-dense-aggregate-loops/.
+template <typename Function>
+void call_with_row_access(const duckdb::UnifiedVectorFormat& column, Function function) {
+  const auto get_listed_index = [&column](std::size_t row_index) -> std::size_t {
+    return column.sel->get_index(row_index);
+  };
+  const auto is_always_valid = [](std::size_t /*value_index*/) { return true; };
+  if (column.validity.CanHaveNull()) {
+    function(get_listed_index, [&column](std::size_t value_index) { return column.validity.RowIsValid(value_index); });
+  } else if (column.sel->IsSet()) {
+    function(get_listed_index, is_always_valid);
+  } else {
+    function(std::identity{}, is_always_valid);
+  }
+}
+
+//______________________________________________________________________________________
 // Store in `runs` the runs of the rows in `chunk`.
 void find_runs(duckdb::DataChunk& chunk, const DenseGroupKey& key, std::vector<GroupRun>& runs) {
   runs.clear();
+  const std::size_t row_count = chunk.size();
+  if (row_count == 0) {
+    return;
+  }
   const duckdb::Vector& key_vector = chunk.data[key.column];
   duckdb::UnifiedVectorFormat key_column{};
   key_vector.ToUnifiedFormat(key_column);
   call_with_key_type(key_vector.GetType().InternalType(), [&]<typename T>() {
     // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
     const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(key_column);
-    for (const std::size_t row_index : std::views::iota(std::size_t{0}, static_cast<std::size_t>(chunk.size()))) {
-      const duckdb::idx_t value_index = key_column.sel->get_index(row_index);
-      std::size_t group = key.span + 1;
-      if (key_column.validity.RowIsValid(value_index)) {
+    call_with_row_access(key_column, [&runs, key, values, row_count](auto get_value_index, auto is_valid) {
+      const auto get_group = [&](std::size_t row_index) -> std::size_t {
+        const std::size_t value_index = get_value_index(row_index);
+        if (!is_valid(value_index)) {
+          return key.span + 1;
+        }
         // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic,bugprone-signed-char-misuse)
-        group = static_cast<std::uint64_t>(values[value_index]) - key.smallest_value;
+        const std::uint64_t group = static_cast<std::uint64_t>(values[value_index]) - key.smallest_value;
         if (group > key.span) {
           // A wrong range would write outside of the arrays, so this is checked in every build.
           throw duckdb::InternalException("DENSE_AGGREGATE got a key outside of the range in DuckDB's statistics.");
         }
+        return group;
+      };
+      GroupRun run{.group = get_group(0), .first_row = 0, .end_row = row_count};
+      for (const std::size_t row_index : std::views::iota(std::size_t{1}, row_count)) {
+        const std::size_t group = get_group(row_index);
+        if (group != run.group) {
+          runs.push_back(GroupRun{.group = run.group, .first_row = run.first_row, .end_row = row_index});
+          run = GroupRun{.group = group, .first_row = row_index, .end_row = row_count};
+        }
       }
-      if (runs.empty() || runs.back().group != group) {
-        runs.push_back(GroupRun{.group = group, .first_row = row_index, .end_row = row_index});
-      }
-      runs.back().end_row = row_index + 1;
-    }
+      runs.push_back(run);
+    });
   });
 }
 
 //______________________________________________________________________________________
 // Add the number of the valid rows of every run to its group.
-void count_values(duckdb::Vector& column, std::size_t row_count, std::span<const GroupRun> runs,
+void count_values(duckdb::Vector& column, [[maybe_unused]] std::size_t row_count, std::span<const GroupRun> runs,
                   FunctionResults& results) {
   duckdb::UnifiedVectorFormat column_format{};
   column.ToUnifiedFormat(column_format);
@@ -146,29 +180,30 @@ void sum_values(duckdb::Vector& column, std::span<const GroupRun> runs, Function
   duckdb::UnifiedVectorFormat column_format{};
   column.ToUnifiedFormat(column_format);
   const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
-  const bool can_have_null = column_format.validity.CanHaveNull();
-  for (const GroupRun& run : runs) {
-    std::int64_t run_sum = 0;
-    bool has_value = false;
-    for (const std::size_t row_index : std::views::iota(run.first_row, run.end_row)) {
-      const duckdb::idx_t value_index = column_format.sel->get_index(row_index);
-      if (can_have_null && !column_format.validity.RowIsValid(value_index)) {
-        continue;
+  call_with_row_access(column_format, [runs, &results, values](auto get_value_index, auto is_valid) {
+    for (const GroupRun& run : runs) {
+      std::int64_t run_sum = 0;
+      bool has_value = false;
+      for (const std::size_t row_index : std::views::iota(run.first_row, run.end_row)) {
+        const std::size_t value_index = get_value_index(row_index);
+        if (!is_valid(value_index)) {
+          continue;
+        }
+        has_value = true;
+        const std::int64_t value = values[value_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+        std::int64_t longer_sum = 0;
+        if (__builtin_add_overflow(run_sum, value, &longer_sum)) {
+          results.sums.add(run.group, run_sum);
+          longer_sum = value;
+        }
+        run_sum = longer_sum;
       }
-      has_value = true;
-      const std::int64_t value = values[value_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-      std::int64_t longer_sum = 0;
-      if (__builtin_add_overflow(run_sum, value, &longer_sum)) {
+      if (has_value) {
         results.sums.add(run.group, run_sum);
-        longer_sum = value;
+        results.has_value.value().add(run.group);  // NOLINT(bugprone-unchecked-optional-access): a sum has the bitmap.
       }
-      run_sum = longer_sum;
     }
-    if (has_value) {
-      results.sums.add(run.group, run_sum);
-      results.has_value.value().add(run.group);  // NOLINT(bugprone-unchecked-optional-access): a sum has the bitmap.
-    }
-  }
+  });
 }
 
 //______________________________________________________________________________________

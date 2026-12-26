@@ -16,7 +16,20 @@ staged_headers=$(printf '%s\n' "$staged_paths" | grep -E '\.h$' || true)
 staged_build_files=$(printf '%s\n' "$staged_paths" | grep -E '(^|/)CMakeLists\.txt$|^CMakePresets\.json$|^\.clang-tidy$' || true)
 # `bench/micro/` has no entry in the Debug compile database (it needs Google Benchmark), so `make lint`
 # excludes it too; the format check above still covers it.
-staged_sources=$(printf '%s\n' "$staged_paths" | grep -E '\.cpp$' | grep -v '^bench/micro/' || true)
+staged_sources=$(printf '%s\n' "$staged_paths" | grep -E '\.cpp$' | grep -v -E '^(bench/micro|duckdb_extension)/' || true)
+# The extension is not in the compile database either, because DuckDB's own build compiles it. Its staged sources are
+# linted with the headers of a DuckDB checkout.
+staged_extension_sources=$(printf '%s\n' "$staged_paths" | grep -E '^duckdb_extension/.*\.cpp$' || true)
+
+if [ -n "$staged_extension_sources" ]; then
+  if [ ! -f "${DUCKDB_SOURCE_DIR:-}/src/include/duckdb.hpp" ]; then
+    echo "pre-commit: set DUCKDB_SOURCE_DIR to a DuckDB 2.0.1 checkout, so that the staged extension sources can be linted." >&2
+    exit 1
+  fi
+  # shellcheck disable=SC2086: the paths are word-split on purpose; see the file-name note above.
+  clang-tidy --quiet --header-filter='(duckdb_extension|src)/[a-z_]*\.h' $staged_extension_sources -- -std=c++23 \
+    -march=x86-64-v3 -Wall -Wextra -Wconversion -Iduckdb_extension/src -Isrc -isystem "$DUCKDB_SOURCE_DIR/src/include"
+fi
 
 if [ -z "$staged_headers" ] && [ -z "$staged_build_files" ] && [ -z "$staged_sources" ]; then
   exit 0

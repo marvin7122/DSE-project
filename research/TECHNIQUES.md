@@ -50,6 +50,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Semi joins | - | kept, E077: single semi join -40 % against DuckDB |
 | | Semi and anti joins that return the build side | - | kept, E078: query 4 -33 %, query 21 -15 % |
 | Beyond the join | Aggregation on dense keys in arrays, shared by all threads | Barber et al. 2014 | kept as an option, E081: query 18 -60 %, TPC-H -13.1 % |
+| | One loop per kind of column in this aggregation | profile | kept, E084: query 18 -9 % with one thread, -5 % with 16 |
 
 ## Open techniques, in the order of the next tests
 
@@ -57,33 +58,31 @@ Bound: the largest possible gain, from the profile below or from an experiment. 
 
 | Rank | Technique | Family | Source | Bound | Chance | Effort |
 |---|---|---|---|---|---|---|
-| 2 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 0.9 % of TPC-H | medium | medium |
-| 5 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | part of 8.5 % of TPC-H; more for small tables | medium | high |
-| 6 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | what is left of the aggregation after E081; needs a new profile | low | high |
-| 7 | Read build columns only when a later operator needs them | less work after the join | Abadi et al. 2007 | part of 9.9 % (rows and hashing, mostly aggregation) | medium | high |
-| 8 | Mark joins and anti joins that return the probe side | more queries | - | 1.2 % of TPC-H (all joins that DuckDB still computes) | high | medium |
-| 9 | Keys as 32-bit distance from the smallest key | smaller data | - | joins with sparse keys in a range below 2^32 only | medium | medium |
-| 10 | Interleaved probes that refill finished places | fewer cache misses | Kocberber et al. 2015 | small: most chains have one bucket | low | medium |
-| 11 | Threads and data of one L3 cache kept together | parallelism | - | unknown | low | high |
-| 12 | Build on the other side if that is cheaper | better algorithm | - | unknown; DuckDB chooses the side | low | medium |
-| 13 | Use the new tables in `hash_join` of the library | more programs profit | E067, E072 | none for DuckDB | high | medium |
+| 1 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 0.9 % of TPC-H | medium | medium |
+| 2 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | part of 14.8 % of TPC-H; more for small tables | medium | high |
+| 3 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | 2.6 % of TPC-H (what is left of the aggregation), mostly without a join below | low | high |
+| 4 | Read build columns only when a later operator needs them | less work after the join | Abadi et al. 2007 | part of 3.8 % (rows and hashing) | medium | high |
+| 5 | Mark joins and anti joins that return the probe side | more queries | - | 1.0 % of TPC-H (all joins that DuckDB still computes) | high | medium |
+| 6 | Keys as 32-bit distance from the smallest key | smaller data | - | joins with sparse keys in a range below 2^32 only | medium | medium |
+| 7 | Interleaved probes that refill finished places | fewer cache misses | Kocberber et al. 2015 | small: most chains have one bucket | low | medium |
+| 8 | Threads and data of one L3 cache kept together | parallelism | - | unknown | low | high |
+| 9 | Build on the other side if that is cheaper | better algorithm | - | unknown; DuckDB chooses the side | low | medium |
+| 10 | Use the new tables in `hash_join` of the library | more programs profit | E067, E072 | none for DuckDB | high | medium |
 
 The sources Barber et al. and Ross are checked and cited in the report. The other names are pointers from memory; check them before citing.
 
-## Bounds from the profile of the 22 TPC-H queries (2026-12-26, state of E078, scale factor 10, 16 threads)
+## Bounds from the profile of the 22 TPC-H queries (2026-12-26, state of E081, both settings on, scale factor 10, 16 threads)
 
-Raw data: `experiments/078-right-semi-anti-join/raw/profile/` and `raw/page-faults/`. The classes come from the names of the functions, so they are
-approximate. The column "E074" is the profile before E076 to E078 (`experiments/076-several-key-columns/raw/budget/`).
+Raw data: `experiments/084-dense-aggregate-loops/raw/profile-before/`. The classes come from the names of the functions, so they are approximate. The column "E078" is
+the profile before (`experiments/078-right-semi-anti-join/raw/profile/`). The shares of the other parts grow, because the total time got smaller.
 
-| Part of the CPU time | E074 | E078 | What it bounds |
+| Part of the CPU time | E078 | E081 | What it bounds |
 |---|---|---|---|
-| Scan and decompression | 21.5 % | 22.3 % | nothing here; only fewer scanned rows help |
-| Kernel | 13.6 % | 13.3 % | page faults, of which reading the file causes 61 % and our code 5 % |
-| Aggregation | 10.0 % | 10.1 % | join and aggregation in one step |
-| DuckDB's row format and hashing | 11.3 % | 9.9 % | mostly aggregation; the rest is output columns in rows |
-| Our joins | 3.0 % | 8.5 % | SIMD, smaller data, compiler flags for our code |
-| Filters that joins send to the scans | 5.5 % | 5.9 % | nothing known: the filters are exact already |
-| DuckDB's joins | 6.2 % | 1.2 % | more replaced joins: queries 16, 20, 22 |
-| Other | 28.9 % | 28.8 % | strings, comparisons, copies |
-
-Half of our 8.5 % belongs to query 9 (4.4 %), another fifth to query 21 (1.8 %).
+| Scan and decompression | 22.3 % | 25.6 % | nothing here; only fewer scanned rows help |
+| Kernel | 13.3 % | 16.1 % | page faults, mostly from reading the file |
+| Our joins and aggregation | 8.5 % | 14.8 % | aggregation input 5.2 % (E084), probe 2.9 %, build of the dense table 1.5 %, key packing 0.9 % |
+| Filters that joins send to the scans | 5.9 % | 6.3 % | nothing known: the filters are exact already |
+| DuckDB's row format and hashing | 9.9 % | 3.8 % | queries 10, 16 and 22 |
+| DuckDB's aggregation | 10.1 % | 2.6 % | mostly query 1, with 4 groups |
+| DuckDB's joins | 1.2 % | 1.0 % | queries 16, 20, 22 |
+| Other | 28.8 % | 29.8 % | strings, comparisons, copies |
