@@ -438,3 +438,8 @@ for arbitrary queries needs a training with every kind of query. `experiments/08
 One loop per kind of column, as in E069 and E080, and the current run in registers. Query 18 takes 9 % less time with one thread and 5 % less with 16, the
 aggregations alone 6 to 10 % and 2 to 5 % less. Lesson: this is the third function in which the separation of plain columns, columns with a list of rows and
 columns with NULL paid off, so new operators should start with it. `experiments/084-dense-aggregate-loops/`.
+
+## E085 Request the stored build rows before they are read (2026-12-26): rejected
+
+Joins with text columns read a row of the build side per match from a random address. A prefetch for all rows of a chunk changes nothing. Lesson: a prefetch helps only
+where the processor cannot see the next addresses early enough by itself; in a short loop over known addresses it can. `experiments/085-prefetch-rows/`.

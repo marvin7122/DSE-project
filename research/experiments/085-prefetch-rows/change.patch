@@ -1,0 +1,18 @@
+diff --git a/duckdb_extension/src/row_storage.cpp b/duckdb_extension/src/row_storage.cpp
+index 4348093..6459050 100644
+--- a/duckdb_extension/src/row_storage.cpp
++++ b/duckdb_extension/src/row_storage.cpp
+@@ -45,6 +45,13 @@ void gather_rows(const duckdb::TupleDataCollection& rows, std::span<const std::u
+       duckdb::FlatVector::GetDataMutable<duckdb::data_ptr_t>(address_vector), addresses.size()};
+   std::ranges::transform(addresses, row_addresses.begin(),
+                          [](std::uint64_t address) { return std::bit_cast<duckdb::data_ptr_t>(address); });
++  // Optimization E085: nearly every row is a cache miss. The requests let the misses of the whole chunk overlap. A row
++  // can lie in two cache lines. Evidence: research/experiments/085-prefetch-rows/.
++  const std::size_t last_byte = rows.GetLayout().GetRowWidth() - 1;
++  for (const duckdb::data_ptr_t row_address : row_addresses) {
++    __builtin_prefetch(row_address);
++    __builtin_prefetch(row_address + last_byte);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
++  }
+   const duckdb::SelectionVector& all_rows = *duckdb::FlatVector::IncrementalSelectionVector();
+   duckdb::idx_t row_column = 0;
+   for (const duckdb::idx_t output_column : output_columns) {

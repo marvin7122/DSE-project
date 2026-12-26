@@ -26,6 +26,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Hot metadata of the collector apart from cold data | - | kept, E041: large builds with one thread -7 % (KPI) |
 | | Prefetching during the partitioned build | - | kept, E026: build into reused memory -6 % (KPI) |
 | | Prefetching in blocks of probes | Chen et al. 2004 | kept, E039, E050: join -7 to -27 % if at least half of the probes match |
+| | Prefetching of the stored build rows | profile | rejected, E085: no effect |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
 | | No stored keys for dense ranges | Barber et al. 2014 | kept, E067, E074: single joins -43 to -70 % (SF 10) |

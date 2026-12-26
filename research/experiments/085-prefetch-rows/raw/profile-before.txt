@@ -1,0 +1,40 @@
+== sparse_one_column 0 errors
+    52.80%  [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_u
+     6.48%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, Aggreg
+     4.25%  [k] 0xffffffff8efeec57
+     3.32%  [.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<
+     2.71%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, d
+     2.11%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     1.95%  [.] duckdb_fastpforlib::internal::__fastunpack25(unsigned int const*, unsigned long*)
+     1.49%  [.] Checksum(unsigned long)
+     1.36%  [.] Checksum(unsigned char const*, unsigned long)
+== sparse_three_columns 0 errors
+    50.29%  [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_u
+     7.63%  [.] dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<
+     6.53%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, Aggreg
+     4.40%  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+     4.22%  [k] 0xffffffff8efeec57
+     1.83%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::JoinKey>, d
+     1.19%  [.] duckdb_fastpforlib::internal::__fastunpack25(unsigned int const*, unsigned long*)
+     1.17%  [k] 0xffffffff8f2011d3
+     1.13%  [.] void dse::call_with_key_type<dse::write_tuple_values<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&,
+== sparse_text 0 errors
+    31.61%  [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_u
+    25.02%  [.] void TupleDataTemplatedGather<string_t>(TupleDataLayout const&, Vector&, unsigned long, SelectionVector const&, unsigned long, Vector&
+     3.67%  [.] duckdb_fsst_decompress
+     3.04%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, Aggreg
+     2.67%  [.] dict_fsst::CompressedStringScanState::FetchStringFromDict(Vector&, unsigned int, unsigned long)
+     2.32%  [k] 0xffffffff8efeec57
+     1.84%  [.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<
+     1.50%  [.] dict_fsst::CompressedStringScanState::Select(Vector&, unsigned long, unsigned long, SelectionVector const&, unsigned long)
+     1.50%  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, d
+== dense_three_columns 0 errors
+    26.13%  [.] void TupleDataTemplatedGather<long>(TupleDataLayout const&, Vector&, unsigned long, SelectionVector const&, unsigned long, Vector&, Se
+    20.37%  [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuild
+    16.63%  [.] void TupleDataTemplatedGather<string_t>(TupleDataLayout const&, Vector&, unsigned long, SelectionVector const&, unsigned long, Vector&
+     9.00%  [.] void TupleDataTemplatedGather<int>(TupleDataLayout const&, Vector&, unsigned long, SelectionVector const&, unsigned long, Vector&, Sel
+     7.82%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, Aggreg
+     2.56%  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, int, (anonymous namespace)::SumToHugeintOperation>(Vector&, Aggrega
+     1.18%  [.] duckdb_fastpforlib::internal::__fastunpack24(unsigned int const*, unsigned long*)
+     1.10%  [.] duckdb_fastpforlib::internal::__fastunpack21(unsigned int const*, unsigned long*)
+     0.86%  [.] void ScalarFunction::UnaryFunction<string_t, long, (anonymous namespace)::StrLenOperator>(DataChunk&, ExpressionState&, Vector&)
