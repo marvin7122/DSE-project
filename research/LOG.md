@@ -443,3 +443,8 @@ columns with NULL paid off, so new operators should start with it. `experiments/
 
 Joins with text columns read a row of the build side per match from a random address. A prefetch for all rows of a chunk changes nothing. Lesson: a prefetch helps only
 where the processor cannot see the next addresses early enough by itself; in a short loop over known addresses it can. `experiments/085-prefetch-rows/`.
+
+## E086 Two threads per core (2026-12-26): measured, no change
+
+With 32 instead of 16 threads, DuckDB takes 10 % less time for the 22 TPC-H queries and the extension 5 % less, so its lead falls from 27 to 23 %. Six of ten join
+shapes get 2 to 12 % slower with the extension. Lesson: a lead depends on the number of threads, so a comparison should state both. `experiments/086-two-threads-per-core/`.

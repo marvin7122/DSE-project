@@ -46,6 +46,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | Better algorithm by data | Three tables chosen by the keys | - | kept, E067, E072, E073 |
 | Parallelism | Partitioned build | paper | kept, E005 |
 | | Small work packages for the probe | Leis et al. 2014 | kept, E035: 6 to 12 times faster with 16 workers |
+| | Two threads per core | - | measured, E086: DuckDB -10 %, extension -5 %; the lead falls from 27 to 23 % |
 | | Number of partitions by the size of the build side | - | kept, E063: TPC-H from -1.6 to -4.7 % against DuckDB |
 | More queries profit | Several key columns | - | kept, E076: query 9 -11 % |
 | | Semi joins | - | kept, E077: single semi join -40 % against DuckDB |
@@ -100,7 +101,6 @@ code and profiles.
 | 28 | Before the join | Send filters through several joins (predicate transfer) | Zhao et al. 2025, Qiao et al. 2026 | first; removes rows before all joins; large change of the plan |
 | 29 | After the join | Keep many matches of one row as a list (factorized result) | arXiv 2412.16323 | only for joins with many matches |
 | 30 | Parallelism | Place threads by L3 cache; replaces rank 8 | Fogli et al. 2024 | first; the server has two L3 caches; the paper reports up to 2 times against placement by NUMA node, on other processors |
-| 31 | Parallelism | 32 instead of 16 threads (two per core) | - | first; only a measurement |
 | 32 | Compiler | Clang instead of GCC, optimization at link time | - | first; only a build |
 | 33 | Compiler | Order of the machine code by a profile (BOLT) | - | small loops gain little |
 | 34 | Aggregation | More functions and smaller ranges in the dense aggregation (`min`, `max`, `avg`) | E081 | not a join |
@@ -129,6 +129,7 @@ code and profiles.
 | 57 | Parallelism | Counters and states of different threads never in one cache line | - | first; only a check of the code |
 | 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
+| 60 | Parallelism | At most one own build thread per core | E086 | first; six shapes are slower with 32 threads than with 16 |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.
