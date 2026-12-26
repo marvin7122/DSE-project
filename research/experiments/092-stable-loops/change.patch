@@ -1,0 +1,322 @@
+diff --git a/duckdb_extension/CMakeLists.txt b/duckdb_extension/CMakeLists.txt
+index 4bf14d6..d6b1bcb 100644
+--- a/duckdb_extension/CMakeLists.txt
++++ b/duckdb_extension/CMakeLists.txt
+@@ -14,9 +14,10 @@ build_static_extension(unchained ${EXTENSION_SOURCES} ${DSE_SOURCES})
+ build_loadable_extension(unchained "" ${EXTENSION_SOURCES} ${DSE_SOURCES})
+ foreach(EXTENSION_TARGET unchained_extension unchained_loadable_extension)
+   target_include_directories(${EXTENSION_TARGET} PRIVATE src "${DSE_SOURCE_DIR}")
+-  # The hash table needs C++23 and the `crc32` instruction, which x86-64-v3 contains.
++  # The hash table needs C++23 and the `crc32` instruction, which x86-64-v3 contains. Functions start at a cache line and
++  # loops at half a line, so that the place of a hot loop does not depend on the code before it (E092).
+   set_target_properties(${EXTENSION_TARGET} PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON)
+-  target_compile_options(${EXTENSION_TARGET} PRIVATE -march=x86-64-v3)
++  target_compile_options(${EXTENSION_TARGET} PRIVATE -march=x86-64-v3 -falign-functions=64 -falign-loops=32)
+ endforeach()
+ 
+ install(TARGETS unchained_extension EXPORT "${DUCKDB_EXPORT_SET}" LIBRARY DESTINATION "${INSTALL_LIB_DIR}"
+diff --git a/duckdb_extension/src/key_packing.h b/duckdb_extension/src/key_packing.h
+index 181e23a..1d4eb26 100644
+--- a/duckdb_extension/src/key_packing.h
++++ b/duckdb_extension/src/key_packing.h
+@@ -65,7 +65,7 @@ class PackedKeys {
+ 
+   //______________________________________________________________________________________
+   // Return the key of row `row_index`, or `absent_key` if the row has no match because of NULL or its range.
+-  [[nodiscard]] JoinKey get_key_or(std::size_t row_index, JoinKey absent_key) const {
++  [[gnu::always_inline]] [[nodiscard]] JoinKey get_key_or(std::size_t row_index, JoinKey absent_key) const {
+     return match_masks_[row_index] != kCannotMatch ? JoinKey{key_bits_[row_index]} : absent_key;
+   }
+ 
+diff --git a/duckdb_extension/src/physical_unchained_join.cpp b/duckdb_extension/src/physical_unchained_join.cpp
+index a47c397..8e77606 100644
+--- a/duckdb_extension/src/physical_unchained_join.cpp
++++ b/duckdb_extension/src/physical_unchained_join.cpp
+@@ -200,7 +200,7 @@ void find_unique_matches(const Table& table, duckdb::DataChunk& input, std::span
+   };
+   if (key_columns.size() > 1) {
+     state.packed_keys.read_chunk(input, key_columns, &KeyColumn::probe_column);
+-    find_matches([&state, absent_key = table.get_absent_key()](std::size_t row_index) {
++    find_matches([&state, absent_key = table.get_absent_key()] [[gnu::always_inline]] (std::size_t row_index) {
+       return state.packed_keys.get_key_or(row_index, absent_key);
+     });
+     return;
+@@ -211,19 +211,21 @@ void find_unique_matches(const Table& table, duckdb::DataChunk& input, std::span
+   call_with_key_type(input.data[key_columns.front().probe_column].GetType().InternalType(), [&]<typename T>() {
+     // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
+     const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(key_column);
+-    const auto read_key = [values](std::size_t value_index) {
++    const auto read_key = [values] [[gnu::always_inline]] (std::size_t value_index) {
+       return JoinKey{
+           static_cast<std::uint64_t>(values[value_index])};  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+     };
+     // The compiler does not separate the cases by itself: a column with NULL, one with a list of rows, and a plain one.
+     if (key_column.validity.CanHaveNull()) {
+-      find_matches([&](std::size_t row_index) {
++      find_matches([&] [[gnu::always_inline]] (std::size_t row_index) {
+         const duckdb::idx_t value_index = key_column.sel->get_index(row_index);
+         // NULL has no match, just like a key that no build tuple has.
+         return key_column.validity.RowIsValid(value_index) ? read_key(value_index) : table.get_absent_key();
+       });
+     } else if (key_column.sel->IsSet()) {
+-      find_matches([&](std::size_t row_index) { return read_key(key_column.sel->get_index(row_index)); });
++      find_matches([&] [[gnu::always_inline]] (std::size_t row_index) {
++        return read_key(key_column.sel->get_index(row_index));
++      });
+     } else {
+       find_matches(read_key);
+     }
+@@ -272,7 +274,7 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
+   state.probe_tuples.clear();
+   state.returned_match_count = 0;
+   visit_join_keys(input, key_columns, &KeyColumn::probe_column, state.packed_keys,
+-                  [&state](std::size_t row_index, JoinKey key) {
++                  [&state] [[gnu::always_inline]] (std::size_t row_index, JoinKey key) {
+                     state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
+                   });
+   using Values = BasicDenseKeyTable<Tuple>::Values;
+@@ -284,8 +286,8 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
+   }
+   std::size_t match_count = 0;
+   MatchSpans<Tuple> spans = get_match_spans(state);
+-  const auto append_match = [&state, &match_count, &spans, join_type](const ProbeTuple& probe_tuple,
+-                                                                      const Values& build_values) {
++  const auto append_match = [&state, &match_count, &spans, join_type] [[gnu::always_inline]] (
++                                const ProbeTuple& probe_tuple, const Values& build_values) {
+     const auto row = static_cast<duckdb::sel_t>(probe_tuple.payload.bits);
+     // The matches of a row follow each other. A semi join returns the row once.
+     if (join_type == duckdb::JoinType::SEMI && match_count > 0 && spans.rows[match_count - 1] == row) {
+@@ -305,7 +307,8 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
+     std::get<BasicDenseKeyTable<Tuple>>(table).for_each_match_batched(state.probe_tuples, append_match);
+   } else {
+     std::get<BasicUnchainedHashTable<Tuple>>(table).for_each_tuple_match_batched(
+-        state.probe_tuples, [&append_match](const ProbeTuple& probe_tuple, const Tuple& build_tuple) {
++        state.probe_tuples,
++        [&append_match] [[gnu::always_inline]] (const ProbeTuple& probe_tuple, const Tuple& build_tuple) {
+           append_match(probe_tuple, collect_values(build_tuple));
+         });
+   }
+@@ -403,7 +406,7 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
+   const std::span<JoinKey> key_list{part.chunk_keys};
+   std::size_t key_count = 0;
+   visit_join_keys(chunk, join_columns_.key_columns, &KeyColumn::build_column, part.packed_keys,
+-                  [&part, &key_count, key_list](std::size_t row_index, JoinKey key) {
++                  [&part, &key_count, key_list] [[gnu::always_inline]] (std::size_t row_index, JoinKey key) {
+                     part.chunk_rows.set_index(key_count, row_index);
+                     key_list[key_count] = key;
+                     ++key_count;
+diff --git a/src/bucket_table.h b/src/bucket_table.h
+index ab7f808..8b7932c 100644
+--- a/src/bucket_table.h
++++ b/src/bucket_table.h
+@@ -67,19 +67,21 @@ class BasicBucketTable {
+ 
+   //______________________________________________________________________________________
+   // Return the index of the bucket where the search for a key with `hash` starts.
+-  [[nodiscard]] std::size_t get_first_bucket(KeyHash hash) const { return hash.bits >> bucket_shift_; }
++  [[gnu::always_inline]] [[nodiscard]] std::size_t get_first_bucket(KeyHash hash) const {
++    return hash.bits >> bucket_shift_;
++  }
+ 
+   //______________________________________________________________________________________
+   // Return the index of the bucket where a chain continues after `bucket_index`: the next one of the same partition,
+   // and the first one after the last. Chains stay in their partition, so that the partitions can be built
+   // independently.
+-  [[nodiscard]] std::size_t get_next_bucket(std::size_t bucket_index) const {
++  [[gnu::always_inline]] [[nodiscard]] std::size_t get_next_bucket(std::size_t bucket_index) const {
+     return (bucket_index & ~partition_mask_) | ((bucket_index + 1) & partition_mask_);
+   }
+ 
+   //______________________________________________________________________________________
+   // Return one bit per place of `bucket`: bit `p` = whether place `p` holds `key`.
+-  [[nodiscard]] static unsigned find_places(const Bucket& bucket, JoinKey key) {
++  [[gnu::always_inline]] [[nodiscard]] static unsigned find_places(const Bucket& bucket, JoinKey key) {
+ #ifdef __AVX2__
+     if constexpr (kPlacesPerBucket == 4) {
+       // Optimization E079: compare the four keys at once; for the loop below, GCC emits four scalar comparisons.
+@@ -138,8 +140,9 @@ class BasicBucketTable {
+   // of `matched_values[v]`. Return the number of matches. All lists may be overwritten behind the last match. Requires:
+   // all lists have at least `probe_count` elements.
+   template <typename GetKey>
+-  std::size_t find_unique_matches(std::size_t probe_count, GetKey get_key, std::span<std::uint32_t> matched_indices,
+-                                  std::array<std::span<std::uint64_t>, kValueCount> matched_values) const {
++  [[gnu::always_inline]] std::size_t find_unique_matches(
++      std::size_t probe_count, GetKey get_key, std::span<std::uint32_t> matched_indices,
++      std::array<std::span<std::uint64_t>, kValueCount> matched_values) const {
+     assert((matched_indices.size() >= probe_count &&
+             std::ranges::all_of(matched_values, [=](auto list) { return list.size() >= probe_count; })) &&
+            "find_unique_matches() needs one place per probe key in every list.");
+diff --git a/src/dense_key_table.h b/src/dense_key_table.h
+index c67f47f..a480179 100644
+--- a/src/dense_key_table.h
++++ b/src/dense_key_table.h
+@@ -106,13 +106,13 @@ class BasicDenseKeyTable {
+ 
+   //______________________________________________________________________________________
+   // Return whether the key with offset `key_offset` occurs in the build side.
+-  [[nodiscard]] static bool is_present(KeyBlock block, std::uint64_t key_offset) {
++  [[gnu::always_inline]] [[nodiscard]] static bool is_present(KeyBlock block, std::uint64_t key_offset) {
+     return ((block.present_keys >> (key_offset % kKeysPerBlock)) & 1U) != 0;
+   }
+ 
+   //______________________________________________________________________________________
+   // Return the number of different build keys that are smaller than the key with offset `key_offset` in `block`.
+-  [[nodiscard]] static std::uint32_t compute_rank(KeyBlock block, std::uint64_t key_offset) {
++  [[gnu::always_inline]] [[nodiscard]] static std::uint32_t compute_rank(KeyBlock block, std::uint64_t key_offset) {
+     const std::uint32_t smaller_keys_of_block =
+         block.present_keys & ((std::uint32_t{1} << (key_offset % kKeysPerBlock)) - 1);
+     return block.smaller_key_count + static_cast<std::uint32_t>(std::popcount(smaller_keys_of_block));
+@@ -173,13 +173,14 @@ class BasicDenseKeyTable {
+   // different build keys to the same places of `matched_ranks`. Return their number. Both lists may be overwritten
+   // behind the last key. Requires: both lists have at least `probe_count` elements.
+   template <typename GetKey>
+-  std::size_t find_present_keys(std::size_t probe_count, GetKey get_key, std::span<std::uint32_t> matched_indices,
+-                                std::span<std::uint64_t> matched_ranks) const {
++  [[gnu::always_inline]] std::size_t find_present_keys(std::size_t probe_count, GetKey get_key,
++                                                       std::span<std::uint32_t> matched_indices,
++                                                       std::span<std::uint64_t> matched_ranks) const {
+     assert((matched_indices.size() >= probe_count && matched_ranks.size() >= probe_count) &&
+            "find_present_keys() needs one place per probe key in both lists.");
+     // Write the index and the rank of every key that `find_rank(offset, rank)` finds, and return the number of these
+     // keys.
+-    const auto collect_ranks = [&](auto find_rank) {
++    const auto collect_ranks = [&] [[gnu::always_inline]] (auto find_rank) {
+       std::size_t found_key_count = 0;
+       for (const std::size_t probe_index : std::views::iota(std::size_t{0}, probe_count)) {
+         matched_indices[found_key_count] = static_cast<std::uint32_t>(probe_index);
+@@ -193,12 +194,13 @@ class BasicDenseKeyTable {
+     if (has_no_gaps()) {
+       // Optimization E074: the rank of a key is its offset, so the bitmap is not read.
+       // Evidence: research/experiments/074-keys-without-gaps/.
+-      return collect_ranks([key_span](std::uint64_t key_offset, std::uint64_t& rank) {
++      return collect_ranks([key_span] [[gnu::always_inline]] (std::uint64_t key_offset, std::uint64_t & rank) {
+         rank = key_offset;
+         return key_offset <= key_span;
+       });
+     }
+-    return collect_ranks([key_span, blocks = blocks_.get_elements()](std::uint64_t key_offset, std::uint64_t& rank) {
++    return collect_ranks([key_span, blocks = blocks_.get_elements()] [[gnu::always_inline]] (std::uint64_t key_offset,
++                                                                                             std::uint64_t & rank) {
+       const std::uint64_t mapped_offset =
+           std::min(key_offset, key_span + 1);  // The bit of `key_span + 1` is never set.
+       const KeyBlock block = blocks[mapped_offset / kKeysPerBlock];
+@@ -215,8 +217,9 @@ class BasicDenseKeyTable {
+   // Every key has at most one match, so no place is tested: the next index overwrites the one of a key without a match.
+   // Requires: `has_unique_keys()`, and all lists have at least `probe_count` elements.
+   template <typename GetKey>
+-  std::size_t find_unique_matches(std::size_t probe_count, GetKey get_key, std::span<std::uint32_t> matched_indices,
+-                                  std::array<std::span<std::uint64_t>, kValueCount> matched_values) const {
++  [[gnu::always_inline]] std::size_t find_unique_matches(
++      std::size_t probe_count, GetKey get_key, std::span<std::uint32_t> matched_indices,
++      std::array<std::span<std::uint64_t>, kValueCount> matched_values) const {
+     assert(has_unique_keys() && "find_unique_matches() would lose matches of a key that occurs more than once.");
+     assert((matched_indices.size() >= probe_count &&
+             std::ranges::all_of(matched_values, [=](auto list) { return list.size() >= probe_count; })) &&
+@@ -240,7 +243,7 @@ class BasicDenseKeyTable {
+   // The probe runs in stages over blocks of tuples, so that the accesses of one stage overlap in time: look up the bits
+   // of all keys and keep the ones that are present, without a branch; then read the values.
+   template <typename OnMatch>
+-  void for_each_match_batched(std::span<const ProbeTuple> probe_tuples, OnMatch on_match) const {
++  [[gnu::always_inline]] void for_each_match_batched(std::span<const ProbeTuple> probe_tuples, OnMatch on_match) const {
+     constexpr std::size_t kStepSize = 256;
+     // Represents a probe tuple whose key occurs in the build side.
+     struct Candidate {
+diff --git a/src/join_tuple.h b/src/join_tuple.h
+index 92337be..e15f48c 100644
+--- a/src/join_tuple.h
++++ b/src/join_tuple.h
+@@ -10,6 +10,11 @@
+ 
+ namespace dse {
+ 
++// Convention (E092): `[[gnu::always_inline]]` marks a function or lambda that runs once per key or per match, and the
++// loop over one chunk that calls it. GCC then inlines them whatever else the file contains; without the mark, an
++// unrelated change moved single joins by 15 %. A lambda takes the mark before its parameter list.
++// Evidence: research/experiments/092-stable-loops/.
++
+ // Represents the join attribute of a tuple. A type of its own, so that a key cannot be passed as a payload.
+ struct JoinKey {
+   std::uint64_t bits{};  // The key value; every 64-bit pattern is a legal key.
+diff --git a/src/key_hash.h b/src/key_hash.h
+index aa812de..f79a599 100644
+--- a/src/key_hash.h
++++ b/src/key_hash.h
+@@ -38,7 +38,7 @@ struct KeyHash {
+ // same tag, and the Bloom filter cannot tell these two keys apart. The two-digest hash has the same limitation.
+ //
+ // Defined in the header so that the compiler can inline it into the probe loop, which is the hot path of a join.
+-inline KeyHash compute_key_hash(JoinKey key) {
++[[gnu::always_inline]] inline KeyHash compute_key_hash(JoinKey key) {
+   constexpr std::uint64_t kMixingConstant = 0x8648'DBDBULL;  // The constant `k` of the paper for 32-bit keys.
+   constexpr std::uint64_t kMultiplier = (kMixingConstant << 32U) + 1;
+   // The paper does not state its seed; this is the lower seed of the former two-digest hash, the first 32
+diff --git a/src/unchained_hash_table.h b/src/unchained_hash_table.h
+index e667bf0..e06a851 100644
+--- a/src/unchained_hash_table.h
++++ b/src/unchained_hash_table.h
+@@ -127,7 +127,9 @@ class BasicUnchainedHashTable {
+     // `find_missing_tag_bits` computes `tag & ~filter`; on x86 with BMI1 this is one `andn`
+     // (Figure 6, line 5). An empty slot has an all-zero filter, and every tag has 4 set bits, so the same test also
+     // rejects every empty slot without a separate check.
+-    [[nodiscard]] bool could_contain(BloomTag tag) const { return find_missing_tag_bits(tag) == 0; }
++    [[gnu::always_inline]] [[nodiscard]] bool could_contain(BloomTag tag) const {
++      return find_missing_tag_bits(tag) == 0;
++    }
+ 
+     //______________________________________________________________________________________
+     // Count one more tuple of this slot and add its `tag` to the filter, so that the tuple passes `could_contain`.
+@@ -180,7 +182,9 @@ class BasicUnchainedHashTable {
+ 
+   //______________________________________________________________________________________
+   // Return the slot index of `hash`: its `64 - slot_shift_` highest bits.
+-  [[nodiscard]] std::size_t get_slot_index(KeyHash hash) const { return hash.bits >> slot_shift_; }
++  [[gnu::always_inline]] [[nodiscard]] std::size_t get_slot_index(KeyHash hash) const {
++    return hash.bits >> slot_shift_;
++  }
+ 
+   //______________________________________________________________________________________
+   // Return the number of slots: the directory holds one entry per slot plus the sentinel.
+@@ -231,13 +235,13 @@ class BasicUnchainedHashTable {
+ 
+   //______________________________________________________________________________________
+   // Return the entry of the slot that `hash` selects.
+-  [[nodiscard]] DirectoryEntry get_slot_entry(KeyHash hash) const {
++  [[gnu::always_inline]] [[nodiscard]] DirectoryEntry get_slot_entry(KeyHash hash) const {
+     return directory_.get_elements()[get_slot_index(hash) + 1];
+   }
+ 
+   //______________________________________________________________________________________
+   // Return the tuples of the slot that `hash` selects, in `tuples_` order.
+-  [[nodiscard]] std::span<const Tuple> get_slot_tuples(KeyHash hash) const {
++  [[gnu::always_inline]] [[nodiscard]] std::span<const Tuple> get_slot_tuples(KeyHash hash) const {
+     const std::size_t slot_index = get_slot_index(hash);
+     // The entry before the slot's own entry holds the range start (the sentinel `directory_[0]` for slot 0).
+     const Tuple* const range_start = directory_.get_elements()[slot_index].get_tuple_address();
+@@ -283,8 +287,8 @@ class BasicUnchainedHashTable {
+   // and `slot_tuples` are the tuples to compare with it. The stages are described at `count_matches_batched`;
+   // `on_candidate` runs in the last one.
+   template <std::size_t kBlockSize, typename ProbeElement, typename GetKey, typename OnCandidate>
+-  std::size_t visit_candidate_slots(std::span<const ProbeElement> probe_elements, GetKey get_key,
+-                                    OnCandidate on_candidate) const {
++  [[gnu::always_inline]] std::size_t visit_candidate_slots(std::span<const ProbeElement> probe_elements, GetKey get_key,
++                                                           OnCandidate on_candidate) const {
+     static_assert(kBlockSize > 0, "A block must hold at least one key.");
+     // Represents a key that passed the filter of its slot.
+     struct Candidate {
+@@ -516,11 +520,13 @@ class BasicUnchainedHashTable {
+   //______________________________________________________________________________________
+   // Do the same as `for_each_match_batched`, but call `on_match(probe_tuple, build_tuple)` with the whole build tuple.
+   template <std::size_t kBlockSize = 32, typename OnMatch>
+-  std::size_t for_each_tuple_match_batched(std::span<const ProbeTuple> probe_tuples, OnMatch on_match) const {
++  [[gnu::always_inline]] std::size_t for_each_tuple_match_batched(std::span<const ProbeTuple> probe_tuples,
++                                                                  OnMatch on_match) const {
+     // Nothing is assumed about the arguments: every key is legal, and `on_match` is only called.
+     return visit_candidate_slots<kBlockSize>(
+-        probe_tuples, [](const ProbeTuple& probe_tuple) { return probe_tuple.key; },
+-        [&on_match, probe_tuples](std::size_t probe_index, Key key, std::span<const Tuple> slot_tuples) {
++        probe_tuples, [] [[gnu::always_inline]] (const ProbeTuple& probe_tuple) { return probe_tuple.key; },
++        [&on_match, probe_tuples] [[gnu::always_inline]] (std::size_t probe_index, Key key,
++                                                          std::span<const Tuple> slot_tuples) {
+           for (const Tuple& slot_tuple : slot_tuples) {
+             if (slot_tuple.key == key) {
+               on_match(probe_tuples[probe_index], slot_tuple);

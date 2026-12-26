@@ -1,0 +1,63 @@
+1 thread: per-round medians
+  sparse_one_column           sink 558/562/560/561 | text 514/513/557/556 | stable 557/558/557/556 | stable-text 556/509/555/554 | aligned 559/557/557/509 | aligned-text 559/557/512/557
+  sparse_one_null             sink 530/570/530/529 | text 524/522/565/532 | stable 528/520/518/527 | stable-text 526/517/527/515 | aligned 528/530/554/517 | aligned-text 524/529/521/526
+  sparse_three_columns        sink 1097/1097/1092/1093 | text 1130/1133/1095/1104 | stable 1074/1069/1107/1066 | stable-text 1081/1073/1075/1075 | aligned 1091/1097/1094/1121 | aligned-text 1080/1101/1089/1092
+  sparse_text                 sink 972/1020/988/1059 | text 1271/1273/1277/1272 | stable 985/967/1001/972 | stable-text 1248/1251/1243/1248 | aligned 979/968/973/1002 | aligned-text 1261/1268/1270/1265
+  sparse_ten_percent_match    sink 650/649/651/651 | text 652/651/651/651 | stable 652/650/650/651 | stable-text 651/651/650/651 | aligned 652/653/652/655 | aligned-text 652/652/652/650
+  sparse_duplicates           sink 421/418/423/417 | text 479/490/479/481 | stable 390/389/392/389 | stable-text 402/391/391/390 | aligned 390/393/390/390 | aligned-text 389/392/390/391
+  dense_duplicates            sink 313/305/312/319 | text 307/320/322/308 | stable 315/306/313/306 | stable-text 316/308/310/308 | aligned 319/305/304/313 | aligned-text 307/308/304/307
+  dense_skewed                sink 275/271/270/274 | text 275/270/273/268 | stable 270/273/271/268 | stable-text 269/277/267/271 | aligned 265/273/269/270 | aligned-text 271/273/268/267
+  dense_three_columns         sink 1255/1255/1257/1254 | text 1265/1251/1261/1257 | stable 1259/1253/1241/1273 | stable-text 1251/1276/1262/1246 | aligned 1262/1264/1253/1242 | aligned-text 1261/1260/1266/1259
+  dense_orders_three_columns  sink 689/689/677/680 | text 582/579/684/604 | stable 690/684/727/690 | stable-text 594/582/589/593 | aligned 688/694/691/717 | aligned-text 583/592/593/590
+16 threads: per-round medians
+  sparse_one_column           sink 88/88/87/87 | stable 87/88/85/88 | aligned 87/89/88/89
+  sparse_one_null             sink 90/90/91/92 | stable 90/90/91/90 | aligned 92/91/92/90
+  sparse_three_columns        sink 154/151/149/156 | stable 147/151/150/155 | aligned 157/153/152/154
+  sparse_text                 sink 155/156/154/157 | stable 155/156/155/155 | aligned 156/156/156/156
+  sparse_ten_percent_match    sink 99/99/97/99 | stable 99/100/100/99 | aligned 100/98/99/100
+  sparse_duplicates           sink 68/67/72/70 | stable 67/68/69/66 | aligned 65/65/66/69
+  dense_duplicates            sink 44/46/44/46 | stable 45/47/45/44 | aligned 42/47/45/44
+  dense_skewed                sink 40/40/41/41 | stable 39/46/39/39 | aligned 41/41/43/42
+  dense_three_columns         sink 129/124/124/124 | stable 130/124/123/125 | aligned 132/124/124/125
+  dense_orders_three_columns  sink 95/97/102/100 | stable 98/100/96/101 | aligned 98/99/98/102
+1 thread: X-text against X in % (sink, stable, aligned)
+  sparse_one_column             -4.5   -0.4   +0.0
+  sparse_one_null               -0.4   -0.4   -0.8
+  sparse_three_columns          +2.0   +0.3   -0.5
+  sparse_text                  +26.7  +27.5  +29.8
+  sparse_ten_percent_match      +0.1   +0.1   -0.1
+  sparse_duplicates            +14.4   +0.4   +0.1
+  dense_duplicates              +0.5   -0.2   -0.6
+  dense_skewed                  -0.4   -0.2   +0.0
+  dense_three_columns           +0.3   +0.0   +0.2
+  dense_orders_three_columns   -13.4  -14.3  -14.7
+  largest without the text shapes: {'sink': 14.4, 'stable': 14.3, 'aligned': 14.7}
+1 thread: ms sink, stable, aligned; change against sink in %
+  sparse_one_column              560    557    557    -0.6   -0.6
+  sparse_one_null                530    524    529    -1.2   -0.2
+  sparse_three_columns          1095   1072   1096    -2.1   +0.0
+  sparse_text                   1004    978    976    -2.5   -2.8
+  sparse_ten_percent_match       650    650    652    +0.0   +0.3
+  sparse_duplicates              420    390    390    -7.2   -7.0
+  dense_duplicates               312    310    309    -1.0   -1.1
+  dense_skewed                   272    270    270    -0.7   -1.1
+  dense_three_columns           1255   1256   1258    +0.1   +0.2
+  dense_orders_three_columns     684    690    692    +0.8   +1.2
+16 threads: ms sink, stable, aligned; change against sink in %
+  sparse_one_column               88     88     88    +0.0   +1.1
+  sparse_one_null                 90     90     92    -0.6   +1.1
+  sparse_three_columns           152    150    154    -1.3   +0.7
+  sparse_text                    156    155    156    -0.3   +0.3
+  sparse_ten_percent_match        99    100    100    +0.5   +0.5
+  sparse_duplicates               69     68     66    -2.2   -5.1
+  dense_duplicates                45     45     44    +0.0   -1.1
+  dense_skewed                    40     39     42    -3.7   +2.5
+  dense_three_columns            124    124    124    +0.4   +0.4
+  dense_orders_three_columns      98     99     98    +0.5   +0.0
+TPC-H control/sink: 16 rounds, median 0.9842 min 0.9363 max 1.0477
+TPC-H stable/sink: 16 rounds, median 1.0143 min 0.9215 max 1.0837
+TPC-H aligned/sink: 16 rounds, median 0.9908 min 0.9295 max 1.0493
+TPC-H control: median of sums 0.906 s
+TPC-H sink: median of sums 0.918 s
+TPC-H stable: median of sums 0.929 s
+TPC-H aligned: median of sums 0.914 s

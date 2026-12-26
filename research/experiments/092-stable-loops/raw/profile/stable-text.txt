@@ -1,0 +1,12 @@
+    6142617719  [.] void dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<32ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuildTuple<32ul, dse::JoinKey> > >(dse::BasicDenseK
+    4403248978  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, (anonymous namespace)::SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&, unsigned 
+    3724886088  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const
+    1611791504  [k] 0xffffffff8efeec57
+    1525245264  [.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, int, (anonymous namespace)::SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&, unsigned l
+    1000303008  [.] void dse::call_with_key_type<dse::write_tuple_values<dse::SizedBuildTuple<32ul, dse::JoinKey> >(Vector const&, SelectionVector const&, unsigned long, std::span<dse::SizedBuildTuple
+     911850080  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::place_unique_values(std::span<std::vector<dse::Sized
+     694291382  [.] void BitpackingScanPartial<long, long, unsigned long>(ColumnSegment&, ColumnScanState&, unsigned long, Vector&, unsigned long)
+     677789111  [.] duckdb_fastpforlib::internal::__fastunpack24(unsigned int const*, unsigned long*)
+     643833517  [k] 0xffffffff8f2011d3
+     625887630  [.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, unsigned long*)
+     603309059  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, Vector&)

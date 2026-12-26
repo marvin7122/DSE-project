@@ -1,0 +1,14 @@
+daily rc 2
+src/bucket_table.h:70:90: error: code should be clang-formatted [-Wclang-format-violations]
+src/bucket_table.h:70:125: error: code should be clang-formatted [-Wclang-format-violations]
+src/bucket_table.h:141:58: error: code should be clang-formatted [-Wclang-format-violations]
+src/bucket_table.h:141:140: error: code should be clang-formatted [-Wclang-format-violations]
+src/dense_key_table.h:176:96: error: code should be clang-formatted [-Wclang-format-violations]
+src/dense_key_table.h:176:138: error: code should be clang-formatted [-Wclang-format-violations]
+src/dense_key_table.h:196:102: error: code should be clang-formatted [-Wclang-format-violations]
+src/dense_key_table.h:201:119: error: code should be clang-formatted [-Wclang-format-violations]
+src/dense_key_table.h:201:133: error: code should be clang-formatted [-Wclang-format-violations]
+src/dense_key_table.h:218:58: error: code should be clang-formatted [-Wclang-format-violations]
+rc 0 15:30:03
+0 failures
+ok: 286

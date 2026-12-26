@@ -479,3 +479,9 @@ show it. `experiments/090-sink-loops/`.
 A text in the tuple as the two words of its `string_t` removes the read of the row, but makes the tuple 32 instead of 16 bytes. `sparse_text` takes 26 % more time
 with one thread and 5 % more with 16, TPC-H does not change (1.0055). Lesson: with sparse keys, a wider tuple costs more than one read of a row, so compare the
 two before removing the read. `experiments/091-text-values/`.
+
+## E092 Hot loops independent of unrelated code (2026-12-26): rejected
+
+Forcing the loops of the probe into their callers removes the 14 % that an unrelated change moved `sparse_duplicates`, but `dense_orders_three_columns` still moves
+by 14 %, and this shape does not differ when it runs alone. So the rule of at most 5 % on all shapes is not met. Lesson: a shape time also depends on what ran
+before it in the same process, not only on the compiled code. `experiments/092-stable-loops/`.

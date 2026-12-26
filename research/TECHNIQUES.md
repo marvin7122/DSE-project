@@ -28,6 +28,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Prefetching in blocks of probes | Chen et al. 2004 | kept, E039, E050: join -7 to -27 % if at least half of the probes match |
 | | Prefetching of the stored build rows | profile | rejected, E085: no effect |
 | | Text values in the build tuple instead of the row | - | rejected, E091: sparse keys with a text +26 % with one thread, +5 % with 16 (wider tuple) |
+| | `always_inline` on the hot loops, aligned functions and loops | E091 | rejected by rule, E092: `sparse_duplicates` stable and 7 % faster, but one shape still moves by 14 % |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
 | | No stored keys for dense ranges | Barber et al. 2014 | kept, E067, E074: single joins -43 to -70 % (SF 10) |

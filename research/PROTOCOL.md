@@ -67,6 +67,7 @@ for the baseline and again at the end, not per experiment.
 - Correctness before speed: no measurement of a candidate that fails the gate.
 - One change per experiment; no retuning of the decision rule after seeing results.
 - Negative results are logged like positive ones.
+- A change of a shape without a reason in the changed code is compared against a build with an unrelated change (E092).
 - Server time only inside a reserved slot (reservation sheet, see the login banner).
 
 ## Evidence rule (enforced by `tools/githooks/commit-msg`)

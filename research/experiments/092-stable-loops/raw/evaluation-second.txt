@@ -1,0 +1,18 @@
+E089 check, 1 thread: cores-stable, stable, change of the median
+  sparse_one_column           561/562/561/562  555/558/557/556  562 556 -0.9%
+  sparse_one_null             569/570/533/535  526/528/553/565  552 540 -2.1%
+  sparse_three_columns        1077/1080/1076/1077  1073/1069/1075/1068  1077 1071 -0.6%
+  sparse_text                 1026/981/977/1052  977/1005/1000/993  1004 996 -0.7%
+  sparse_ten_percent_match    654/655/656/656  651/651/652/653  656 652 -0.6%
+  sparse_duplicates           486/482/484/481  390/390/389/389  483 390 -19.4%
+  dense_duplicates            329/334/333/330  307/313/309/311  332 310 -6.5%
+  dense_skewed                287/285/289/283  277/269/271/268  286 270 -5.6%
+  dense_three_columns         1257/1258/1259/1266  1264/1257/1261/1255  1258 1259 +0.0%
+  dense_orders_three_columns  707/706/696/691  696/682/695/678  701 688 -1.8%
+TPC-H second run control/sink: 16 rounds, median 0.9962 min 0.9023 max 1.1100
+TPC-H second run stable/sink: 16 rounds, median 0.9995 min 0.9191 max 1.0442
+TPC-H second run aligned/sink: 16 rounds, median 0.9896 min 0.9034 max 1.1034
+TPC-H second run control: median of sums 0.929 s
+TPC-H second run sink: median of sums 0.919 s
+TPC-H second run stable: median of sums 0.921 s
+TPC-H second run aligned: median of sums 0.919 s

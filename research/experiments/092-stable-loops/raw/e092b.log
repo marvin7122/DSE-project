@@ -1,0 +1,4 @@
+== cores-stable: 0 failures ok: 286 daily rc 0 100% tests passed, 0 tests failed out of 145 
+start shapes-e089 15:38:52 load 1.15 3.06 4.32
+start tpch-second 15:50:51 load 1.00 1.18 2.51
+end 16:01:31 load 15.11 11.39 7.27
