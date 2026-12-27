@@ -1,0 +1,12 @@
+start threads=16 round=1 18:21:45 order: packed4 e106-control e106-count
+start threads=16 round=2 18:26:01 order: e106-control e106-count packed4
+start threads=16 round=3 18:28:09 order: e106-count packed4 e106-control
+start threads=16 round=4 18:30:08 order: packed4 e106-control e106-count
+start threads=16 round=5 18:42:09 order: e106-control e106-count packed4
+start threads=16 round=6 18:56:22 order: e106-count packed4 e106-control
+start threads=1 round=1 19:08:55 order: packed4 e106-control e106-count
+start threads=1 round=2 19:23:55 order: e106-control e106-count packed4
+start threads=1 round=3 19:37:12 order: e106-count packed4 e106-control
+start threads=1 round=4 19:52:11 order: packed4 e106-control e106-count
+start threads=1 round=5 20:05:18 order: e106-control e106-count packed4
+start threads=1 round=6 20:20:15 order: e106-count packed4 e106-control

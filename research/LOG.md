@@ -575,6 +575,12 @@ The six mark joins of TPC-H are in q16, q20 and q22; the two largest of q22 comp
 join would save about 8 % of q22 with one thread (the rule asked for 10) and about 6 % of q20 and q22 together (5, which would need more than 80 % of DuckDB's
 join cycles gone). Not built. New open idea 67: short string keys as integers. `experiments/105-mark-joins-count/`.
 
+## E106 Grouped dense build without shared counters, bound first (2026-12-27): stopped after the bound
+
+A throwaway that counts with plain additions: `dense_duplicates` -1.6 % with 16 threads (control -2.8 %), `dense_skewed` -0.4 %; the rule asked for 8 %. The counting
+loop has 6.8 % of the samples and still 5.6 % with plain additions: the cost is the access to the counters, not the lock prefix.
+`experiments/106-grouped-build-bound/`.
+
 ## E107 Absent keys in the bucket table, count and bound (2026-12-27): go on to a design
 
 Normal plans do send absent keys to the bucket table: DuckDB sends only key ranges to the probe scan for two key columns, computed keys, large

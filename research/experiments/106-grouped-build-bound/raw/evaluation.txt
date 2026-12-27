@@ -1,0 +1,4 @@
+16 threads dense_duplicates   packed4 46.03 ms (+0.00 %, rounds 44.13-48.70)  e106-control 44.75 ms (-2.79 %, rounds 43.97-46.10)  e106-count 45.30 ms (-1.59 %, rounds 42.67-47.63)
+16 threads dense_skewed       packed4 41.32 ms (+0.00 %, rounds 40.43-43.17)  e106-control 41.28 ms (-0.08 %, rounds 40.10-42.60)  e106-count 41.15 ms (-0.40 %, rounds 40.23-43.47)
+ 1 threads dense_duplicates   packed4 300.43 ms (+0.00 %, rounds 299.50-301.30)  e106-control 298.80 ms (-0.54 %, rounds 297.77-301.20)  e106-count 298.70 ms (-0.58 %, rounds 296.37-300.07)
+ 1 threads dense_skewed       packed4 255.00 ms (+0.00 %, rounds 254.53-255.83)  e106-control 255.75 ms (+0.29 %, rounds 255.17-256.50)  e106-count 255.73 ms (+0.29 %, rounds 254.90-256.80)

@@ -80,7 +80,6 @@ Order: bound times chance, TPC-H first, then the shapes.
 
 | Rank | No. | Technique | Bound: TPC-H | Bound: shapes | Chance | Effort |
 |---|---|---|---|---|---|---|
-| 3 | 63 | Grouped build of the dense table without shared counters | none | `dense_duplicates`, `dense_skewed` 13 to 20 % | medium | medium |
 | 4 | 55 | Probe side ordered by partition, in the extension | part of the probe, 4.8 % | sparse shapes, one thread: about half of 62 to 75 % (E036) | low | high |
 | 5 | 12 | Partition the tuples while they are collected | below 0.25 % | sparse shapes 6 to 14 %, one thread 2 % | medium | medium |
 | 6 | 64 | Unpack packed values without a test per row in memory | below 0.25 % (4 joins) | `dense_orders_three_columns` 11 %, one thread 17 % | kept, E104: -10 %, one thread -17 % | low |
@@ -89,7 +88,7 @@ Order: bound times chance, TPC-H first, then the shapes.
 | 9 | 30 | Data and threads of one L3 cache kept together (replaces 8) | 8 % | `dense_duplicates`, `dense_skewed` 30 % | low | high |
 | 10 | 20 | Prefetching in the dense table for keys in random order | 1 % | `dense_duplicates` probe 53 % of one thread, `dense_three_columns` 22 % | low | low |
 
-Idea 62 was bounded by a throwaway in E099 and is out. Idea 5 is out for integer keys by the count of E105. Pass rules of the others in `experiments/098-fresh-bounds/README.md`.
+Idea 62 was bounded by a throwaway in E099 and is out. Idea 5 is out for integer keys by the count of E105, idea 63 by the bound of E106. Pass rules of the others in `experiments/098-fresh-bounds/README.md`.
 
 ### Bounds of the other open ideas (E098)
 
@@ -180,7 +179,7 @@ code and profiles.
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
 | 61 | Compiler | Write into the code what Clang does better than GCC | E087 | open for the rest of the gap: wide tuples, and a small part for dense duplicates (E089) |
 | 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise) |
-| 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd` |
+| 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd`; E106: stopped after the bound, plain additions in place of locked ones gain at most 1.6 % with 16 threads |
 | 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values`; kept, E104 (E100 had not kept it) |
 | 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop |
 | 66 | Address translation | Tables below the mmap threshold on huge pages | E098 | 55 % of the TLB misses of query 9 with one thread, but only 1.4 % of its time |
