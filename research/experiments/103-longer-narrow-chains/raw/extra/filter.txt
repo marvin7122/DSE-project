@@ -1,0 +1,12 @@
+@ SELECT 1
+E101 table width=16 tuples=786000 dense=0 key_range=1
+E101 probe probes=3275555 buckets_per_probe=1.2954
+@ SET disabled_optimizers = 'join_order,build_side_probe_side'
+E101 table width=16 tuples=786000 dense=0 key_range=1
+E101 probe probes=31999922 buckets_per_probe=2.5283
+@ SET disabled_optimizers = 'join_order'
+E101 table width=16 tuples=786000 dense=0 key_range=1
+E101 probe probes=31999922 buckets_per_probe=2.5283
+@ SET disabled_optimizers = 'build_side_probe_side'
+E101 table width=16 tuples=786000 dense=0 key_range=1
+E101 probe probes=3275555 buckets_per_probe=1.2954
