@@ -1,0 +1,45 @@
+@ rows=720720 columns=one threads=1
+E101 table width=16 tuples=720720 dense=1 key_range=1
+E101 table width=16 tuples=720720 dense=0 key_range=1
+E101 build width=16 tuples=720720 partitions=128 buckets=262144 fill=0.687 result=ok ms=4.19 hit_mean=1.176 hit_max=30 over32=0 miss_mean=1.971 miss_max=37
+E101 probe probes=2939568 buckets_per_probe=1.1907
+@ rows=720720 columns=three threads=1
+E101 table width=16 tuples=720720 dense=1 key_range=1
+E101 table width=32 tuples=720720 dense=0 key_range=1
+E101 build width=32 tuples=720720 partitions=256 buckets=524288 fill=0.687 result=long_chain ms=1.67 hit_mean=1.465 hit_max=59 over32=23 miss_mean=3.176 miss_max=73
+@ rows=720720 columns=one threads=16
+E101 table width=16 tuples=720720 dense=1 key_range=1
+E101 table width=16 tuples=720720 dense=0 key_range=1
+E101 build width=16 tuples=720720 partitions=16 buckets=262144 fill=0.687 result=long_chain ms=2.11 hit_mean=1.175 hit_max=33 over32=1 miss_mean=1.970 miss_max=37
+@ rows=720720 columns=three threads=16
+E101 table width=16 tuples=720720 dense=1 key_range=1
+E101 table width=32 tuples=720720 dense=0 key_range=1
+E101 build width=32 tuples=720720 partitions=16 buckets=524288 fill=0.687 result=long_chain ms=2.51 hit_mean=1.465 hit_max=59 over32=25 miss_mean=3.174 miss_max=73
+@ rows=786000 columns=one threads=1
+E101 table width=16 tuples=786000 dense=1 key_range=1
+E101 table width=16 tuples=786000 dense=0 key_range=1
+E101 build width=16 tuples=786000 partitions=128 buckets=262144 fill=0.750 result=long_chain ms=3.69 hit_mean=1.269 hit_max=42 over32=4 miss_mean=2.679 miss_max=46
+@ rows=786000 columns=three threads=1
+E101 table width=16 tuples=786000 dense=1 key_range=1
+E101 table width=32 tuples=786000 dense=0 key_range=1
+E101 build width=32 tuples=786000 partitions=256 buckets=524288 fill=0.750 result=long_chain ms=0.19 hit_mean=1.662 hit_max=83 over32=237 miss_mean=4.624 miss_max=93
+@ rows=786000 columns=one threads=16
+E101 table width=16 tuples=786000 dense=1 key_range=1
+E101 table width=16 tuples=786000 dense=0 key_range=1
+E101 build width=16 tuples=786000 partitions=16 buckets=262144 fill=0.750 result=long_chain ms=2.11 hit_mean=1.269 hit_max=36 over32=3 miss_mean=2.678 miss_max=46
+@ rows=786000 columns=three threads=16
+E101 table width=16 tuples=786000 dense=1 key_range=1
+E101 table width=32 tuples=786000 dense=0 key_range=1
+E101 build width=32 tuples=786000 partitions=16 buckets=524288 fill=0.750 result=long_chain ms=2.65 hit_mean=1.662 hit_max=77 over32=244 miss_mean=4.619 miss_max=93
+@ rows=1500000 columns=one threads=1
+E101 table width=16 tuples=1500000 dense=0 key_range=1
+E101 build width=16 tuples=1500000 partitions=256 buckets=524288 fill=0.715 result=long_chain ms=2.50 hit_mean=1.210 hit_max=40 over32=4 miss_mean=2.229 miss_max=48
+@ rows=1500000 columns=three threads=1
+E101 table width=32 tuples=1500000 dense=0 key_range=1
+E101 build width=32 tuples=1500000 partitions=512 buckets=1048576 fill=0.715 result=long_chain ms=0.19 hit_mean=1.537 hit_max=80 over32=184 miss_mean=3.702 miss_max=96
+@ rows=1500000 columns=one threads=16
+E101 table width=16 tuples=1500000 dense=0 key_range=1
+E101 build width=16 tuples=1500000 partitions=32 buckets=524288 fill=0.715 result=long_chain ms=3.76 hit_mean=1.210 hit_max=39 over32=4 miss_mean=2.228 miss_max=48
+@ rows=1500000 columns=three threads=16
+E101 table width=32 tuples=1500000 dense=0 key_range=1
+E101 build width=32 tuples=1500000 partitions=32 buckets=1048576 fill=0.715 result=long_chain ms=2.56 hit_mean=1.537 hit_max=79 over32=192 miss_mean=3.700 miss_max=96
