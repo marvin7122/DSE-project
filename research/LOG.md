@@ -532,3 +532,11 @@ refused, with narrow tuples too. At most 25 % for two-place buckets: `sparse_thr
 At most 50 % for all: no shape changes. The sizes that are refused run mostly 6 to 22 % faster with it, which the rules did not count; the patch and
 its test are in `experiments/101-bucket-fill-level/raw/fill50.patch`. Lesson: shapes whose table is always 48 % full cannot show a fault of the fill
 level; a benchmark needs a size near the upper end of a power of two.
+
+## E102 No refusal of unique keys by row count (2026-12-27): both variants rejected
+
+Own build sides of 720,720 to 12,000,000 random keys: the baseline refuses 16 of 40 cases, at most 50 % fill (`fill50`) and a chain limit of 128
+(`chain128`) none. `fill50`: refused cases 0.78 and 0.85 (1 and 16 threads), but other cases 1.08 with 16 threads (up to +25 %) and peak memory up to
++37 %. `chain128`: refused cases 0.89 and 0.90, others unchanged, memory +1 %, but 12,000,000 wide rows with one in ten matching is 10 % slower than the
+unchained table, above the 3 % of the rule, and `sparse_text` moved by +2.5 % (limit 2 %). Lesson: a lower fill level costs on tables that were fine,
+and the unchained table can beat the bucket table when few probe rows match. `experiments/102-bucket-table-refusals/`.
