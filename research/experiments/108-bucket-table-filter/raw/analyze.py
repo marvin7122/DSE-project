@@ -6,7 +6,9 @@ import sys
 
 # E108 stage 1: analyze.py <results/e108>. Prints the ratios to the baseline and applies rules (a) to (c) of the README.
 directory = sys.argv[1]
-BASELINE, CONTROL, VARIANTS = "packed4", "e108-control", ("e108-overflow", "e108-filter")
+BASELINE, CONTROL = "packed4", "e108-control"
+VARIANTS = sys.argv[2].split() if len(sys.argv) > 2 else ["e108-overflow", "e108-filter"]
+REFERENCES = ["e108-unchained"] if len(sys.argv) <= 2 else []
 times = {}  # times[group, case][binary] = the counted executions, or the round medians.
 for row in csv.DictReader(open(directory + "/times.csv")):
     if row["repetition"] == "0":
@@ -45,14 +47,14 @@ def mean(values):
     return math.exp(sum(math.log(value) for value in values) / len(values))
 
 
-print("group case baseline_ms control overflow filter unchained")
+print("group case baseline_ms", CONTROL, *VARIANTS, *REFERENCES)
 for key in sorted(ratios, key=str):
     group, case = key
     values = ratios[key]
-    print(group, *case, f"{values['ms']:.1f}", *(f"{values[b]:.3f}" for b in (CONTROL, *VARIANTS, "e108-unchained")))
+    print(group, *case, f"{values['ms']:.1f}", *(f"{values[b]:.3f}" for b in (CONTROL, *VARIANTS, *REFERENCES)))
 
 overall = {}
-for variant in (CONTROL, *VARIANTS, "e108-unchained"):
+for variant in (CONTROL, *VARIANTS, *REFERENCES):
     print(f"== {variant}")
     for group, mean_limit, case_limit in (("a", 0.90, 0.03), ("b", 1.02, 0.05)):
         for threads in (1, 16):

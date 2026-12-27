@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # E108 stage 1: cases, ten shapes, TPC-H Q9 and Q20 and peak memory for the baseline, the control, the variants and the
 # bound. Every round of all binaries holds the build lock; between rounds it is free.
-cd ~/autoresearch/duckdb; source e108/common.sh; r=results/e108; [ ! -e $r/times.csv ] || { echo "error: $r/times.csv exists"; exit 1; }
+cd ~/autoresearch/duckdb; source e108/common.sh; r=results/${SERIES:-e108}; [ ! -e $r/times.csv ] || { echo "error: $r/times.csv exists"; exit 1; }
 mkdir -p $r/shapes $r/tpch
-timed="packed4 e108-control e108-overflow e108-filter e108-unchained"
+timed=${TIMED:-"packed4 e108-control e108-overflow e108-filter e108-unchained"}
 { date --iso-8601=seconds; uname -r; uptime; grep . /sys/kernel/mm/transparent_hugepage/{enabled,defrag}; (cd bin && sha256sum $timed e108-count); } > $r/environment.txt
 
 # One process per case and binary runs the query 6 times under EXPLAIN ANALYZE; the time is the query's `total_time`.
@@ -40,7 +40,7 @@ memory_round() { # <process>
 
 echo "columns,buckets,rows,match,threads,binary,round,repetition,seconds" > $r/times.csv
 for round in 1 2 3 4; do locked case_round $round; locked other_round $round; done
-echo "time rows: $(($(wc -l < $r/times.csv) - 1)) (expected $(($(cases | wc -l) * 5 * 24)))"
+echo "time rows: $(($(wc -l < $r/times.csv) - 1)) (expected $(($(cases | wc -l) * $(echo $timed | wc -w) * 24)))"
 echo "columns,buckets,rows,match,threads,binary,process,max_rss_kib" > $r/memory.csv
 for process in 1 2 3; do locked memory_round $process; done
-echo "memory rows: $(($(wc -l < $r/memory.csv) - 1)) (expected $(($(cases | wc -l) * 15)))"
+echo "memory rows: $(($(wc -l < $r/memory.csv) - 1)) (expected $(($(cases | wc -l) * $(echo $timed | wc -w) * 3)))"

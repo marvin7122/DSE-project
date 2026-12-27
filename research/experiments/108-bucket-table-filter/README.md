@@ -1,6 +1,7 @@
 # E108: a small filter in front of the bucket table
 
-Status: stage 1 (choose a variant). The variants, the cases, the rules and the expectations were committed before the first time measurement.
+Status: stage 1 (choose a variant). The variants, the cases, the rules and the expectations were committed before the first time measurement. A and B do
+not qualify; C is built and measured in a second series.
 
 ## Question
 
@@ -81,3 +82,35 @@ No rule is changed or repeated after the measurement. If a variant wins, stage 2
 **What would refute the guess that the filter must come before the bucket:** A passes (a), or A's geometric mean in group (a) is within 0.02 of B's. Then
 the reads behind the first bucket, not the first one, are what misses cost. B not beating the baseline by 10 % on misses in the 256 MiB cases would refute
 it from the other side: then skipping the bucket saves little, because the steps already overlap the cache misses.
+
+## Stage 1, first series: neither A nor B qualifies
+
+`raw/results/`, `raw/result.txt` (`raw/analyze.py raw/results`). The control is 1.000 to 1.012 in the four geometric means. All 320 results match DuckDB, all
+build sides were accepted in every counted run.
+
+| | group (a), 1 / 16 threads (limit 0.90) | cases over 1.03 | group (b), 1 / 16 threads (limit 1.02) | cases over 1.05 | peak memory, largest |
+|---|---|---|---|---|---|
+| A `overflow` | 0.844 / 0.836 | 0 | 1.019 / 1.007 | 1 | +1.0 % |
+| B `filter` | 0.503 / 0.601 | 0 | 1.137 / 1.065 | 12 / 11 | +1.5 % |
+| unchained (reference) | 0.653 / 0.761 | 0 / 2 | 1.307 / 1.273 | 12 / 12 | +3.9 % |
+
+- **A fails (b) by one case:** 16 MiB wide build at 0.48 with all rows matching, 16 threads, 1.053 against a limit of 1.05 (control 1.012). Everything else
+  of A holds.
+- **B fails (b):** where every probe row matches, the filter costs 4 to 28 %.
+- **The guess that the filter must come before the bucket is refuted in the form written above:** A passes (a). The reads behind the first bucket are a
+  large part of what misses cost: A takes 0.58 to 1.00 of the baseline's time on group (a), far better than the 0.93 to 0.98 expected. Skipping the first
+  bucket too is still worth much more (B 0.23 to 0.96).
+
+## C `adaptive` (written before its first timing)
+
+`raw/adaptive.patch`: the build of B; each probing thread takes the path of B only if at least one key in eight of its last chunk had no match, else the path
+of the baseline. The share of misses is known after either path, so no re-check is needed. The limit comes from the first series: the filter cost 4 to 28 %
+with all rows matching and saved 13 to 48 % with half of them matching. The state is one value in the probe state of the thread
+(`AdaptiveFilterChoice`).
+
+Second series: the same cases, shapes, queries and rules with `packed4`, `e108-control`, `e108-filter` and `e108-adaptive`. C qualifies by (a) to (c) as
+above; if it does not, no variant qualifies.
+
+Expected: group (a) within 0.02 of B's geometric means (0.50 and 0.60), since all its cases have at least half misses; group (b) 0.99 to 1.02 with each
+thread count. The limit of 5 % per case in group (b) is the risk: A missed it by 0.3 %, and C's build writes the filters that its matching probes then do
+not read.
