@@ -1,4 +1,4 @@
-# What `micro_bench.cpp` covers, and what stays on the benchmark server
+# What `micro_bench.cpp` and `extension_bench.cpp` cover, and what stays on the benchmark server
 
 `micro_bench.cpp` is the Google Benchmark suite that CodSpeed tracks on every push
 to `main` and every pull request (`.github/workflows/codspeed.yml`, CPU simulation).
@@ -29,6 +29,7 @@ every probe and join case checks its match total before it may report a time.
 | Build input order (shuffled, sorted, grouped) | `build_unchained_{sorted,grouped}`, `build_chained_sorted`, `probe_{unchained,chained}_sorted` |
 | Build tuple width (Section 3.4, copying vs linking) | `build_unchained_tuple{16,64,128,256}`, `probe_unchained_tuple{16,64,128,256}` (32 bytes is the paper case above) |
 | 32-bit join keys | `build_unchained_narrow`, `probe_unchained_narrow/{miss,hit}` at the same sizes as the 64-bit cases |
+| The tables that the DuckDB extension uses (`extension_bench.cpp`): tuple blocks, bucket table, dense key table, unchained table with duplicate keys, packed values | `collect_*`, `build_{bucket,dense,unchained}_{narrow,wide}`, `probe_{bucket,dense,dense_duplicates,unchained_duplicates}_{narrow,wide}`, `pack_values`, `unpack_values`, inside and outside of the L2 cache |
 | Competitors (Sections 3.4 and 4) | every `*_chained`, `*_robin_hood`, `*_swiss` and `*_unchained_paper` case: the same workloads on the competitor tables, so the unchained numbers are never read without their reference |
 
 Two cases must not be read at face value in the simulation:
@@ -51,7 +52,7 @@ Two cases must not be read at face value in the simulation:
 | Full sweeps for the report's plots (all multiplicities 1–16, selectivity in steps of 0.1, tuple sizes × thread counts, …) | `probe_multiplicity_bench`, `probe_selectivity_bench`, `tuple_size_bench`, `paper_comparison_bench`, `skew_bench` | CodSpeed tracks representative points of each curve; a plot needs the whole sweep at wall-clock precision |
 | End-to-end workloads (TPC-H replay, the DuckDB extension, storage choice) | `tpch_replay_bench`, `duckdb_extension/`, `storage_choice_bench` | a whole system around the table; the simulation prices the operator, the server prices the system |
 | Filter false-positive rates | `filter_false_positive_bench`, `filter_false_positive_model_bench` | a count, not a time; its cost already shows in the `miss` probe cases |
-| Dense keys, several key columns, aggregation, text values (experiments 073–097) | the DuckDB-extension benchmarks and experiments named there | these paths live in the extension, which this suite does not link |
+| Several key columns, aggregation, text values, scan filters (experiments 073–098) | the DuckDB-extension benchmarks and experiments named there | these paths need DuckDB, which this suite does not link |
 
 ## Reading the two together
 
