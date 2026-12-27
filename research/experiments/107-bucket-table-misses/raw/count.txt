@@ -1,0 +1,102 @@
+@ sparse_one_column threads=1
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=32000000 hits=32000000 hit_buckets=33336904 miss_buckets=0
+@ sparse_one_null threads=1
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=32000000 hits=32000000 hit_buckets=33336904 miss_buckets=0
+@ sparse_three_columns threads=1
+E107 bucket width=32 tuples=8000000 buckets=8388608 fill=0.477 probes=32000000 hits=32000000 hit_buckets=37005032 miss_buckets=0
+@ sparse_text threads=1
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=32000000 hits=32000000 hit_buckets=33336904 miss_buckets=0
+@ sparse_ten_percent_match threads=1
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=31999996 hits=8000000 hit_buckets=8334226 miss_buckets=28566885
+@ sparse_duplicates threads=1
+E107 unchained width=16 tuples=4000000
+@ dense_duplicates threads=1
+@ dense_skewed threads=1
+@ dense_three_columns threads=1
+@ dense_orders_three_columns threads=1
+@ tpch1 threads=1
+@ tpch2 threads=1
+E107 bucket width=16 tuples=7854 buckets=4096 fill=0.479 probes=6351 hits=6351 hit_buckets=6630 miss_buckets=0
+@ tpch3 threads=1
+@ tpch4 threads=1
+@ tpch5 threads=1
+E107 bucket width=16 tuples=456771 buckets=262144 fill=0.436 probes=1825856 hits=1825856 hit_buckets=1882589 miss_buckets=0
+@ tpch6 threads=1
+@ tpch7 threads=1
+@ tpch8 threads=1
+E107 unchained width=16 tuples=403487
+E107 bucket width=16 tuples=13452 buckets=8192 fill=0.411 probes=403487 hits=403487 hit_buckets=413431 miss_buckets=0
+@ tpch9 threads=1
+E107 bucket width=16 tuples=435128 buckets=262144 fill=0.415 probes=59986052 hits=3261613 hit_buckets=3346080 miss_buckets=63244352
+@ tpch10 threads=1
+@ tpch11 threads=1
+@ tpch12 threads=1
+E107 unchained width=16 tuples=310803
+@ tpch13 threads=1
+@ tpch14 threads=1
+@ tpch15 threads=1
+@ tpch16 threads=1
+@ tpch17 threads=1
+E107 bucket width=16 tuples=2044 buckets=1024 fill=0.499 probes=61385 hits=61385 hit_buckets=64353 miss_buckets=0
+E107 bucket width=16 tuples=2044 buckets=1024 fill=0.499 probes=61385 hits=61385 hit_buckets=64353 miss_buckets=0
+@ tpch18 threads=1
+E107 unchained width=16 tuples=624
+E107 bucket width=16 tuples=624 buckets=256 fill=0.609 probes=624 hits=624 hit_buckets=682 miss_buckets=0
+@ tpch19 threads=1
+@ tpch20 threads=1
+E107 bucket width=16 tuples=86204 buckets=32768 fill=0.658 probes=9099165 hits=98107 hit_buckets=112593 miss_buckets=15858558
+@ tpch21 threads=1
+E107 bucket width=16 tuples=135716 buckets=65536 fill=0.518 probes=289205 hits=289205 hit_buckets=305811 miss_buckets=0
+E107 bucket width=16 tuples=81045 buckets=32768 fill=0.618 probes=39448 hits=39448 hit_buckets=44057 miss_buckets=0
+@ tpch22 threads=1
+@ sparse_one_column threads=16
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=32000000 hits=32000000 hit_buckets=33336920 miss_buckets=0
+@ sparse_one_null threads=16
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=32000000 hits=32000000 hit_buckets=33336920 miss_buckets=0
+@ sparse_three_columns threads=16
+E107 bucket width=32 tuples=8000000 buckets=8388608 fill=0.477 probes=32000000 hits=32000000 hit_buckets=37005056 miss_buckets=0
+@ sparse_text threads=16
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=32000000 hits=32000000 hit_buckets=33336920 miss_buckets=0
+@ sparse_ten_percent_match threads=16
+E107 bucket width=16 tuples=8000000 buckets=4194304 fill=0.477 probes=31999996 hits=8000000 hit_buckets=8334230 miss_buckets=28566969
+@ sparse_duplicates threads=16
+E107 unchained width=16 tuples=4000000
+@ dense_duplicates threads=16
+@ dense_skewed threads=16
+@ dense_three_columns threads=16
+@ dense_orders_three_columns threads=16
+@ tpch1 threads=16
+@ tpch2 threads=16
+E107 bucket width=16 tuples=7854 buckets=4096 fill=0.479 probes=6351 hits=6351 hit_buckets=6602 miss_buckets=0
+@ tpch3 threads=16
+@ tpch4 threads=16
+@ tpch5 threads=16
+E107 bucket width=16 tuples=456771 buckets=262144 fill=0.436 probes=1825856 hits=1825856 hit_buckets=1882605 miss_buckets=0
+@ tpch6 threads=16
+@ tpch7 threads=16
+@ tpch8 threads=16
+E107 unchained width=16 tuples=403487
+E107 bucket width=16 tuples=13452 buckets=8192 fill=0.411 probes=403487 hits=403487 hit_buckets=413288 miss_buckets=0
+@ tpch9 threads=16
+E107 bucket width=16 tuples=435128 buckets=262144 fill=0.415 probes=59986052 hits=3261613 hit_buckets=3346136 miss_buckets=63244264
+@ tpch10 threads=16
+@ tpch11 threads=16
+@ tpch12 threads=16
+E107 unchained width=16 tuples=310803
+@ tpch13 threads=16
+@ tpch14 threads=16
+@ tpch15 threads=16
+@ tpch16 threads=16
+@ tpch17 threads=16
+E107 bucket width=16 tuples=2044 buckets=1024 fill=0.499 probes=61385 hits=61385 hit_buckets=64315 miss_buckets=0
+E107 bucket width=16 tuples=2044 buckets=1024 fill=0.499 probes=61385 hits=61385 hit_buckets=64234 miss_buckets=0
+@ tpch18 threads=16
+E107 unchained width=16 tuples=624
+E107 bucket width=16 tuples=624 buckets=256 fill=0.609 probes=624 hits=624 hit_buckets=682 miss_buckets=0
+@ tpch19 threads=16
+@ tpch20 threads=16
+E107 bucket width=16 tuples=86204 buckets=32768 fill=0.658 probes=9099165 hits=98107 hit_buckets=112570 miss_buckets=15858558
+@ tpch21 threads=16
+E107 bucket width=16 tuples=135716 buckets=65536 fill=0.518 probes=289205 hits=289205 hit_buckets=305821 miss_buckets=0
+E107 bucket width=16 tuples=81045 buckets=32768 fill=0.618 probes=39448 hits=39448 hit_buckets=44144 miss_buckets=0
+@ tpch22 threads=16
