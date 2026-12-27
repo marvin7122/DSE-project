@@ -1,6 +1,6 @@
 # E099: fewer locked instructions in the dense aggregation (idea 62)
 
-Status: stopped after the exact bound; query 18 gains only 3.1 %, below the 5 % of the rules. No source change. The question, the expectations and the rules were
+Status: stopped after the bound; query 18 gained only 3.1 % (median), below the 5 % of the rules. No source change. The question, the expectations and the rules were
 written before the first measurement.
 
 ## Question
@@ -39,7 +39,7 @@ of this can a correct design remove, for any order of the input?
 - (d) The peak memory of query 18 rises by at most 10 %.
 - (e) All comparisons with DuckDB, the daily gate, and the runs with the address, undefined-behaviour and thread sanitizers are clean.
 
-## Result: the exact bound (server, 2026-12-27, `raw/results/bound/`)
+## Result: the bound (server, 2026-12-27, `raw/results/bound/`)
 
 Throwaway `bound`: in `dense_groups.h`, `fetch_add` and `fetch_or` were replaced by a plain load, addition and store. Its `Sink` has 4 locked instructions
 instead of 39, none of them in the code that adds (`objdump`). It was built on the server only and its source is not committed. TPC-H, scale factor 10,
@@ -57,7 +57,11 @@ measurement.
 
 ## Verdict
 
-The bound of query 18 is below 5 %, so no correct design can meet rule (a). Stopped here; rules (b) to (e) were not evaluated. No variant was measured.
+The measured median gain of query 18, 3.1 %, is below the 5 % at which the method continues, so the experiment stops here by its rule. Rules (b) to (e) were
+not evaluated and no correct variant was measured.
+
+This is a decision by a fixed rule, not a proof: the ranges overlap, so six rounds do not exclude that the true gain is above 5 %. They do speak against the
+expected 10 to 22 %, and TPC-H as a whole shows no gain (1.0116, control 0.9941).
 
 ## Against the expectations
 

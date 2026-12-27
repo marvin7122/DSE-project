@@ -66,7 +66,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Semi and anti joins that return the build side | - | kept, E078: query 4 -33 %, query 21 -15 % |
 | Beyond the join | Aggregation on dense keys in arrays, shared by all threads | Barber et al. 2014 | kept as an option, E081: query 18 -60 %, TPC-H -13.1 % |
 | | One loop per kind of column in this aggregation | profile | kept, E084: query 18 -9 % with one thread, -5 % with 16 |
-| | Plain instead of atomic operations in this aggregation | E098 | rejected by the measured bound, E099: query 18 -3.1 % (16 threads), below 5 % |
+| | Plain instead of atomic operations in this aggregation | E098 | stopped by the rule after a throwaway, E099: query 18 -3.1 % (16 threads, within the noise), below 5 % |
 
 ## Open techniques, in the order of the next tests (E098, 2026-12-27)
 
@@ -174,7 +174,7 @@ code and profiles.
 | 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
 | 61 | Compiler | Write into the code what Clang does better than GCC | E087 | open for the rest of the gap: wide tuples, and a small part for dense duplicates (E089) |
-| 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 is only 3.1 % faster |
+| 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise) |
 | 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd` |
 | 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values` |
 | 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop |
