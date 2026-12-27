@@ -6,7 +6,7 @@ CLASSES = [  # the first match wins; fitted so that the raw data of E081 and E07
     ('Kernel', r'^\[k\]'),
     ('Our joins and aggregation', r'dse::'),
     ('Filters that joins send to the scans', r'PrefixRangeFilter|BloomFilter|BFTableFilter|PerfectHashJoinFilter|DynamicFilter'),
-    ('Other', r'ComparisonFilterExecutor|Checksum|duckdb::Hash<|VectorOperations::(Combine)?Hash|TemplatedLoop(Combine)?Hash|TightLoop'),
+    ('Other', r'ComparisonFilterExecutor|Checksum|duckdb::ClusteredAggr::|duckdb::Hash<|VectorOperations::(Combine)?Hash|TemplatedLoop(Combine)?Hash|TightLoop'),
     ("DuckDB's joins", r'JoinHashTable|PhysicalHashJoin|PerfectHashJoinExecutor|PhysicalComparisonJoin|PhysicalRangeJoin|PhysicalNestedLoopJoin|PhysicalBlockwiseNLJoin|PhysicalDelimJoin|TemplatedMatch|RowMatcher'),
     ("DuckDB's row format and hashing", r'TupleData|RadixPartitioning|HashBytes'),
     ("DuckDB's aggregation", r'AggregateHashTable|Aggregate|SumState|ClusteredAggr|CountFunction|MinMax'),
