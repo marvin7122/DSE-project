@@ -1,0 +1,57 @@
+kind rows columns match threads packed4_ms control unchained faster_by_the_rule
+keys2 503316 narrow half 1 351.3 0.997 0.790 yes
+keys2 576717 narrow half 1 377.7 1.000 0.755 yes
+keys2 681574 narrow half 1 447.1 1.001 0.661 yes
+keys2 503316 narrow half 16 30.0 1.017 0.844 yes
+keys2 576717 narrow half 16 31.7 1.014 0.851 yes
+keys2 681574 narrow half 16 37.9 0.969 0.806 yes
+keys2 503316 narrow tenth 1 253.7 0.996 0.837 yes
+keys2 576717 narrow tenth 1 292.3 1.000 0.748 yes
+keys2 681574 narrow tenth 1 395.8 1.000 0.571 yes
+keys2 503316 narrow tenth 16 22.5 1.057 0.936 no
+keys2 576717 narrow tenth 16 27.0 1.000 0.785 yes
+keys2 681574 narrow tenth 16 34.9 0.977 0.690 yes
+keys2 503316 wide half 1 523.8 0.993 0.654 yes
+keys2 576717 wide half 1 575.3 0.997 0.628 yes
+keys2 681574 wide half 1 415.5 0.976 0.975 no
+keys2 503316 wide half 16 44.6 1.042 0.736 yes
+keys2 576717 wide half 16 49.4 1.007 0.721 yes
+keys2 681574 wide half 16 41.4 1.000 0.977 no
+keys2 503316 wide tenth 1 468.9 0.987 0.545 yes
+keys2 576717 wide tenth 1 544.1 0.995 0.491 yes
+keys2 681574 wide tenth 1 286.3 0.974 0.995 no
+keys2 503316 wide tenth 16 40.9 1.031 0.655 yes
+keys2 576717 wide tenth 16 46.8 1.011 0.597 yes
+keys2 681574 wide tenth 16 32.1 1.036 0.952 no
+large 8053064 narrow half 1 684.2 0.998 1.083 no
+large 9227469 narrow half 1 794.0 0.997 0.983 no
+large 10905190 narrow half 1 914.5 1.002 0.984 no
+large 8053064 narrow half 16 103.1 0.999 1.197 no
+large 9227469 narrow half 16 120.8 0.996 1.078 no
+large 10905190 narrow half 16 171.7 0.994 0.934 yes
+large 8053064 narrow tenth 1 639.4 0.997 0.877 yes
+large 9227469 narrow tenth 1 774.1 0.999 0.767 yes
+large 10905190 narrow tenth 1 636.4 0.999 0.970 no
+large 8053064 narrow tenth 16 100.9 1.008 1.033 no
+large 9227469 narrow tenth 16 125.6 1.002 0.886 yes
+large 10905190 narrow tenth 16 133.6 0.969 0.881 yes
+large 8053064 wide half 1 1306.2 1.000 0.758 yes
+large 9227469 wide half 1 1125.5 0.997 0.939 yes
+large 10905190 wide half 1 1214.3 0.999 0.995 no
+large 8053064 wide half 16 188.9 1.006 0.832 yes
+large 9227469 wide half 16 231.8 0.996 0.719 yes
+large 10905190 wide half 16 209.1 1.005 0.988 no
+large 8053064 wide tenth 1 1320.2 0.997 0.564 yes
+large 9227469 wide tenth 1 865.8 0.997 0.922 yes
+large 10905190 wide tenth 1 852.8 0.994 0.989 no
+large 8053064 wide tenth 16 195.1 0.985 0.692 yes
+large 9227469 wide tenth 16 237.6 1.005 0.597 yes
+large 10905190 wide tenth 16 157.8 1.000 0.980 no
+rule 1: 32 of 48 cases, met
+tpch5 threads=1: tuples=456771 probes=1825856 misses=0.000 buckets_per_miss=0.000
+tpch9 threads=1: tuples=435128 probes=59986052 misses=0.946 buckets_per_miss=1.115
+tpch20 threads=1: tuples=86204 probes=9099165 misses=0.989 buckets_per_miss=1.762
+tpch5 threads=16: tuples=456771 probes=1825856 misses=0.000 buckets_per_miss=0.000
+tpch9 threads=16: tuples=435128 probes=59986052 misses=0.946 buckets_per_miss=1.115
+tpch20 threads=16: tuples=86204 probes=9099165 misses=0.989 buckets_per_miss=1.762
+rule 2: met by tpch20 threads=1, tpch20 threads=16
