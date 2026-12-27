@@ -1,0 +1,46 @@
+== 1 threads: ms of packed4, change against packed4 in %; rounds of the shapes with a claim
+  sparse_one_column             512.0  control99   511.5  -0.1  unpack   512.5  +0.1
+  sparse_one_null               521.0  control99   520.0  -0.2  unpack   521.5  +0.1
+  sparse_three_columns         1085.5  control99  1082.5  -0.3  unpack  1085.5  +0.0
+  sparse_text                   966.0  control99   974.0  +0.8  unpack   985.5  +2.0
+  sparse_ten_percent_match      650.5  control99   651.0  +0.1  unpack   650.0  -0.1
+  sparse_duplicates             417.0  control99   416.5  -0.1  unpack   416.5  -0.1
+  dense_duplicates              303.5  control99   302.5  -0.3  unpack   300.5  -1.0
+  dense_skewed                  261.5  control99   259.5  -0.8  unpack   258.0  -1.3
+  dense_three_columns          1247.0  control99  1235.5  -0.9  unpack  1239.0  -0.6
+  dense_orders_three_columns    551.0  control99   549.5  -0.3  unpack   453.0 -17.8
+  rounds sparse_three_columns packed4    1085 1087 1087 1082 1085 1086
+  rounds sparse_three_columns control99  1083 1081 1082 1082 1084 1083
+  rounds sparse_three_columns unpack     1086 1086 1085 1087 1084 1084
+  rounds dense_orders_three_columns packed4    551 553 549 551 554 549
+  rounds dense_orders_three_columns control99  549 550 549 549 552 551
+  rounds dense_orders_three_columns unpack     451 452 456 453 454 453
+== 16 threads: ms of packed4, change against packed4 in %; rounds of the shapes with a claim
+  sparse_one_column              88.5  control99    89.0  +0.6  unpack    89.0  +0.6
+  sparse_one_null                91.5  control99    91.0  -0.5  unpack    91.0  -0.5
+  sparse_three_columns          148.5  control99   148.0  -0.3  unpack   145.5  -2.0
+  sparse_text                   157.0  control99   157.0  +0.0  unpack   157.5  +0.3
+  sparse_ten_percent_match       99.0  control99    99.0  +0.0  unpack    99.5  +0.5
+  sparse_duplicates              70.5  control99    69.0  -2.1  unpack    71.0  +0.7
+  dense_duplicates               45.0  control99    44.5  -1.1  unpack    45.5  +1.1
+  dense_skewed                   41.0  control99    42.0  +2.4  unpack    42.0  +2.4
+  dense_three_columns           125.0  control99   124.5  -0.4  unpack   126.0  +0.8
+  dense_orders_three_columns     67.0  control99    66.0  -1.5  unpack    61.5  -8.2
+  rounds sparse_three_columns packed4    150 147 144 150 146 150
+  rounds sparse_three_columns control99  148 149 151 148 145 146
+  rounds sparse_three_columns unpack     146 142 143 145 147 149
+  rounds dense_orders_three_columns packed4    65 68 67 67 67 65
+  rounds dense_orders_three_columns control99  66 66 66 66 68 66
+  rounds dense_orders_three_columns unpack     62 62 60 60 62 61
+memory dense_orders_three_columns packed4: 685 MiB +0.0 %
+memory tpch9 packed4: 1267 MiB +0.0 %
+memory dense_orders_three_columns control99: 685 MiB +0.1 %
+memory tpch9 control99: 1267 MiB +0.0 %
+memory dense_orders_three_columns unpack: 686 MiB +0.2 %
+memory tpch9 unpack: 1267 MiB +0.0 %
+16 threads control99/packed4: median 1.0043 min 0.9071 max 1.0351
+16 threads unpack/packed4: median 0.9989 min 0.8626 max 1.0826
+valid
+1 threads control99/packed4: median 0.9998 min 0.9975 max 1.0049
+1 threads unpack/packed4: median 0.9998 min 0.9925 max 1.0105
+valid

@@ -523,3 +523,10 @@ The idea was a tuple of 16 bytes where the values that do not fit into the paylo
 `sparse_three_columns`, has hashed keys of 63 bits and 74 bits of values, and all 4 TPC-H joins with a wide tuple already pack into 64 bits (E096). No join would
 change. Packing 4 or more columns would add at most one TPC-H join with 0.5 % of the build rows. Lesson: count the bits of the key, too, before planning around
 them. `experiments/097-shared-key-word/`.
+
+## E100 Cheaper unpacking of packed values (2026-12-27): not kept, one shape 0.02 points over the limit
+
+A loop without a branch that GCC vectorizes, NULL in a second loop only where a column holds NULL, one range check per chunk instead of per value:
+`dense_orders_three_columns` -17.8 % with 1 thread and -8.2 % with 16, TPC-H 1.000 and 0.999, memory unchanged, comparisons and sanitizers clean. The fixed rule
+allows 2 % loss per shape with 1 thread, and `sparse_text` lost 2.02 %. That shape does not run the changed code, and it is 1.8 % slower with our operators
+switched off too, so this looks like code placement (E092). The source is unchanged, the change is in `experiments/100-cheaper-unpacking/raw/e100.patch`.
