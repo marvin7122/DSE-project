@@ -13,6 +13,8 @@
 // Every probe case checks its match total and reports an error instead of a time if the total is wrong, so that a
 // broken optimization cannot report a time, as in `kpi_bench`.
 //
+// The classes that the DuckDB extension uses have their cases in `extension_bench.cpp`.
+//
 // Run locally with `make micro`; the usual Google Benchmark options work, for example `--benchmark_filter=probe`.
 
 #include <benchmark/benchmark.h>
@@ -28,6 +30,7 @@
 #include "chained_hash_table.h"     // dse::ChainedHashTable
 #include "join_tuple.h"             // dse::BuildTuple, dse::JoinKey, dse::NarrowJoinKey
 #include "key_hash.h"               // dse::compute_key_hash
+#include "micro_helpers.h"          // dse::micro::report_items
 #include "robin_hood_hash_table.h"  // dse::RobinHoodHashTable
 #include "swiss_hash_table.h"       // dse::SwissHashTable
 #include "unchained_hash_table.h"   // dse::UnchainedHashTable, dse::PaperUnchainedHashTable
@@ -37,6 +40,7 @@ namespace {
 
 using dse::BuildTuple;
 using dse::JoinKey;
+using dse::micro::report_items;
 
 constexpr std::size_t kBuildTupleCount = 720'720;  // The table size of the paper (Section 4).
 // The probes per iteration: a quarter of the paper's 4'194'304, so that all cases together stay within about a minute
@@ -108,13 +112,6 @@ const Table& get_table(std::size_t multiplicity) {
   static const Table unique_key_table{std::span<const BuildTuple>{get_build_tuples(1)}};
   static const Table duplicate_key_table{std::span<const BuildTuple>{get_build_tuples(kHighMultiplicity)}};
   return multiplicity == 1 ? unique_key_table : duplicate_key_table;
-}
-
-//______________________________________________________________________________________________________________________
-// Report `items_per_iteration` processed items per iteration, so that Google Benchmark prints a rate per tuple or
-// probe next to the time per iteration.
-void report_items(benchmark::State& state, std::size_t items_per_iteration) {
-  state.SetItemsProcessed(state.iterations() * static_cast<benchmark::IterationCount>(items_per_iteration));
 }
 
 //______________________________________________________________________________________________________________________
