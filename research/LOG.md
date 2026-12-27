@@ -524,6 +524,13 @@ The idea was a tuple of 16 bytes where the values that do not fit into the paylo
 change. Packing 4 or more columns would add at most one TPC-H join with 0.5 % of the build rows. Lesson: count the bits of the key, too, before planning around
 them. `experiments/097-shared-key-word/`.
 
+## E099 Fewer locked instructions in the dense aggregation (2026-12-27): stopped after the bound
+
+A throwaway with plain additions and writes (4 locked instructions left in `Sink` instead of 39, none in the adding code) makes query 18 only 3.1 % faster with
+16 threads (65.0 to 63.0 ms, ranges of 6 rounds overlap), query 13 4.9 % faster and TPC-H 1.012 (0.94 to 1.08; control 0.994). The rule asked for a
+median of 5 % on query 18, so no correct design was measured and the source is unchanged; the noise does not exclude a true gain above 5 %. E098 had read 22 % from the samples behind the locked instructions; such samples are not a bound for them.
+`experiments/099-aggregate-without-locks/`.
+
 ## E101 Fill level of the bucket table (2026-12-27): no variant kept
 
 Count first: no join of the ten shapes or of TPC-H fails by a long chain, and `sparse_three_columns` uses the bucket table (fill level 0.477, 1.16
