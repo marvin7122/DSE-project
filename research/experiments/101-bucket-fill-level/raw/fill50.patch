@@ -1,0 +1,57 @@
+--- a/src/bucket_table.cpp
++++ b/src/bucket_table.cpp
+@@ -26,9 +26,9 @@
+ std::optional<BasicBucketTable<BuildTupleType>> BasicBucketTable<BuildTupleType>::try_build(
+     const BasicPartitionedBuildSide<Tuple>& build_side, JoinKey absent_key, DuplicateKeys duplicate_keys,
+     WorkerTeam& team) {
+-  // At least a third more places than tuples, so that between 37 and 75 % of the places are used.
++  // At least twice as many places as tuples, so that at most half of the places are used and chains stay short.
+   const std::size_t tuple_count = build_side.count_tuples();
+-  const std::size_t least_place_count = tuple_count + (tuple_count / 3) + 1;
++  const std::size_t least_place_count = (2 * tuple_count) + 1;
+   const std::size_t partition_count = build_side.get_partition_count().get_count();
+   const std::size_t bucket_count = std::bit_ceil(
+       std::max({(least_place_count + kPlacesPerBucket - 1) / kPlacesPerBucket, partition_count, std::size_t{2}}));
+--- a/tests/bucket_table_test.cpp
++++ b/tests/bucket_table_test.cpp
+@@ -7,6 +7,7 @@
+ #include <cstddef>    // std::size_t
+ #include <cstdint>    // std::uint32_t, std::uint64_t
+ #include <optional>   // std::optional
++#include <random>     // std::mt19937_64
+ #include <ranges>     // std::views::iota, std::views::zip
+ #include <span>       // std::span
+ #include <vector>     // std::vector
+@@ -174,6 +175,32 @@
+ }
+ 
+ //______________________________________________________________________________________
++// Intent: the table is built for hundreds of thousands of unique random keys and finds each of them, also with the
++// tuple counts that would fill it the most.
++TYPED_TEST(BucketTable, buildsLargeSetsOfRandomKeys) {
++  std::mt19937_64 random_generator{1};  // Fixed seed, so that a failure can be reproduced.
++  for (const std::size_t tuple_count : {std::size_t{720'720}, std::size_t{786'000}, std::size_t{1'048'575}}) {
++    std::vector<TypeParam> tuples = make_tuples<TypeParam>(tuple_count);
++    std::vector<JoinKey> probe_keys{};
++    probe_keys.reserve(tuple_count);
++    for (TypeParam& tuple : tuples) {
++      // Even, so that no key is the one that marks free places. 63 random bits do not repeat among so few keys.
++      tuple.key = JoinKey{random_generator() << 1U};
++      probe_keys.push_back(tuple.key);
++    }
++    for (const std::size_t partition_count : {std::size_t{16}, std::size_t{256}}) {
++      const auto table = try_build<TypeParam>(tuples, PartitionCount::round_up(partition_count), 4);
++      ASSERT_TRUE(table.has_value()) << tuple_count << " unique keys in " << partition_count
++                                     << " partitions must not be refused.";
++      EXPECT_EQ(find_matches(*table, probe_keys).size(), tuple_count);
++    }
++    tuples.back().key = tuples.front().key;
++    EXPECT_FALSE(try_build<TypeParam>(tuples, PartitionCount::round_up(16), 4).has_value())
++        << "A truly duplicate key must still be refused.";
++  }
++}
++
++//______________________________________________________________________________________
+ // Intent: different keys with equal hashes would form one long chain, so the table refuses them instead of becoming
+ // slow. The hash has 32 bits of information, so such keys exist: a CRC is linear, and the keys differ by a multiple of
+ // its polynomial.

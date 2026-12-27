@@ -524,9 +524,25 @@ The idea was a tuple of 16 bytes where the values that do not fit into the paylo
 change. Packing 4 or more columns would add at most one TPC-H join with 0.5 % of the build rows. Lesson: count the bits of the key, too, before planning around
 them. `experiments/097-shared-key-word/`.
 
+## E099 Fewer locked instructions in the dense aggregation (2026-12-27): stopped after the bound
+
+A throwaway with plain additions and writes (4 locked instructions left in `Sink` instead of 39, none in the adding code) makes query 18 only 3.1 % faster with
+16 threads (65.0 to 63.0 ms, ranges of 6 rounds overlap), query 13 4.9 % faster and TPC-H 1.012 (0.94 to 1.08; control 0.994). The rule asked for a
+median of 5 % on query 18, so no correct design was measured and the source is unchanged; the noise does not exclude a true gain above 5 %. E098 had read 22 % from the samples behind the locked instructions; such samples are not a bound for them.
+`experiments/099-aggregate-without-locks/`.
+
 ## E100 Cheaper unpacking of packed values (2026-12-27): not kept, one shape 0.02 points over the limit
 
 A loop without a branch that GCC vectorizes, NULL in a second loop only where a column holds NULL, one range check per chunk instead of per value:
 `dense_orders_three_columns` -17.8 % with 1 thread and -8.2 % with 16, TPC-H 1.000 and 0.999, memory unchanged, comparisons and sanitizers clean. The fixed rule
 allows 2 % loss per shape with 1 thread, and `sparse_text` lost 2.02 %. That shape does not run the changed code, and it is 1.8 % slower with our operators
 switched off too, so this looks like code placement (E092). The source is unchanged, the change is in `experiments/100-cheaper-unpacking/raw/e100.patch`.
+
+## E101 Fill level of the bucket table (2026-12-27): no variant kept
+
+Count first: no join of the ten shapes or of TPC-H fails by a long chain, and `sparse_three_columns` uses the bucket table (fill level 0.477, 1.16
+buckets per probe), so its time does not come from the fallback. At fill levels from about 69 to 75 % (720,720 to 1,500,000 random keys), the table is
+refused, with narrow tuples too. At most 25 % for two-place buckets: `sparse_three_columns` -3 % with one thread, +12 % with 16, peak memory +41 %.
+At most 50 % for all: no shape changes. The sizes that are refused run mostly 6 to 22 % faster with it, which the rules did not count; the patch and
+its test are in `experiments/101-bucket-fill-level/raw/fill50.patch`. Lesson: shapes whose table is always 48 % full cannot show a fault of the fill
+level; a benchmark needs a size near the upper end of a power of two.

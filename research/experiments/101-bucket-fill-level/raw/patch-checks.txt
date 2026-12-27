@@ -1,0 +1,16 @@
+# the gate on a copy with raw/fill50.patch
+        Start  15: BucketTable.buildsLargeSetsOfRandomKeys<dse::SizedBuildTuple<16ul,dse::JoinKey>>
+        Start  21: BucketTable.buildsLargeSetsOfRandomKeys<dse::SizedBuildTuple<32ul,dse::JoinKey>>
+152/156 Test  #15: BucketTable.buildsLargeSetsOfRandomKeys<dse::SizedBuildTuple<16ul,dse::JoinKey>> ...........................................................................   Passed    9.14 sec
+154/156 Test  #21: BucketTable.buildsLargeSetsOfRandomKeys<dse::SizedBuildTuple<32ul,dse::JoinKey>> ...........................................................................   Passed   13.35 sec
+100% tests passed, 0 tests failed out of 156
+daily passed: includes, format-check, debug build, tests
+# the new test with the unchanged table
+786000 unique keys in 16 partitions must not be refused.
+[  FAILED  ] BucketTable/0.buildsLargeSetsOfRandomKeys, where TypeParam = dse::SizedBuildTuple<16ul,dse::JoinKey> (2510 ms)
+720720 unique keys in 16 partitions must not be refused.
+[  FAILED  ] BucketTable/1.buildsLargeSetsOfRandomKeys, where TypeParam = dse::SizedBuildTuple<32ul,dse::JoinKey> (148 ms)
+[  PASSED  ] 10 tests.
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] BucketTable/0.buildsLargeSetsOfRandomKeys, where TypeParam = dse::SizedBuildTuple<16ul,dse::JoinKey>
+[  FAILED  ] BucketTable/1.buildsLargeSetsOfRandomKeys, where TypeParam = dse::SizedBuildTuple<32ul,dse::JoinKey>

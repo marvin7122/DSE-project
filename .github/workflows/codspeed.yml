@@ -22,7 +22,10 @@ concurrency:
 
 jobs:
   benchmarks:
-    runs-on: ubuntu-latest
+    # Pinned instead of `ubuntu-latest`: when `ubuntu-latest` moved from 24.04 to 26.04, the glibc and the compiler of
+    # the runner changed with it, so CodSpeed compared a base and a head that were measured in different software
+    # environments. The weekly image updates within one release cannot be avoided on a hosted runner.
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -32,9 +35,12 @@ jobs:
           sudo apt-get install -y cmake ninja-build libgtest-dev libgmock-dev
       # DSE_NATIVE=OFF: the simulation runs on Valgrind, which does not support AVX-512; -march=native on a runner with
       # AVX-512 would produce instructions that it cannot run.
+      # -g: the Release build has no debug info, so CodSpeed could not attribute any samples and reported no flame
+      # graph for every benchmark. `-g` only adds debug sections and does not change the generated code, unlike
+      # RelWithDebInfo, which would lower the optimization from -O3 to -O2 and measure other code than the KPIs do.
       - name: Build the benchmark suite
         run: |
-          cmake --preset micro -DCODSPEED_MODE=simulation -DDSE_NATIVE=OFF
+          cmake --preset micro -DCODSPEED_MODE=simulation -DDSE_NATIVE=OFF -DCMAKE_CXX_FLAGS=-g
           cmake --build --preset micro --target dse_micro_bench
       - name: Run the benchmarks
         uses: CodSpeedHQ/action@v5
