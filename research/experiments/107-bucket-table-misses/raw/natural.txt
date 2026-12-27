@@ -1,0 +1,65 @@
+@ 01_plain
+query: SELECT sum(p.v), sum(b.v) FROM a_p500000 p JOIN a_b500000 b ON p.tenth = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=3337797 hits=3203634 hit_buckets=3336149 miss_buckets=159489
+      1 Join Type: INNER                                            
+@ 02_two_key_columns
+query: SELECT sum(p.v), sum(b.v) FROM k_p503316 p JOIN k_b503316 b ON p.tenth1 = b.k1 AND p.tenth2 = b.k2
+E107 bucket width=16 tuples=503316 buckets=262144 fill=0.480 probes=31999892 hits=3203634 hit_buckets=3341100 miss_buckets=34440342
+      1 Join Type: INNER                            
+@ 03_computed_key
+query: SELECT sum(p.v), sum(b.v) FROM (SELECT xor(xor(tenth, v), v) AS x, v FROM a_p500000) p JOIN a_b500000 b ON p.x = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=32000000 hits=3203634 hit_buckets=3335779 miss_buckets=34235115
+      1 Join Type: INNER             
+@ 04_key_is_group_column
+query: SELECT sum(p.v), sum(b.v) FROM (SELECT tenth, v FROM a_p500000 GROUP BY tenth, v) p JOIN a_b500000 b ON p.tenth = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=31999972 hits=3203634 hit_buckets=3336253 miss_buckets=34235081
+      1 Join Type: INNER                                            
+@ 05_key_is_aggregate
+query: SELECT sum(p.v), sum(b.v) FROM (SELECT min(tenth) AS x, v FROM a_p500000 GROUP BY v) p JOIN a_b500000 b ON p.x = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=31999972 hits=3203634 hit_buckets=3336116 miss_buckets=34235081
+      1 Join Type: INNER                                
+@ 06_key_from_left_join
+query: SELECT sum(p.v), sum(b.v) FROM (SELECT r.tenth AS x, l.v FROM a_p500000 l LEFT JOIN a_p500000 r ON l.v = r.v) p JOIN a_b500000 b ON p.x = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=3337797 hits=3203634 hit_buckets=3336121 miss_buckets=159489
+      1 Join Type: INNER             
+      1 Join Type: INNER                                            
+@ 07_key_from_inner_join
+query: SELECT sum(p.v), sum(b.v) FROM a_p500000 p JOIN range(32000000) r(i) ON p.v = r.i JOIN a_b500000 b ON p.tenth = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=3337797 hits=3203634 hit_buckets=3336474 miss_buckets=159489
+      1 Join Type: INNER      
+      1 Join Type: INNER                                            
+@ 08_probe_is_table_function
+query: SELECT sum(b.v) FROM (SELECT (hash(i + 1234567) >> 1)::BIGINT AS x FROM range(32000000) r(i)) p JOIN a_b500000 b ON p.x = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=32000000 hits=500000 hit_buckets=520701 miss_buckets=37448397
+      1 Join Type: INNER      
+@ 09_window_in_probe
+query: SELECT sum(p.v), sum(b.v) FROM (SELECT tenth, v, max(v) OVER (PARTITION BY v % 8) AS m FROM a_p500000) p JOIN a_b500000 b ON p.tenth = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=3337797 hits=3203634 hit_buckets=3336336 miss_buckets=159489
+      1 Join Type: INNER                      
+      1 Join Type: INNER                                            
+@ 10_semi_join
+query: SELECT sum(p.v) FROM a_p500000 p SEMI JOIN a_b500000 b ON p.tenth = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=3337797 hits=3203634 hit_buckets=3336928 miss_buckets=159489
+      1 Join Type: SEMI                                             
+@ 11_anti_join
+query: SELECT sum(p.v) FROM a_p500000 p ANTI JOIN a_b500000 b ON p.tenth = b.k
+      1 Join Type: ANTI              
+@ 12_left_join
+query: SELECT sum(p.v), sum(b.v) FROM a_p500000 p LEFT JOIN a_b500000 b ON p.tenth = b.k
+      1 Join Type: LEFT              
+@ 13_not_exists_small_outer
+query: SELECT sum(b.v) FROM a_b500000 b WHERE NOT EXISTS (SELECT 1 FROM a_p500000 p WHERE p.tenth = b.k)
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=32000000 hits=3203634 hit_buckets=3336404 miss_buckets=34235115
+      1 Join Type: RIGHT_ANTI        
+@ 14_exists_small_outer
+query: SELECT sum(b.v) FROM a_b500000 b WHERE EXISTS (SELECT 1 FROM a_p500000 p WHERE p.tenth = b.k)
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=3337797 hits=3203634 hit_buckets=3335359 miss_buckets=159489
+      1 Join Type: RIGHT_SEMI                                       
+@ 15_materialized_cte
+query: WITH c AS MATERIALIZED (SELECT tenth, v FROM a_p500000) SELECT sum(p.v), sum(b.v) FROM c p JOIN a_b500000 b ON p.tenth = b.k
+E107 bucket width=16 tuples=500000 buckets=262144 fill=0.477 probes=31999972 hits=3203634 hit_buckets=3336254 miss_buckets=34235081
+      1 Join Type: INNER                                    
+@ 16_large_build
+query: SELECT sum(p.v), sum(b.v) FROM a_p8053064 p JOIN a_b8053064 b ON p.tenth = b.k
+E107 bucket width=16 tuples=8053064 buckets=4194304 fill=0.480 probes=31999995 hits=3203634 hit_buckets=3341141 miss_buckets=34431962
+      1 Join Type: INNER                                           
