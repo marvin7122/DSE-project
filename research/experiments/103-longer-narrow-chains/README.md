@@ -123,7 +123,8 @@ rules were fixed with these cases, so they are not measured again here; how `nar
 ## Machine code
 
 Of 879 functions of the join and its tables, exactly one differs between `e103-control` and `e103-narrow128`: `build_partition` of the narrow bucket
-table (692 to 728 instructions). `try_build`, the wide `build_partition` and all probe loops are the same (`raw/compare_code.py`,
+table. Its disassembly grows from 692 to 728 words (mnemonics and operands; `raw/extra/code.txt` labels them "instructions" by mistake).
+`try_build`, the wide `build_partition` and all probe loops are the same (`raw/compare_code.py`,
 `raw/extra/code.txt`, which keeps the summary).
 
 ## Worst case, without a rule

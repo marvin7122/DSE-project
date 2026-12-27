@@ -41,7 +41,7 @@ def short(name):
 
 print(f"functions compared: {len(a.keys() | b.keys())}, differing: {len(differing)}")
 for name in differing:
-    print("  differs:", short(name), "instructions", [len(x.split()) for x in a.get(name, [])], "->", [len(x.split()) for x in b.get(name, [])])
+    print("  differs:", short(name), "instructions", [len(x.splitlines()) for x in a.get(name, [])], "->", [len(x.splitlines()) for x in b.get(name, [])])
 for name in sorted(a.keys()):
     if re.search(r"BasicBucketTable|find_unique_matches", name):
         print("  same  " if a.get(name) == b.get(name) else "  DIFFER", short(name))
