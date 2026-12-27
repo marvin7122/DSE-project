@@ -36,6 +36,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Small blocks again where glibc keeps them (one thread only, or after 32 MiB per thread) | E095 | rejected: 16 threads -4 % and -1 % on lineitem with orders, peak memory of query 9 +16 % |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
+| | Lower fill level of the bucket table (at most 25 % for wide tuples, or 50 % for all) | E101 | rejected by rule: `sparse_three_columns` -3 % with 1 thread, +12 % with 16 (25 %); no shape changes (50 %), but the refused sizes near 75 % run faster |
 | | No stored keys for dense ranges | Barber et al. 2014 | kept, E067, E074: single joins -43 to -70 % (SF 10) |
 | Smaller data | Keys of 32 bits | - | kept, E043: one match per probe -21 % for the small table (KPI) |
 | | Build column in the tuple instead of a row address | - | kept, E064: lineitem with part -30 % (SF 10) |
@@ -96,7 +97,8 @@ Idea 62 was bounded by a throwaway in E099 and is out. Pass rules of the others 
 | 3 (join and aggregation in one step) | DuckDB's aggregation is 2.5 %, mostly without a join below; low |
 | 4 (read build columns late) | DuckDB's row format is 3.0 %; which values are dropped later was not counted; the shapes need all of them |
 | 6 (32-bit distance keys) | no shape has such keys and TPC-H tuples already take 16 bytes; out |
-| 7, 24, 25, 41 (interleaved probes, fingerprints, fill level, branches) | chains have mostly one bucket and the probe has no branch on the match; out |
+| 7, 24, 41 (interleaved probes, fingerprints, branches) | chains have mostly one bucket and the probe has no branch on the match; out |
+| 25 (fill level) | measured in E101: no gain on the shapes. Open: builds near a fill level of 75 % are refused |
 | 9, 28, 50, 51 (build side, predicate transfer, block skipping, join order) | cannot be computed from samples: needs counts of the rows that each change would remove |
 | 10 (new tables in `hash_join` of the library) | none for DuckDB |
 | 13, 44 (populate pages, return memory later) | inside the kernel (14.7 %, mostly reading the file); not separable with hidden kernel addresses |

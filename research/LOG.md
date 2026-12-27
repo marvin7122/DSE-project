@@ -530,3 +530,12 @@ A throwaway with plain additions and writes (4 locked instructions left in `Sink
 16 threads (65.0 to 63.0 ms, ranges of 6 rounds overlap), query 13 4.9 % faster and TPC-H 1.012 (0.94 to 1.08; control 0.994). The rule asked for a
 median of 5 % on query 18, so no correct design was measured and the source is unchanged; the noise does not exclude a true gain above 5 %. E098 had read 22 % from the samples behind the locked instructions; such samples are not a bound for them.
 `experiments/099-aggregate-without-locks/`.
+
+## E101 Fill level of the bucket table (2026-12-27): no variant kept
+
+Count first: no join of the ten shapes or of TPC-H fails by a long chain, and `sparse_three_columns` uses the bucket table (fill level 0.477, 1.16
+buckets per probe), so its time does not come from the fallback. At fill levels from about 69 to 75 % (720,720 to 1,500,000 random keys), the table is
+refused, with narrow tuples too. At most 25 % for two-place buckets: `sparse_three_columns` -3 % with one thread, +12 % with 16, peak memory +41 %.
+At most 50 % for all: no shape changes. The sizes that are refused run mostly 6 to 22 % faster with it, which the rules did not count; the patch and
+its test are in `experiments/101-bucket-fill-level/raw/fill50.patch`. Lesson: shapes whose table is always 48 % full cannot show a fault of the fill
+level; a benchmark needs a size near the upper end of a power of two.

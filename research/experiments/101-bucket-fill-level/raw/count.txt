@@ -1,0 +1,252 @@
+@ sparse_one_column threads=1
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=1024 buckets=4194304 fill=0.477 result=ok ms=35.69 hit_mean=1.042 hit_max=12 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=32000000 buckets_per_probe=1.0418
+@ sparse_one_null threads=1
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=1024 buckets=4194304 fill=0.477 result=ok ms=61.01 hit_mean=1.042 hit_max=12 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=32000000 buckets_per_probe=1.0418
+@ sparse_three_columns threads=1
+E101 table width=32 tuples=8000000 dense=0 key_range=1
+E101 build width=32 tuples=8000000 partitions=2048 buckets=8388608 fill=0.477 result=ok ms=138.52 hit_mean=1.156 hit_max=22 over32=0 miss_mean=1.546 miss_max=26
+E101 probe probes=32000000 buckets_per_probe=1.1564
+@ sparse_text threads=1
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=1024 buckets=4194304 fill=0.477 result=ok ms=35.76 hit_mean=1.042 hit_max=12 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=32000000 buckets_per_probe=1.0418
+@ sparse_ten_percent_match threads=1
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=1024 buckets=4194304 fill=0.477 result=ok ms=35.65 hit_mean=1.042 hit_max=12 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=31999996 buckets_per_probe=1.1532
+@ sparse_duplicates threads=1
+E101 table width=16 tuples=4000000 dense=0 key_range=1
+E101 build width=16 tuples=4000000 partitions=512 buckets=2097152 fill=0.477 result=duplicate ms=0.11 hit_mean=1.770 hit_max=45 over32=80 miss_mean=2.158 miss_max=48
+@ dense_duplicates threads=1
+E101 table width=16 tuples=4000000 dense=1 key_range=1
+@ dense_skewed threads=1
+E101 table width=16 tuples=3999995 dense=1 key_range=1
+@ dense_three_columns threads=1
+E101 table width=16 tuples=2000000 dense=1 key_range=1
+@ dense_orders_three_columns threads=1
+E101 table width=16 tuples=15000000 dense=1 key_range=1
+@ tpch1 threads=1
+@ tpch2 threads=1
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=7854 dense=0 key_range=1
+E101 build width=16 tuples=7854 partitions=1 buckets=4096 fill=0.479 result=ok ms=0.11 hit_mean=1.046 hit_max=5 over32=0 miss_mean=1.194 miss_max=6
+E101 table width=16 tuples=5 dense=1 key_range=1
+E101 table width=16 tuples=20033 dense=1 key_range=1
+E101 probe probes=6351 buckets_per_probe=1.0439
+@ tpch3 threads=1
+E101 table width=16 tuples=300275 dense=1 key_range=1
+E101 table width=16 tuples=1461923 dense=1 key_range=1
+@ tpch4 threads=1
+E101 table width=16 tuples=573671 dense=1 key_range=1
+@ tpch5 threads=1
+E101 table width=16 tuples=100000 dense=1 key_range=1
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=5 dense=1 key_range=1
+E101 table width=16 tuples=300270 dense=1 key_range=1
+E101 table width=16 tuples=456771 dense=0 key_range=1
+E101 build width=16 tuples=456771 partitions=64 buckets=262144 fill=0.436 result=ok ms=1.84 hit_mean=1.031 hit_max=7 over32=0 miss_mean=1.137 miss_max=8
+E101 probe probes=1825856 buckets_per_probe=1.0311
+@ tpch6 threads=1
+@ tpch7 threads=1
+E101 table width=16 tuples=2 dense=1 key_range=1
+E101 table width=16 tuples=2 dense=1 key_range=1
+E101 table width=16 tuples=8010 dense=1 key_range=1
+E101 table width=16 tuples=1460257 dense=1 key_range=1
+@ tpch8 threads=1
+E101 table width=16 tuples=25 dense=1 key_range=1
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=13452 dense=0 key_range=1
+E101 build width=16 tuples=13452 partitions=1 buckets=8192 fill=0.411 result=ok ms=0.21 hit_mean=1.024 hit_max=5 over32=0 miss_mean=1.115 miss_max=9
+E101 table width=16 tuples=5 dense=1 key_range=1
+E101 table width=16 tuples=403487 dense=0 key_range=1
+E101 build width=16 tuples=403487 partitions=64 buckets=262144 fill=0.385 result=duplicate ms=0.11 hit_mean=1.022 hit_max=6 over32=0 miss_mean=1.092 miss_max=8
+E101 table width=16 tuples=122404 dense=1 key_range=1
+E101 table width=16 tuples=24254 dense=1 key_range=1
+E101 probe probes=403487 buckets_per_probe=1.0246
+@ tpch9 threads=1
+E101 table width=16 tuples=25 dense=1 key_range=1
+E101 table width=16 tuples=108782 dense=1 key_range=1
+E101 table width=16 tuples=100000 dense=1 key_range=1
+E101 table width=16 tuples=15000000 dense=1 key_range=1
+E101 table width=16 tuples=435128 dense=0 key_range=1
+E101 build width=16 tuples=435128 partitions=64 buckets=262144 fill=0.415 result=ok ms=1.76 hit_mean=1.026 hit_max=9 over32=0 miss_mean=1.115 miss_max=9
+E101 probe probes=59986052 buckets_per_probe=1.1101
+@ tpch10 threads=1
+E101 table width=16 tuples=573157 dense=1 key_range=1
+E101 table width=16 tuples=25 dense=1 key_range=1
+E101 table width=16 tuples=573157 dense=1 key_range=1
+@ tpch11 threads=1
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=4049 dense=1 key_range=1
+@ tpch12 threads=1
+E101 table width=16 tuples=310803 dense=0 key_range=1
+E101 build width=16 tuples=310803 partitions=64 buckets=131072 fill=0.593 result=duplicate ms=0.10 hit_mean=1.121 hit_max=15 over32=0 miss_mean=1.531 miss_max=18
+@ tpch13 threads=1
+@ tpch14 threads=1
+E101 table width=16 tuples=2000000 dense=1 key_range=1
+@ tpch15 threads=1
+E101 table width=16 tuples=1 dense=1 key_range=1
+@ tpch16 threads=1
+E101 table width=16 tuples=296824 dense=1 key_range=1
+@ tpch17 threads=1
+E101 table width=16 tuples=2044 dense=0 key_range=1
+E101 build width=16 tuples=2044 partitions=1 buckets=1024 fill=0.499 result=ok ms=0.01 hit_mean=1.046 hit_max=5 over32=0 miss_mean=1.219 miss_max=7
+E101 table width=16 tuples=2044 dense=0 key_range=1
+E101 build width=16 tuples=2044 partitions=1 buckets=1024 fill=0.499 result=ok ms=0.03 hit_mean=1.046 hit_max=5 over32=0 miss_mean=1.219 miss_max=7
+E101 probe probes=61385 buckets_per_probe=1.0484
+E101 probe probes=61385 buckets_per_probe=1.0484
+@ tpch18 threads=1
+E101 table width=16 tuples=624 dense=0 key_range=1
+E101 build width=16 tuples=624 partitions=1 buckets=256 fill=0.609 result=ok ms=0.00 hit_mean=1.093 hit_max=4 over32=0 miss_mean=1.410 miss_max=5
+E101 table width=16 tuples=624 dense=0 key_range=1
+E101 build width=16 tuples=624 partitions=1 buckets=256 fill=0.609 result=duplicate ms=0.00 hit_mean=1.077 hit_max=4 over32=0 miss_mean=1.453 miss_max=6
+E101 probe probes=624 buckets_per_probe=1.0929
+@ tpch19 threads=1
+@ tpch20 threads=1
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=4054 dense=1 key_range=1
+E101 table width=16 tuples=86204 dense=0 key_range=1
+E101 build width=16 tuples=86204 partitions=16 buckets=32768 fill=0.658 result=ok ms=0.45 hit_mean=1.146 hit_max=14 over32=0 miss_mean=1.762 miss_max=17
+E101 probe probes=9099165 buckets_per_probe=1.7552
+@ tpch21 threads=1
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=4010 dense=1 key_range=1
+E101 table width=16 tuples=1522366 dense=1 key_range=1
+E101 table width=16 tuples=135716 dense=0 key_range=1
+E101 build width=16 tuples=135716 partitions=16 buckets=65536 fill=0.518 result=ok ms=0.56 hit_mean=1.057 hit_max=10 over32=0 miss_mean=1.261 miss_max=12
+E101 table width=16 tuples=81045 dense=0 key_range=1
+E101 build width=16 tuples=81045 partitions=16 buckets=32768 fill=0.618 result=ok ms=0.38 hit_mean=1.116 hit_max=16 over32=0 miss_mean=1.575 miss_max=19
+E101 probe probes=289205 buckets_per_probe=1.0574
+E101 probe probes=39448 buckets_per_probe=1.1168
+@ tpch22 threads=1
+E101 table width=16 tuples=190691 dense=1 key_range=1
+@ sparse_one_column threads=16
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=128 buckets=4194304 fill=0.477 result=ok ms=14.00 hit_mean=1.042 hit_max=11 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=32000000 buckets_per_probe=1.0418
+@ sparse_one_null threads=16
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=128 buckets=4194304 fill=0.477 result=ok ms=13.62 hit_mean=1.042 hit_max=12 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=32000000 buckets_per_probe=1.0418
+@ sparse_three_columns threads=16
+E101 table width=32 tuples=8000000 dense=0 key_range=1
+E101 build width=32 tuples=8000000 partitions=128 buckets=8388608 fill=0.477 result=ok ms=31.38 hit_mean=1.156 hit_max=23 over32=0 miss_mean=1.546 miss_max=26
+E101 probe probes=32000000 buckets_per_probe=1.1564
+@ sparse_text threads=16
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=128 buckets=4194304 fill=0.477 result=ok ms=16.45 hit_mean=1.042 hit_max=11 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=32000000 buckets_per_probe=1.0418
+@ sparse_ten_percent_match threads=16
+E101 table width=16 tuples=8000000 dense=0 key_range=1
+E101 build width=16 tuples=8000000 partitions=128 buckets=4194304 fill=0.477 result=ok ms=14.49 hit_mean=1.042 hit_max=11 over32=0 miss_mean=1.190 miss_max=13
+E101 probe probes=31999996 buckets_per_probe=1.1532
+@ sparse_duplicates threads=16
+E101 table width=16 tuples=4000000 dense=0 key_range=1
+E101 build width=16 tuples=4000000 partitions=64 buckets=2097152 fill=0.477 result=duplicate ms=1.46 hit_mean=1.770 hit_max=47 over32=70 miss_mean=2.158 miss_max=48
+@ dense_duplicates threads=16
+E101 table width=16 tuples=4000000 dense=1 key_range=1
+@ dense_skewed threads=16
+E101 table width=16 tuples=3999995 dense=1 key_range=1
+@ dense_three_columns threads=16
+E101 table width=16 tuples=2000000 dense=1 key_range=1
+@ dense_orders_three_columns threads=16
+E101 table width=16 tuples=15000000 dense=1 key_range=1
+@ tpch1 threads=16
+@ tpch2 threads=16
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=5 dense=1 key_range=1
+E101 table width=16 tuples=7854 dense=0 key_range=1
+E101 build width=16 tuples=7854 partitions=1 buckets=4096 fill=0.479 result=ok ms=0.11 hit_mean=1.046 hit_max=4 over32=0 miss_mean=1.194 miss_max=6
+E101 table width=16 tuples=20033 dense=1 key_range=1
+E101 probe probes=6351 buckets_per_probe=1.0444
+@ tpch3 threads=16
+E101 table width=16 tuples=300275 dense=1 key_range=1
+E101 table width=16 tuples=1461923 dense=1 key_range=1
+@ tpch4 threads=16
+E101 table width=16 tuples=573671 dense=1 key_range=1
+@ tpch5 threads=16
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=5 dense=1 key_range=1
+E101 table width=16 tuples=100000 dense=1 key_range=1
+E101 table width=16 tuples=300270 dense=1 key_range=1
+E101 table width=16 tuples=456771 dense=0 key_range=1
+E101 build width=16 tuples=456771 partitions=16 buckets=262144 fill=0.436 result=ok ms=1.86 hit_mean=1.031 hit_max=7 over32=0 miss_mean=1.137 miss_max=8
+E101 probe probes=1825856 buckets_per_probe=1.0308
+@ tpch6 threads=16
+@ tpch7 threads=16
+E101 table width=16 tuples=2 dense=1 key_range=1
+E101 table width=16 tuples=2 dense=1 key_range=1
+E101 table width=16 tuples=8010 dense=1 key_range=1
+E101 table width=16 tuples=1460257 dense=1 key_range=1
+@ tpch8 threads=16
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=25 dense=1 key_range=1
+E101 table width=16 tuples=5 dense=1 key_range=1
+E101 table width=16 tuples=13452 dense=0 key_range=1
+E101 build width=16 tuples=13452 partitions=1 buckets=8192 fill=0.411 result=ok ms=0.20 hit_mean=1.024 hit_max=7 over32=0 miss_mean=1.115 miss_max=9
+E101 table width=16 tuples=403487 dense=0 key_range=1
+E101 build width=16 tuples=403487 partitions=16 buckets=262144 fill=0.385 result=duplicate ms=1.30 hit_mean=1.022 hit_max=6 over32=0 miss_mean=1.092 miss_max=8
+E101 table width=16 tuples=122404 dense=1 key_range=1
+E101 table width=16 tuples=24254 dense=1 key_range=1
+E101 probe probes=403487 buckets_per_probe=1.0243
+@ tpch9 threads=16
+E101 table width=16 tuples=25 dense=1 key_range=1
+E101 table width=16 tuples=108782 dense=1 key_range=1
+E101 table width=16 tuples=100000 dense=1 key_range=1
+E101 table width=16 tuples=15000000 dense=1 key_range=1
+E101 table width=16 tuples=435128 dense=0 key_range=1
+E101 build width=16 tuples=435128 partitions=16 buckets=262144 fill=0.415 result=ok ms=7.02 hit_mean=1.026 hit_max=6 over32=0 miss_mean=1.115 miss_max=9
+E101 probe probes=59986052 buckets_per_probe=1.1101
+@ tpch10 threads=16
+E101 table width=16 tuples=25 dense=1 key_range=1
+E101 table width=16 tuples=573157 dense=1 key_range=1
+E101 table width=16 tuples=573157 dense=1 key_range=1
+@ tpch11 threads=16
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=4049 dense=1 key_range=1
+@ tpch12 threads=16
+E101 table width=16 tuples=310803 dense=0 key_range=1
+E101 build width=16 tuples=310803 partitions=16 buckets=131072 fill=0.593 result=duplicate ms=1.64 hit_mean=1.121 hit_max=14 over32=0 miss_mean=1.531 miss_max=18
+@ tpch13 threads=16
+@ tpch14 threads=16
+E101 table width=16 tuples=2000000 dense=1 key_range=1
+@ tpch15 threads=16
+E101 table width=16 tuples=1 dense=1 key_range=1
+@ tpch16 threads=16
+E101 table width=16 tuples=296824 dense=1 key_range=1
+@ tpch17 threads=16
+E101 table width=16 tuples=2044 dense=0 key_range=1
+E101 build width=16 tuples=2044 partitions=1 buckets=1024 fill=0.499 result=ok ms=0.03 hit_mean=1.046 hit_max=6 over32=0 miss_mean=1.219 miss_max=7
+E101 table width=16 tuples=2044 dense=0 key_range=1
+E101 build width=16 tuples=2044 partitions=1 buckets=1024 fill=0.499 result=ok ms=0.03 hit_mean=1.046 hit_max=5 over32=0 miss_mean=1.219 miss_max=7
+E101 probe probes=61385 buckets_per_probe=1.0471
+E101 probe probes=61385 buckets_per_probe=1.0466
+@ tpch18 threads=16
+E101 table width=16 tuples=624 dense=0 key_range=1
+E101 build width=16 tuples=624 partitions=1 buckets=256 fill=0.609 result=ok ms=0.00 hit_mean=1.093 hit_max=4 over32=0 miss_mean=1.410 miss_max=5
+E101 table width=16 tuples=624 dense=0 key_range=1
+E101 build width=16 tuples=624 partitions=1 buckets=256 fill=0.609 result=duplicate ms=0.00 hit_mean=1.077 hit_max=4 over32=0 miss_mean=1.453 miss_max=6
+E101 probe probes=624 buckets_per_probe=1.0929
+@ tpch19 threads=16
+@ tpch20 threads=16
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=4054 dense=1 key_range=1
+E101 table width=16 tuples=86204 dense=0 key_range=1
+E101 build width=16 tuples=86204 partitions=16 buckets=32768 fill=0.658 result=ok ms=0.46 hit_mean=1.146 hit_max=14 over32=0 miss_mean=1.762 miss_max=17
+E101 probe probes=9099165 buckets_per_probe=1.7552
+@ tpch21 threads=16
+E101 table width=16 tuples=1 dense=1 key_range=1
+E101 table width=16 tuples=4010 dense=1 key_range=1
+E101 table width=16 tuples=1522366 dense=1 key_range=1
+E101 table width=16 tuples=135716 dense=0 key_range=1
+E101 build width=16 tuples=135716 partitions=16 buckets=65536 fill=0.518 result=ok ms=1.65 hit_mean=1.057 hit_max=10 over32=0 miss_mean=1.261 miss_max=12
+E101 table width=16 tuples=81045 dense=0 key_range=1
+E101 build width=16 tuples=81045 partitions=16 buckets=32768 fill=0.618 result=ok ms=0.39 hit_mean=1.116 hit_max=17 over32=0 miss_mean=1.575 miss_max=19
+E101 probe probes=289205 buckets_per_probe=1.0569
+E101 probe probes=39448 buckets_per_probe=1.1169
+@ tpch22 threads=16
+E101 table width=16 tuples=190691 dense=1 key_range=1
