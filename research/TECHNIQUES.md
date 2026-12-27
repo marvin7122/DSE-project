@@ -139,7 +139,7 @@ code and profiles.
 | 17 | Data size | Keep short text or dictionary codes in the tuple | - | E091: a whole `string_t` doubles the tuple and is slower for sparse keys; open only for codes or texts that fit a 16-byte tuple |
 | 18 | Data size | Keys and values of wide tuples in separate cache lines | - | helps if few probes match, costs a second miss otherwise |
 | 19 | Data size | Pages of 1 GiB | - | needs a setting of the server |
-| 20 | Probe | Prefetching in the dense table for keys in random order | Chen et al. 2004 | first; the probe has no prefetch today |
+| 20 | Probe | Prefetching in the dense table for keys in random order | Chen et al. 2004 | first; in the path with duplicate keys range ends and values are prefetched, in the path with unique keys nothing (E109) |
 | 21 | Probe | No prefetching if the table fits into the L2 cache | - | saves instructions for small tables |
 | 22 | Probe | One loop without compaction if every row has a match | - | common for foreign keys; can be tested per chunk |
 | 23 | Probe | Look up equal neighbouring keys once | - | E053 and E055 tested this in the library, not in the extension |
