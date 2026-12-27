@@ -1,0 +1,10 @@
+== packed4
+counting loop: 6946 of 102510 samples, 6.78 %
+  add    %r11d,(%rdx)                           samples here and on the next instruction:   0.0 % of the loop
+  add    %r8d,(%rdi,%rax,4)                     samples here and on the next instruction:   0.0 % of the loop
+  lock add %r11d,(%rdx)                         samples here and on the next instruction:  73.9 % of the loop
+== e106-count
+counting loop: 5909 of 106412 samples, 5.55 %
+  add    %ebp,(%rdx)                            samples here and on the next instruction:   0.0 % of the loop
+  add    %r8d,(%rdi,%rax,4)                     samples here and on the next instruction:  87.7 % of the loop
+  lock add %ebp,(%rdx)                          samples here and on the next instruction:   1.9 % of the loop

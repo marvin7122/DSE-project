@@ -574,3 +574,9 @@ join cycles gone). Not built. New open idea 67: short string keys as integers. `
 E100's change, both sources built in five placements of the code (unused padding in front of each file of the extension): `dense_orders_three_columns` -17.5 % with
 1 thread and -10.4 % with 16, faster in every layout; no other shape more than 0.32 % slower. `sparse_text`, over the limit in E100 by 0.02 points, is -0.20 % with
 1 thread: that loss came from the placement of one binary. `experiments/104-unpacking-code-layouts/`.
+
+## E106 Grouped dense build without shared counters, bound first (2026-12-27): stopped after the bound
+
+A throwaway that counts with plain additions: `dense_duplicates` -1.6 % with 16 threads (control -2.8 %), `dense_skewed` -0.4 %; the rule asked for 8 %. The counting
+loop has 6.8 % of the samples and still 5.6 % with plain additions: the cost is the access to the counters, not the lock prefix.
+`experiments/106-grouped-build-bound/`.
