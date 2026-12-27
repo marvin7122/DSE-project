@@ -1,0 +1,12 @@
+phase                                               blocks                packed
+collect (first Sink to Finalize)        24.7 (24.1-24.8)    10.7 (10.4-11.6)
+CPU time in Sink, all threads          305.2 (294.0-312.0)    97.0 (93.0-110.3)
+build (Finalize)                        46.9 (44.9-51.1)    23.8 (22.4-25.0)
+build: table                            45.1 (42.8-49.2)    23.1 (21.5-24.2)
+probe (end of Finalize to destroy)      28.5 (27.0-30.0)    31.5 (30.0-31.9)
+-rwxrwxr-x 1 user user 79764768 08:13:24 bin/packed4
+7bec2940caa3e3b3d1b22e8dfaf9d9419111afa6a04ae8f111f318ddfac39034  bin/packed4
+0 failures
+ok: 362
+daily rc 0
+100% tests passed, 0 tests failed out of 154

@@ -1,6 +1,7 @@
 # E096: several build values packed into one 64-bit word
 
-Status: running. The question, the bound, the expectations and the rules were written before the implementation and the first measurement.
+Status: measured; all six rules hold; waiting for the review. The question, the bound, the expectations and the rules were written before the implementation and the
+first measurement.
 
 ## Question
 
@@ -55,3 +56,85 @@ Compared are `packed`, `blocks` (current main) and `control` (a copy of `blocks`
   not) and with 1 thread (4 rounds).
 - (e) The peak memory of `dense_orders_three_columns` and of TPC-H query 9 rises by at most 3 %.
 - (f) All comparisons with DuckDB and all sanitizers are clean.
+
+## Results (server, 2026-12-27, `raw/results/`)
+
+The binary of the variant is `packed2`. Shapes: isolated script, 6 rounds, rotated. Times are medians of `blocks` in ms, the other columns the change against it.
+
+| Shape | 1 thread: `blocks` | control | packed | 16 threads: `blocks` | control | packed |
+|---|---:|---:|---:|---:|---:|---:|
+| sparse_one_column | 511.5 | -0.3 % | +0.1 % | 89.0 | +1.1 % | -0.6 % |
+| sparse_one_null | 520.5 | -0.1 % | +0.2 % | 91.5 | +0.0 % | +0.5 % |
+| sparse_three_columns | 1083.0 | +0.0 % | +0.2 % | 146.0 | +2.1 % | +0.7 % |
+| sparse_text | 978.5 | +0.0 % | +0.0 % | 157.5 | -0.3 % | +0.0 % |
+| sparse_ten_percent_match | 649.5 | +0.1 % | +0.2 % | 100.0 | +0.0 % | +0.0 % |
+| sparse_duplicates | 417.0 | +0.2 % | +0.0 % | 71.5 | -1.4 % | +0.0 % |
+| dense_duplicates | 301.5 | -0.3 % | +1.0 % | 45.5 | +0.0 % | +1.1 % |
+| dense_skewed | 258.5 | +0.2 % | +0.4 % | 42.0 | -2.4 % | -1.2 % |
+| dense_three_columns | 1237.5 | -0.2 % | -0.3 % | 127.5 | -2.0 % | -2.0 % |
+| dense_orders_three_columns | 586.0 | -0.1 % | **-6.0 %** | 101.0 | +0.0 % | **-33.2 %** |
+
+| TPC-H ratio to `blocks` | control: median (rounds) | packed: median (rounds) |
+|---|---|---|
+| 16 threads, 16 rounds (valid) | 0.9989 (0.919 to 1.064) | 0.9869 (0.881 to 1.038) |
+| 1 thread, 4 rounds | 1.0026 (0.999 to 1.007) | 0.9979 (0.990 to 1.002) |
+
+| Peak memory, median of 5 | `blocks` | control | packed |
+|---|---:|---:|---:|
+| dense_orders_three_columns | 1011 MiB | -0.0 % | 685 MiB, -32.3 % |
+| TPC-H query 9 | 1267 MiB | +0.0 % | -0.0 % |
+
+## Verdict
+
+| Rule | Result |
+|---|---|
+| (a) 5 % on one of the two shapes | holds: `dense_orders_three_columns`, 16 threads, -33.2 % (`sparse_three_columns` cannot pack) |
+| (b) 1 thread, no shape loses 2 % | holds: at most +1.0 % |
+| (c) 16 threads, no shape loses 3 % | holds: at most +1.1 % |
+| (d) TPC-H at most 1.01 | holds: 0.987 and 0.998 |
+| (e) peak memory at most +3 % | holds: -32.3 % and -0.0 % |
+| (f) comparisons and sanitizers | holds for the final source, after the correction below |
+
+The TPC-H rounds with 16 threads spread from 0.88 to 1.06, so 0.987 is no evidence of a gain on TPC-H; only the four joins of the count could gain.
+
+## Why 16 threads gain more than expected
+
+Expected were 5 to 13 %, measured are 33 %: the expectation was wrong. Phase times of `dense_orders_three_columns` with 16 threads, 5 processes of 5 executions per
+binary, both with the timers of E095 (`raw/phases.sh`, `raw/results/phases/`), medians in ms (range of the 5 processes):
+
+| Phase | `blocks` | packed |
+|---|---:|---:|
+| collect (first `Sink` to `Finalize`) | 24.7 (24.1-24.8) | 10.7 (10.4-11.6) |
+| CPU time in `Sink`, all threads | 305.2 (294.0-312.0) | 97.0 (93.0-110.3) |
+| build (`Finalize`), of which the table | 46.9, 45.1 | 23.8, 23.1 |
+| probe (end of `Finalize` to destroy) | 28.5 (27.0-30.0) | 31.5 (30.0-31.9) |
+
+Collect and build take 37 ms less, the probe about 3 ms more (it unpacks the values). The absolute saving of the whole query is about the same with 1 thread (35 ms)
+and with 16 (33.5 ms), although 16 threads do the other work several times faster. So the saved work does not get faster with more threads. Memory bandwidth and the
+clearing of fresh pages (E095) would explain this, and both halve with the size of the tuples, but no hardware counter was read, so this is an interpretation.
+
+## Statistics that do not describe the data
+
+The review of the code asked whether a kept plan of a prepared statement can run with ranges older than the data.
+
+**Prepared statements: not reproduced.** `raw/repro.cpp.txt` prepares with the client API, executes, inserts and updates outside of the old range (same connection and a
+second one, tables and Parquet files), and executes again; `EXPLAIN ANALYZE`, prepared before the change, shows the replaced operator. Every result equals the one of
+a new query and of DuckDB without our operators, with the source of main and with this one (`raw/repro-main.txt`, `raw/repro-packed4.txt`). The reason is in DuckDB
+2.0.1: `ClientContext::PrepareInternal` turns a client API `Prepare` into a `PREPARE` statement, and `Optimizer::Optimize` sets `always_require_rebind` for every
+prepared plan that scans data and reads a database. Parquet files without any table were replanned too. So no `ClientContextState` hook was added. This relies on that
+rule of DuckDB; `duckdb_extension/test/changes.txt` fails if it changes.
+
+**A change in the same query: a bug of this experiment, fixed.** `WITH changed AS (INSERT ... RETURNING ...) SELECT ... JOIN` reads rows that the statistics at planning
+time do not describe. DuckDB skips its statistics propagation for such a plan (`CTEContainsDML`), so main has no problem: the ranges of the join keys and of the dense
+aggregation come from that propagation and are then missing. `column_ranges.cpp` reads the statistics of the scan itself and did not know this. With `packed2` the
+query ended with the error of the check in `Sink`. Now `choose_range_source` takes only type ranges for such a plan. Uncommitted rows of the own transaction are no
+problem: DuckDB gives no statistics for a table that has them (tested).
+
+The check in `Sink` stays as the last guard. The measured binary is `packed2`; the final source differs from it only in how a plan is made, not in the operator or
+its loops, so the measurement still holds.
+
+## Checks of the final source
+
+- Comparisons with DuckDB (`compare_joins.sh`): 0 failures, 362 ok. The changing queries are 18 of them.
+- `make daily` on the server: 154 of 154 tests passed.
+- ASan and UBSan: 0 failures, 362 ok. TSan: 0 failures, 0 reports (the control run reports, as it must).

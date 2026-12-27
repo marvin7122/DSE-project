@@ -1,0 +1,6 @@
+rc 0 08:17:52
+address/undefined: 0 failures, 362 ok, instrumented 12
+instrumented symbols: 37
+0 failures
+reports: 0
+control reports (must be above 0): 42

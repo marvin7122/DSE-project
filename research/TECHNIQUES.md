@@ -31,6 +31,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | `always_inline` on the hot loops, aligned functions and loops | E091 | rejected by rule, E092: `sparse_duplicates` stable and 7 % faster, but one shape still moves by 14 % |
 | | The same, judged with one process per shape | E092 | rejected for good, E093: one shape +7.2 % with one thread, a copy of the baseline +7.6 % on the same shape |
 | | Collected build tuples in blocks on huge pages | E093 | kept, E094: lineitem with orders -22.5 % with one thread, +4.5 % with 16; TPC-H -1 to -2 % |
+| | Two or three build values packed into one 64-bit word by column statistics | E096 | measured, waiting for review: `dense_orders_three_columns` -6 % with 1 thread, -33 % with 16, memory -32 %; only 4 TPC-H joins qualify |
 | | Small blocks again where glibc keeps them (one thread only, or after 32 MiB per thread) | E095 | rejected: 16 threads -4 % and -1 % on lineitem with orders, peak memory of query 9 +16 % |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
@@ -95,7 +96,7 @@ code and profiles.
 | 13 | Build | Let the kernel provide all pages of a table in parallel before use (`MADV_POPULATE_WRITE`) | madvise(2) | our part of the page faults is 5 % |
 | 14 | Build | Writes that bypass the cache while partitioning | Balkesen et al. 2013 | small chunks may already give the effect (E022) |
 | 15 | Build | Use DuckDB's scheduler instead of own threads | - | saves starting threads; more important for many queries at once |
-| 16 | Data size | Store build values as 32-bit distance from their smallest value | - | first; two to three columns fit into 16 bytes, so four places per bucket instead of two |
+| 16 | Data size | Store build values as 32-bit distance from their smallest value | - | tried as E096 with a width per column |
 | 17 | Data size | Keep short text or dictionary codes in the tuple | - | E091: a whole `string_t` doubles the tuple and is slower for sparse keys; open only for codes or texts that fit a 16-byte tuple |
 | 18 | Data size | Keys and values of wide tuples in separate cache lines | - | helps if few probes match, costs a second miss otherwise |
 | 19 | Data size | Pages of 1 GiB | - | needs a setting of the server |

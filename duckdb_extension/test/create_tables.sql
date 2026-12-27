@@ -24,6 +24,12 @@ CREATE TABLE value_rows AS
          CASE WHEN i = 199999 THEN NULL ELSE i END AS one_null,
          NULL::INTEGER AS only_null, 'text ' || i AS long_text
   FROM (SELECT i, (i % 256) AS small FROM range(200000) AS r(i));
+-- 64-bit values at the ends of their range: `lowest` and `highest` span few numbers, `full` spans all of them.
+CREATE TABLE extreme_rows AS
+  SELECT i % 30000 AS k, (-9223372036854775808 + i % 1000)::BIGINT AS lowest, (9223372036854775807 - i % 1000)::BIGINT AS highest,
+         (CASE i % 2 WHEN 0 THEN -9223372036854775808 + i ELSE 9223372036854775807 - i END)::BIGINT AS full_range,
+         (i % 2 * 18446744073709551615)::UBIGINT AS full_unsigned, 42 AS single
+  FROM range(40000) AS r(i);
 -- Tables that the comparisons of changes.txt change; each of them works on a copy of the database.
 CREATE TABLE changed_build AS SELECT i AS k, i % 7 AS k2, i AS x, -i AS y FROM range(1000) AS r(i);
 CREATE TABLE changed_probe AS SELECT i % 2000 AS k, (i % 2000) % 7 AS k2 FROM range(100000) AS r(i);

@@ -5,6 +5,7 @@
 #include <bit>          // std::bit_cast
 #include <cassert>      // assert
 #include <concepts>     // std::same_as
+#include <ranges>       // std::views::zip
 #include <type_traits>  // std::is_integral_v
 
 #include "key_types.h"     // dse::NarrowTuple, dse::WideTuple, dse::call_with_key_type, dse::is_supported_key_type
@@ -89,6 +90,51 @@ std::vector<std::size_t> write_tuple_values(const duckdb::Vector& column, const 
     }
   });
   return null_indices;
+}
+
+//______________________________________________________________________________________________________________________
+bool write_packed_values(const duckdb::Vector& column, const duckdb::SelectionVector& rows, const PackedColumn& place,
+                         std::span<NarrowTuple> tuples) {
+  bool are_all_in_range = true;
+  duckdb::UnifiedVectorFormat values{};
+  column.ToUnifiedFormat(values);
+  call_with_value_type(column.GetType().InternalType(), [&]<typename T>() {
+    // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
+    const T* const value_data = duckdb::UnifiedVectorFormat::GetData<T>(values);
+    std::size_t tuple_index = 0;
+    for (NarrowTuple& tuple : tuples) {
+      const duckdb::idx_t row_index = values.sel->get_index(rows.get_index(tuple_index));
+      ++tuple_index;
+      // The memory of a NULL can be uninitialized, so it is not read.
+      if (!values.validity.RowIsValid(row_index)) {
+        tuple.payload.bits |= place.encode_null();
+        continue;
+      }
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      const std::optional<std::uint64_t> code = place.encode_value(convert_to_payload(value_data[row_index]));
+      are_all_in_range = are_all_in_range && code.has_value();
+      tuple.payload.bits |= code.value_or(0);
+    }
+  });
+  return are_all_in_range;
+}
+
+//______________________________________________________________________________________________________________________
+void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, duckdb::Vector& result) {
+  assert(words.size() <= STANDARD_VECTOR_SIZE && "The values must fit into one vector.");
+  call_with_value_type(result.GetType().InternalType(), [&]<typename T>() {
+    const std::span<T> values{duckdb::FlatVector::GetDataMutable<T>(result), words.size()};
+    duckdb::idx_t row_index = 0;
+    for (const auto& [word, value] : std::views::zip(words, values)) {
+      const std::optional<std::uint64_t> bits = place.decode(word);
+      value = convert_to_value<T>(bits.value_or(0));
+      if (!bits.has_value()) {
+        duckdb::FlatVector::SetNull(result, row_index, true);
+      }
+      ++row_index;
+    }
+  });
+  duckdb::FlatVector::SetSize(result, words.size());
 }
 
 //______________________________________________________________________________________________________________________

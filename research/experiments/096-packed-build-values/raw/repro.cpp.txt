@@ -1,0 +1,118 @@
+#include <iostream>
+#include <cstdlib>
+#include <string>
+
+#include "duckdb.hpp"
+
+namespace {
+
+void run(duckdb::Connection& connection, const std::string& sql) {
+  auto result = connection.Query(sql);
+  if (result->HasError()) {
+    std::cout << "ERROR in " << sql << ": " << result->GetError() << '\n';
+  }
+}
+
+std::string show(duckdb::QueryResult& result) {
+  if (result.HasError()) {
+    return "error: " + result.GetError();
+  }
+  std::string text;
+  while (auto chunk = result.Fetch()) {
+    for (duckdb::idx_t row = 0; row < chunk->size(); ++row) {
+      for (duckdb::idx_t column = 0; column < chunk->ColumnCount(); ++column) {
+        text += chunk->GetValue(column, row).ToString() + " ";
+      }
+    }
+  }
+  if (result.HasError()) {
+    return "error: " + result.GetError();
+  }
+  return text;
+}
+
+void check(duckdb::DuckDB& database, const std::string& name, const std::string& setting, const std::string& setup,
+           const std::string& query, const std::string& change, bool other_connection) {
+  duckdb::Connection connection(database);
+  duckdb::Connection writer(database);
+  run(connection, setup);
+  run(connection, "SET " + setting + "=true");
+  auto prepared = connection.Prepare(query);
+  auto explained = connection.Prepare("EXPLAIN ANALYZE " + query);
+  auto before = prepared->Execute();
+  const std::string before_text = show(*before);
+  before.reset();
+  run(other_connection ? writer : connection, change);
+  auto after = prepared->Execute();
+  const std::string after_text = show(*after);
+  after.reset();
+  auto plan = explained->Execute();
+  const std::string plan_text = show(*plan);
+  if (std::getenv("SHOW_PLAN")) { std::cout << plan_text << '\n'; }
+  auto fresh = connection.Query(query);
+  run(connection, "SET " + setting + "=false");
+  auto plain = connection.Query(query);
+  std::cout << name << (other_connection ? " (other connection)" : "") << "\n  prepared before: " << before_text
+            << "\n  prepared after:  " << after_text << "\n  fresh:           " << show(*fresh)
+            << "\n  plain DuckDB:    " << show(*plain) << "\n  operator in prepared plan: "
+            << (plan_text.find("Extension") != std::string::npos || plan_text.find("Dense Aggregate") != std::string::npos
+                    ? "yes"
+                    : "no")
+            << '\n';
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc != 2) {
+    return 2;
+  }
+  duckdb::DuckDB database(argv[1]);
+  for (const bool other : {false, true}) {
+    const std::string suffix = other ? "_other" : "";
+    const std::string keys = "two_keys" + suffix, packed = "packed" + suffix, groups = "groups" + suffix;
+    check(database, "join on two key columns, insert", "unchained_join",
+          "CREATE TABLE " + keys + "_b AS SELECT i AS a, i % 7 AS b, i AS v FROM range(1000) r(i); CREATE TABLE " + keys +
+              "_p AS SELECT i % 2000 AS a, (i % 2000) % 7 AS b FROM range(100000) r(i)",
+          "SELECT count(*), sum(v) FROM " + keys + "_p p JOIN " + keys + "_b b ON p.a = b.a AND p.b = b.b",
+          "INSERT INTO " + keys + "_b SELECT i, i % 7, i FROM range(1000, 2000) r(i)", other);
+    check(database, "packed values, insert and update", "unchained_join",
+          "CREATE TABLE " + packed + "_b AS SELECT i AS k, i AS x, -i AS y FROM range(1000) r(i); CREATE TABLE " + packed +
+              "_p AS SELECT i % 1000 AS k FROM range(100000) r(i)",
+          "SELECT count(*), sum(x), sum(y) FROM " + packed + "_p p JOIN " + packed + "_b b USING (k)",
+          "INSERT INTO " + packed + "_b VALUES (1, 1000000000, -1000000000); UPDATE " + packed +
+              "_b SET x = -7000000 WHERE k = 2",
+          other);
+    check(database, "dense aggregation, insert", "unchained_aggregate",
+          "CREATE TABLE " + groups + " AS SELECT (i % 100000)::INTEGER AS k, (i % 3)::INTEGER AS v FROM range(400000) r(i)",
+          "SELECT count(*), sum(s) FROM (SELECT k, sum(v) AS s FROM " + groups + " GROUP BY k)",
+          "INSERT INTO " + groups + " VALUES (200000, 5)", other);
+  }
+  const std::string file = std::string(argv[1]) + ".parquet";
+  const std::string probe = "CREATE TABLE f_p AS SELECT i % 2000 AS a, (i % 2000) % 7 AS b FROM range(100000) r(i); ";
+  const auto write = [&file](int rows) {
+    return "COPY (SELECT i AS a, i % 7 AS b, i AS x, -i AS y FROM range(" + std::to_string(rows) + ") r(i)) TO '" + file + "'";
+  };
+  check(database, "parquet file rewritten, two key columns", "unchained_join", probe + write(1000),
+        "SELECT count(*), sum(x) FROM f_p p JOIN '" + file + "' b ON p.a = b.a AND p.b = b.b", write(2000), false);
+  check(database, "parquet file rewritten, packed values", "unchained_join", write(1000),
+        "SELECT count(*), sum(x), sum(y) FROM f_p p JOIN '" + file + "' b USING (a)", write(2000), false);
+  const std::string probe_file = std::string(argv[1]) + ".probe.parquet";
+  const std::string write_probe = "COPY (SELECT i % 2000 AS a, (i % 2000) % 7 AS b FROM range(100000) r(i)) TO '" + probe_file + "'; ";
+  check(database, "parquet files only, two key columns", "unchained_join", write_probe + write(1000),
+        "SELECT count(*), sum(x) FROM '" + probe_file + "' p JOIN '" + file + "' b ON p.a = b.a AND p.b = b.b", write(2000), false);
+  check(database, "parquet files only, packed values", "unchained_join", write(1000),
+        "SELECT count(*), sum(x), sum(y) FROM '" + probe_file + "' p JOIN '" + file + "' b USING (a)", write(2000), false);
+  for (const bool enabled : {true, false}) {
+    duckdb::Connection connection(database);
+    const std::string name = enabled ? "c_on" : "c_off";
+    run(connection, "CREATE TABLE " + name + "_b AS SELECT i AS k, i AS x, -i AS y FROM range(1000) r(i); CREATE TABLE " +
+                        name + "_p AS SELECT i % 1000 AS k FROM range(100000) r(i)");
+    run(connection, std::string("SET unchained_join=") + (enabled ? "true" : "false"));
+    auto result = connection.Query("WITH changed AS (INSERT INTO " + name + "_b VALUES (1, 1000000000, -1000000000) " +
+                                   "RETURNING k) SELECT count(*), sum(x), sum(y), (SELECT count(*) FROM changed) FROM " +
+                                   name + "_p p JOIN " + name + "_b b USING (k)");
+    std::cout << "insert in a CTE of the same query, unchained_join " << enabled << ": " << show(*result) << '\n';
+  }
+  return 0;
+}

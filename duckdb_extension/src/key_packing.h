@@ -11,6 +11,7 @@
 #include "duckdb.hpp"
 #include "duckdb/planner/joinside.hpp"  // duckdb::JoinCondition
 #include "join_tuple.h"                 // dse::JoinKey
+#include "packed_values.h"              // dse::ValueRange
 
 namespace dse {
 
@@ -28,6 +29,12 @@ struct KeyColumn {
   duckdb::idx_t build_column{};  // The column in the chunks of the build side.
   KeyPart part{};                // The place of its values in the `JoinKey`.
 };
+
+//______________________________________________________________________________________________________________________
+// Return the range of the values that `statistics` describe, for a column of the physical type `type`, or nothing if
+// the statistics do not give it. Requires: `is_supported_key_type(type)`.
+[[nodiscard]] std::optional<ValueRange> find_statistics_range(const duckdb::BaseStatistics& statistics,
+                                                              duckdb::PhysicalType type);
 
 //______________________________________________________________________________________________________________________
 // Return the parts of a `JoinKey` for the key columns of `conditions`, element `c` for condition `c`, or nothing if the

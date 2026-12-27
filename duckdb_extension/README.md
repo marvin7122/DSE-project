@@ -29,7 +29,7 @@ cmake --build duckdb/build
 duckdb_extension/test/compare_joins.sh duckdb/build/duckdb /tmp/unchained-test
 ```
 
-The test runs 90 queries for joins, 24 for aggregations, and the 22 TPC-H queries for both, each with 1 and 8 threads and with the replacement on and off.
+The test runs 104 queries for joins, 9 that change tables (`changes.txt`), 24 for aggregations, and the 22 TPC-H queries for both, each with 1 and 8 threads and with the replacement on and off.
 It compares the results and, for the first two groups, the number of replaced operators. `make daily` does not build the extension.
 
 ## How it works
@@ -40,7 +40,8 @@ It compares the results and, for the first two groups, the number of replaced op
 3. `physical_unchained_join.cpp`: collects one build tuple per row, builds the table and probes it with one chunk of up to 2'048 rows
    at a time. A tuple has 16 bytes, the key and one value, or 32 bytes, the key and three values. The values are the other build columns
    of the output. If there are more than three, or one is larger than 8 bytes, the value is the address of a row in DuckDB's row
-   format. The output takes the build key from the probe side.
+   format. The output takes the build key from the probe side. Two or three integer values share the one value of a tuple of 16 bytes
+   if the ranges in the column statistics (`column_ranges.cpp`) fit into 64 bits together (`../src/packed_values.h`).
 4. `physical_right_join.cpp`: computes the semi and anti joins that return rows of the build side. The table maps a key to the numbers of
    its build rows, and a probe row marks the rows that it matches. Afterwards the operator returns the rows with or without a mark.
 5. `join_table.cpp`: chooses and builds the table. `row_storage.cpp`: keeps build columns in DuckDB's row format.

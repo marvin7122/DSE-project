@@ -2,10 +2,13 @@
 #define DSE_PHYSICAL_UNCHAINED_JOIN_H
 
 #include <functional>  // std::reference_wrapper
+#include <optional>    // std::optional
+#include <vector>      // std::vector
 
 #include "duckdb.hpp"
 #include "duckdb/execution/operator/join/physical_comparison_join.hpp"  // duckdb::PhysicalComparisonJoin
 #include "key_packing.h"                                                // dse::KeyColumn
+#include "packed_values.h"                                              // dse::PackedLayout, dse::ValueRange
 
 namespace dse {
 
@@ -41,6 +44,9 @@ struct BuildOutput {
   duckdb::vector<duckdb::idx_t> row_input_columns{};   // The columns of the build side that the rows store.
   duckdb::vector<duckdb::idx_t> row_output_columns{};  // `row_output_columns[c]` = where column `c` of the rows goes.
   duckdb::vector<duckdb::LogicalType> row_types{};     // The types of the columns of the rows.
+  // Holds the places of the value columns if they share the payload of a `NarrowTuple`: column `c` of the layout is
+  // element `c` of `value_columns`. Empty if every value has 8 bytes of its own.
+  std::optional<PackedLayout> packed_layout{};
 };
 
 //______________________________________________________________________________________________________________________
@@ -54,6 +60,8 @@ struct BuildOutput {
 // The rows do not contain the build key: it equals the probe key of a match, so the output takes the key from the probe
 // side. Evidence: research/experiments/066-*. If the output has at most three other build columns, and each fits into
 // 64 bits, the build tuple holds their values, as in the paper. Evidence: research/experiments/064-* and 070-*.
+// If two or three integer columns fit into 64 bits together by their ranges, they share the payload of a tuple of 16
+// bytes (`PackedLayout`). Evidence: research/experiments/096-*.
 // Otherwise, every thread stores the columns in DuckDB's row format, and the build tuple holds the address of the row.
 //
 // `Tuple` is `NarrowTuple` or `WideTuple`; `plan_unchained_join` chooses the smaller one that is sufficient.
@@ -102,11 +110,13 @@ class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
 //______________________________________________________________________________________________________________________
 // Return a new operator of `planner` that joins `sides` with the type `join_type`, inner or semi, and computes
 // `logical_join` with its `conditions`, one per key column. `scan_filters` names the scans that can use filters; DuckDB
-// passes null if there is none.
+// passes null if there is none. `build_ranges[i]` = the values of column `i` of the build side, or nothing if they are
+// not known; the columns behind the end of the list are not known either.
 [[nodiscard]] duckdb::PhysicalOperator& plan_unchained_join(
     duckdb::PhysicalPlanGenerator& planner, duckdb::LogicalOperator& logical_join, duckdb::JoinType join_type,
     JoinSides sides, JoinColumns join_columns, duckdb::vector<duckdb::JoinCondition> conditions,
-    duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters);
+    duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters,
+    const std::vector<std::optional<ValueRange>>& build_ranges);
 
 }  // namespace dse
 

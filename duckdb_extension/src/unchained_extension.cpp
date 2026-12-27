@@ -2,6 +2,7 @@
 
 #include <utility>  // std::move
 
+#include "column_ranges.h"                                      // dse::choose_range_source
 #include "duckdb/main/config.hpp"                               // duckdb::DBConfig
 #include "duckdb/optimizer/optimizer_extension.hpp"             // duckdb::OptimizerExtension
 #include "duckdb/planner/operator/logical_comparison_join.hpp"  // duckdb::LogicalComparisonJoin
@@ -28,17 +29,19 @@ void replace_aggregates(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
 }
 
 //______________________________________________________________________________________
-// Replace every suitable join in the plan below `plan`, including `plan` itself.
-void replace_joins(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
+// Replace every suitable join in the plan below `plan`, including `plan` itself, of a query of `context`.
+// `range_source` as in `LogicalUnchainedJoin`.
+void replace_joins(duckdb::ClientContext& context, dse::RangeSource range_source,
+                   duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
   for (duckdb::unique_ptr<duckdb::LogicalOperator>& child : plan->children) {
-    replace_joins(child);
+    replace_joins(context, range_source, child);
   }
   if (plan->type != duckdb::LogicalOperatorType::LOGICAL_COMPARISON_JOIN) {
     return;
   }
   auto& join = plan->Cast<duckdb::LogicalComparisonJoin>();
   if (dse::can_use_unchained_join(join)) {
-    auto unchained_join = duckdb::make_uniq<dse::LogicalUnchainedJoin>(join);
+    auto unchained_join = duckdb::make_uniq<dse::LogicalUnchainedJoin>(context, join, range_source);
     plan = std::move(unchained_join);
     return;
   }
@@ -62,7 +65,7 @@ void optimize_plan(duckdb::OptimizerExtensionInput& input, duckdb::unique_ptr<du
   const bool replaces_joins = is_enabled(input.context, "unchained_join");
   const bool replaces_aggregates = is_enabled(input.context, "unchained_aggregate");
   if (replaces_joins) {
-    replace_joins(plan);
+    replace_joins(input.context, dse::choose_range_source(*plan), plan);
   }
   if (replaces_aggregates) {
     replace_aggregates(plan);

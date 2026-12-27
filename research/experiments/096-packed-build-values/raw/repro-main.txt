@@ -1,0 +1,63 @@
+build-release/src/libduckdb.so
+join on two key columns, insert
+  prepared before: 50000 24975000 
+  prepared after:  100000 99950000 
+  fresh:           100000 99950000 
+  plain DuckDB:    100000 99950000 
+  operator in prepared plan: yes
+packed values, insert and update
+  prepared before: 100000 49950000 -49950000 
+  prepared after:  100100 99349949800 -100049950000 
+  fresh:           100100 99349949800 -100049950000 
+  plain DuckDB:    100100 99349949800 -100049950000 
+  operator in prepared plan: yes
+dense aggregation, insert
+  prepared before: 100000 399999 
+  prepared after:  100001 400004 
+  fresh:           100001 400004 
+  plain DuckDB:    100001 400004 
+  operator in prepared plan: yes
+join on two key columns, insert (other connection)
+  prepared before: 50000 24975000 
+  prepared after:  100000 99950000 
+  fresh:           100000 99950000 
+  plain DuckDB:    100000 99950000 
+  operator in prepared plan: yes
+packed values, insert and update (other connection)
+  prepared before: 100000 49950000 -49950000 
+  prepared after:  100100 99349949800 -100049950000 
+  fresh:           100100 99349949800 -100049950000 
+  plain DuckDB:    100100 99349949800 -100049950000 
+  operator in prepared plan: yes
+dense aggregation, insert (other connection)
+  prepared before: 100000 399999 
+  prepared after:  100001 400004 
+  fresh:           100001 400004 
+  plain DuckDB:    100001 400004 
+  operator in prepared plan: yes
+parquet file rewritten, two key columns
+  prepared before: 50000 24975000 
+  prepared after:  100000 99950000 
+  fresh:           100000 99950000 
+  plain DuckDB:    100000 99950000 
+  operator in prepared plan: yes
+parquet file rewritten, packed values
+  prepared before: 50000 24975000 -24975000 
+  prepared after:  100000 99950000 -99950000 
+  fresh:           100000 99950000 -99950000 
+  plain DuckDB:    100000 99950000 -99950000 
+  operator in prepared plan: yes
+parquet files only, two key columns
+  prepared before: 50000 24975000 
+  prepared after:  100000 99950000 
+  fresh:           100000 99950000 
+  plain DuckDB:    100000 99950000 
+  operator in prepared plan: yes
+parquet files only, packed values
+  prepared before: 50000 24975000 -24975000 
+  prepared after:  100000 99950000 -99950000 
+  fresh:           100000 99950000 -99950000 
+  plain DuckDB:    100000 99950000 -99950000 
+  operator in prepared plan: yes
+insert in a CTE of the same query, unchained_join 1: 100100 100049950000 -100049950000 1 
+insert in a CTE of the same query, unchained_join 0: 100100 100049950000 -100049950000 1 

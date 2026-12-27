@@ -7,6 +7,7 @@
 #include <concepts>    // std::same_as
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::uint64_t, std::uintptr_t
+#include <expected>    // std::expected
 #include <functional>  // std::plus
 #include <iterator>    // std::back_inserter
 #include <mutex>       // std::mutex, std::scoped_lock
@@ -30,7 +31,7 @@
 #include "row_storage.h"   // dse::RowsOfThread, dse::gather_rows, dse::make_row_layout
 #include "scan_filters.h"  // dse::push_scan_filters
 #include "tuple_blocks.h"  // dse::TupleBlocks
-#include "tuple_values.h"  // dse::TuplePosition, dse::mark_nulls, dse::write_tuple_values, dse::write_values
+#include "tuple_values.h"  // dse::TuplePosition, dse::mark_nulls, dse::write_packed_values and the other functions
 #include "worker_team.h"   // dse::WorkerTeam
 
 namespace dse {
@@ -314,10 +315,23 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
 }
 
 //______________________________________________________________________________________
+// Return the places of `value_columns` in one payload, or nothing if they need more than one. `build_ranges` as in
+// `plan_unchained_join`.
+std::optional<PackedLayout> choose_packed_layout(const duckdb::vector<ValueColumn>& value_columns,
+                                                 const std::vector<std::optional<ValueRange>>& build_ranges) {
+  std::vector<std::optional<ValueRange>> value_ranges{};
+  std::ranges::transform(value_columns, std::back_inserter(value_ranges), [&build_ranges](const ValueColumn& column) {
+    return column.input_column < build_ranges.size() ? build_ranges[column.input_column] : std::nullopt;
+  });
+  const std::expected<PackedLayout, PackingRejection> layout = PackedLayout::try_create(value_ranges);
+  return layout.has_value() ? std::optional{*layout} : std::nullopt;
+}
+
+//______________________________________________________________________________________
 // Return where the build columns of a join with `join_columns` come from; `build_types` are the types of all columns of
-// the build side.
-BuildOutput split_build_output(const JoinColumns& join_columns,
-                               const duckdb::vector<duckdb::LogicalType>& build_types) {
+// the build side, and `build_ranges` their values, as in `plan_unchained_join`.
+BuildOutput split_build_output(const JoinColumns& join_columns, const duckdb::vector<duckdb::LogicalType>& build_types,
+                               const std::vector<std::optional<ValueRange>>& build_ranges) {
   BuildOutput build_output{};
   duckdb::idx_t output_column = join_columns.probe_output_columns.size();
   for (const duckdb::idx_t input_column : join_columns.build_output_columns) {
@@ -343,6 +357,7 @@ BuildOutput split_build_output(const JoinColumns& join_columns,
     }
     build_output.value_columns.clear();
   }
+  build_output.packed_layout = choose_packed_layout(build_output.value_columns, build_ranges);
   return build_output;
 }
 
@@ -359,7 +374,11 @@ PhysicalUnchainedJoin<Tuple>::PhysicalUnchainedJoin(duckdb::PhysicalPlan& physic
                              std::move(conditions), join_type,    logical_join.estimated_cardinality},
       join_columns_{std::move(join_columns)},
       build_output_{std::move(build_output)} {
-  assert(build_output_.value_columns.size() <= kValueCount<Tuple> && "The values must fit into the build tuple.");
+  assert((build_output_.packed_layout.has_value()
+              ? std::same_as<Tuple, NarrowTuple> &&
+                    build_output_.packed_layout->get_columns().size() == build_output_.value_columns.size()
+              : build_output_.value_columns.size() <= kValueCount<Tuple>) &&
+         "The values must fit into the build tuple.");
   this->filter_pushdown = std::move(scan_filters);
   this->children.push_back(sides.probe_side);
   this->children.push_back(sides.build_side);
@@ -424,15 +443,31 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
   extend_key_range(part.key_range, KeyRange{chunk_keys});
   const auto [new_tuples, block_index, first_tuple] = part.tuple_blocks.append(key_count);
   std::ranges::transform(chunk_keys, new_tuples.begin(), [](JoinKey key) { return Tuple{.key = key}; });
-  std::size_t value_index = 0;
-  for (const ValueColumn& value_column : build_output_.value_columns) {
-    const std::vector<std::size_t> null_indices =
-        write_tuple_values(chunk.data[value_column.input_column], part.chunk_rows, value_index, new_tuples);
-    std::ranges::transform(null_indices, std::back_inserter(part.null_positions[value_index]),
-                           [&](std::size_t null_index) {
-                             return TuplePosition{.block_index = block_index, .tuple_index = first_tuple + null_index};
-                           });
-    ++value_index;
+  // Only a `NarrowTuple` can hold a packed word.
+  const bool is_packed = std::same_as<Tuple, NarrowTuple> && build_output_.packed_layout.has_value();
+  if constexpr (std::same_as<Tuple, NarrowTuple>) {
+    if (is_packed) {
+      for (const auto& [value_column, place] :
+           std::views::zip(build_output_.value_columns, build_output_.packed_layout->get_columns())) {
+        // The ranges come from DuckDB's statistics. A value outside of them would change the other values of the word.
+        if (!write_packed_values(chunk.data[value_column.input_column], part.chunk_rows, place, new_tuples)) {
+          throw duckdb::InvalidInputException(
+              "unchained join: a value of the build side is outside of the range of its column statistics");
+        }
+      }
+    }
+  }
+  if (!is_packed) {
+    std::size_t value_index = 0;
+    for (const ValueColumn& value_column : build_output_.value_columns) {
+      const std::vector<std::size_t> null_indices =
+          write_tuple_values(chunk.data[value_column.input_column], part.chunk_rows, value_index, new_tuples);
+      std::ranges::transform(
+          null_indices, std::back_inserter(part.null_positions[value_index]), [&](std::size_t null_index) {
+            return TuplePosition{.block_index = block_index, .tuple_index = first_tuple + null_index};
+          });
+      ++value_index;
+    }
   }
   if (!part.stored_rows.has_value()) {
     return duckdb::SinkResultType::NEED_MORE_INPUT;
@@ -566,10 +601,19 @@ duckdb::OperatorResultType PhysicalUnchainedJoin<Tuple>::ExecuteInternal(duckdb:
     for (const KeyOutputColumn& key_column : build_output_.key_columns) {
       write_probe_column(key_column.probe_column, key_column.output_column);
     }
-    for (const auto& [value_column, value_list, null_marker] :
-         std::views::zip(build_output_.value_columns, state.matched_values, build_side.null_markers)) {
-      write_values(std::span{value_list}.subspan(first_match, match_count), null_marker,
-                   chunk.data[value_column.output_column]);
+    if (build_output_.packed_layout.has_value()) {
+      const std::span<const std::uint64_t> words =
+          std::span{state.matched_values.front()}.subspan(first_match, match_count);
+      for (const auto& [value_column, place] :
+           std::views::zip(build_output_.value_columns, build_output_.packed_layout->get_columns())) {
+        read_packed_values(words, place, chunk.data[value_column.output_column]);
+      }
+    } else {
+      for (const auto& [value_column, value_list, null_marker] :
+           std::views::zip(build_output_.value_columns, state.matched_values, build_side.null_markers)) {
+        write_values(std::span{value_list}.subspan(first_match, match_count), null_marker,
+                     chunk.data[value_column.output_column]);
+      }
     }
     if (build_side.rows.has_value()) {
       gather_rows(*build_side.rows, std::span{state.matched_values.front()}.subspan(first_match, match_count),
@@ -590,9 +634,10 @@ duckdb::PhysicalOperator& plan_unchained_join(duckdb::PhysicalPlanGenerator& pla
                                               duckdb::LogicalOperator& logical_join, duckdb::JoinType join_type,
                                               JoinSides sides, JoinColumns join_columns,
                                               duckdb::vector<duckdb::JoinCondition> conditions,
-                                              duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters) {
-  BuildOutput build_output = split_build_output(join_columns, sides.build_side.get().GetTypes());
-  if (build_output.value_columns.size() <= kValueCount<NarrowTuple>) {
+                                              duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters,
+                                              const std::vector<std::optional<ValueRange>>& build_ranges) {
+  BuildOutput build_output = split_build_output(join_columns, sides.build_side.get().GetTypes(), build_ranges);
+  if (build_output.value_columns.size() <= kValueCount<NarrowTuple> || build_output.packed_layout.has_value()) {
     return planner.Make<PhysicalUnchainedJoin<NarrowTuple>>(logical_join, join_type, sides, std::move(join_columns),
                                                             std::move(build_output), std::move(conditions),
                                                             std::move(scan_filters));

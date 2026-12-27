@@ -509,3 +509,10 @@ the blocks of 2 MiB, so that the kernel clears about 458 MiB again. Two variants
 after 32 MiB per thread). Both miss the time rule and raise the peak memory of TPC-H query 9 by about 16 %, so the source is unchanged. With 32 threads the cost does
 not occur. Lesson: the price of fresh memory falls only if less memory is needed or if it is kept, so try smaller build tuples (idea 16).
 `experiments/095-pages-many-threads/`.
+
+## E096 Several build values in one 64-bit word (2026-12-27): all rules hold, waiting for review
+
+Two or three integer build columns take as many bits as their column statistics need and share one word, so the tuple takes 16 bytes instead of 32. Only one of the
+ten shapes and 4 of 46 TPC-H joins qualify. `dense_orders_three_columns` takes 6 % less time with one thread and 33 % less with 16 (expected 5 to 13 %), its peak
+memory falls by 32 %, TPC-H 0.987 with 16 threads. Lessons: statistics read directly from a scan are outdated if the same query changes the table (DuckDB skips its
+own propagation then), and a comparison with the expected count of 0 new operators can pass because `EXPLAIN` failed. `experiments/096-packed-build-values/`.

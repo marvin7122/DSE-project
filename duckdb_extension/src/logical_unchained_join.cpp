@@ -6,6 +6,7 @@
 #include <utility>    // std::move
 #include <vector>     // std::vector
 
+#include "column_ranges.h"                                           // dse::find_build_ranges
 #include "duckdb/execution/column_binding_resolver.hpp"              // duckdb::ColumnBindingResolver
 #include "duckdb/execution/physical_plan_generator.hpp"              // duckdb::PhysicalPlanGenerator
 #include "duckdb/planner/expression/bound_reference_expression.hpp"  // duckdb::BoundReferenceExpression
@@ -43,7 +44,8 @@ bool can_use_unchained_join(const duckdb::LogicalComparisonJoin& join) {
 }
 
 //______________________________________________________________________________________________________________________
-LogicalUnchainedJoin::LogicalUnchainedJoin(duckdb::LogicalComparisonJoin& join)
+LogicalUnchainedJoin::LogicalUnchainedJoin(duckdb::ClientContext& context, duckdb::LogicalComparisonJoin& join,
+                                           RangeSource range_source)
     : join_type_{join.join_type},
       probe_projection_{join.left_projection_map},
       build_projection_{join.right_projection_map},
@@ -55,6 +57,10 @@ LogicalUnchainedJoin::LogicalUnchainedJoin(duckdb::LogicalComparisonJoin& join)
   for (duckdb::JoinCondition& condition : join.conditions) {
     expressions.push_back(std::move(condition.LeftReference()));
     expressions.push_back(std::move(condition.RightReference()));
+  }
+  // The bindings of the build side are only known here, before the columns are resolved to positions.
+  if (join_type_ == duckdb::JoinType::INNER) {
+    build_ranges_ = find_build_ranges(context, *children[1], range_source);
   }
   if (join.has_estimated_cardinality) {
     SetEstimatedCardinality(join.estimated_cardinality);
@@ -117,7 +123,7 @@ duckdb::PhysicalOperator& LogicalUnchainedJoin::CreatePlan(duckdb::ClientContext
                                   ? duckdb::vector<duckdb::idx_t>{}
                                   : duckdb::PhysicalJoin::FillProjectionMap(build_side, build_projection_)};
   return plan_unchained_join(planner, *this, join_type_, JoinSides{.probe_side = probe_side, .build_side = build_side},
-                             join_columns, std::move(conditions), std::move(scan_filters_));
+                             join_columns, std::move(conditions), std::move(scan_filters_), build_ranges_);
 }
 
 }  // namespace dse

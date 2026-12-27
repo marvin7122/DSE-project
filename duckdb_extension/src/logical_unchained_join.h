@@ -1,12 +1,15 @@
 #ifndef DSE_LOGICAL_UNCHAINED_JOIN_H
 #define DSE_LOGICAL_UNCHAINED_JOIN_H
 
-#include <vector>  // std::vector
+#include <optional>  // std::optional
+#include <vector>    // std::vector
 
+#include "column_ranges.h"  // dse::RangeSource
 #include "duckdb.hpp"
 #include "duckdb/planner/operator/logical_comparison_join.hpp"     // duckdb::LogicalComparisonJoin
 #include "duckdb/planner/operator/logical_extension_operator.hpp"  // duckdb::LogicalExtensionOperator
 #include "key_packing.h"                                           // dse::KeyPart
+#include "packed_values.h"                                         // dse::ValueRange
 
 namespace dse {
 
@@ -30,15 +33,18 @@ class LogicalUnchainedJoin : public duckdb::LogicalExtensionOperator {
   duckdb::vector<duckdb::ProjectionIndex> build_projection_{};  // The build columns of the result; empty means all.
   duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters_{};  // The scans that can use filters; can be null.
   std::vector<KeyPart> key_parts_{};  // `key_parts_[c]` = the place of key column `c` in the packed key.
+  // `build_ranges_[i]` = the values of column `i` of the build side, or nothing if they are not known.
+  std::vector<std::optional<ValueRange>> build_ranges_{};
 
  protected:
   void ResolveTypes() override;
 
  public:
   //______________________________________________________________________________________
-  // Construct the operator from `join` and take over its children and its key columns.
+  // Construct the operator from `join` and take over its children and its key columns. `context` is the one of the
+  // query, and `range_source` says whether its statistics give the values of the build columns.
   // Requires: `can_use_unchained_join(join)`.
-  explicit LogicalUnchainedJoin(duckdb::LogicalComparisonJoin& join);
+  LogicalUnchainedJoin(duckdb::ClientContext& context, duckdb::LogicalComparisonJoin& join, RangeSource range_source);
 
   duckdb::vector<duckdb::ColumnBinding> GetColumnBindings() override;
   void ResolveColumnBindings(duckdb::ColumnBindingResolver& resolver,

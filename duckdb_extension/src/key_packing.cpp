@@ -15,25 +15,35 @@ namespace {
 // Return the range of the build key of `condition` as a part with the shift 0, or nothing if DuckDB does not know it.
 std::optional<KeyPart> find_key_range(const duckdb::JoinCondition& condition) {
   const auto& statistics = condition.GetRightStats();
-  const duckdb::PhysicalType key_type = condition.GetRHS().GetReturnType().InternalType();
-  if (statistics == nullptr || statistics->GetType().InternalType() != key_type ||
-      !duckdb::NumericStats::HasMinMax(*statistics)) {
+  if (statistics == nullptr) {
     return std::nullopt;
   }
-  std::optional<KeyPart> range{};
-  call_with_key_type(key_type, [&]<typename T>() {
-    const T smallest_value = duckdb::NumericStats::GetMin<T>(*statistics);
-    const T largest_value = duckdb::NumericStats::GetMax<T>(*statistics);
+  return find_statistics_range(*statistics, condition.GetRHS().GetReturnType().InternalType())
+      .transform(
+          [](const ValueRange& range) { return KeyPart{.smallest_value = range.smallest_value, .span = range.span}; });
+}
+
+}  // namespace
+
+//______________________________________________________________________________________________________________________
+std::optional<ValueRange> find_statistics_range(const duckdb::BaseStatistics& statistics, duckdb::PhysicalType type) {
+  assert(is_supported_key_type(type) && "find_statistics_range() got a type that is not an integer type.");
+  if (statistics.GetType().InternalType() != type || !duckdb::NumericStats::HasMinMax(statistics)) {
+    return std::nullopt;
+  }
+  std::optional<ValueRange> range{};
+  call_with_key_type(type, [&]<typename T>() {
+    const T smallest_value = duckdb::NumericStats::GetMin<T>(statistics);
+    const T largest_value = duckdb::NumericStats::GetMax<T>(statistics);
     if (smallest_value <= largest_value) {
       // The subtraction is exact for negative numbers, too, because it wraps around modulo 2^64.
-      range = KeyPart{.smallest_value = static_cast<std::uint64_t>(smallest_value),
-                      .span = static_cast<std::uint64_t>(largest_value) - static_cast<std::uint64_t>(smallest_value)};
+      range =
+          ValueRange{.smallest_value = static_cast<std::uint64_t>(smallest_value),
+                     .span = static_cast<std::uint64_t>(largest_value) - static_cast<std::uint64_t>(smallest_value)};
     }
   });
   return range;
 }
-
-}  // namespace
 
 //______________________________________________________________________________________________________________________
 std::optional<std::vector<KeyPart>> choose_key_parts(const duckdb::vector<duckdb::JoinCondition>& conditions) {

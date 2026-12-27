@@ -45,6 +45,21 @@ value_two_columns|1|SELECT count(*), sum(hash(p.id, b.null_i64, b.one_null)) FRO
 value_three_columns_and_key|1|SELECT count(*), sum(hash(p.id, b.k, b.null_flag, b.null_f64, b.null_i64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
 value_three_columns_sparse|1|SELECT count(*), sum(hash(p.id, b.x, b.y, b.z)) FROM (SELECT id, k * 1000003 AS wide_k FROM probe_rows) p JOIN (SELECT k * 1000003 AS wide_k, id AS x, CASE WHEN id % 5 <> 0 THEN id END AS y, id * 0.5::DOUBLE AS z FROM build_rows) b ON p.wide_k = b.wide_k
 value_four_columns|1|SELECT count(*), sum(hash(p.id, b.null_i64, b.null_flag, b.null_f64, b.one_null)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+# Two or three integer columns that share one word if their ranges are small enough (E096).
+packed_int_date|1|SELECT count(*), sum(hash(p.id, b.i32, b.day)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+packed_small_types|1|SELECT count(*), sum(hash(p.id, b.i8, b.i16, b.flag)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+packed_unsigned|1|SELECT count(*), sum(hash(p.id, b.u8, b.u64)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+packed_with_nulls|1|SELECT count(*), count(b.null_flag), count(b.null_i64), sum(hash(p.id, b.null_flag, b.null_i64, b.amount)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+packed_one_and_only_null|1|SELECT count(*), count(b.one_null), count(b.only_null), sum(hash(p.id, b.one_null, b.only_null)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+packed_rows_in_order|1|SELECT p.id, b.null_i64, b.day, b.i8 FROM probe_rows p JOIN value_rows b ON p.k = b.k WHERE p.id < 20000 ORDER BY ALL
+packed_ends_of_bigint|1|SELECT count(*), sum(hash(p.id, b.lowest, b.highest, b.single)) FROM probe_rows p JOIN extreme_rows b ON p.k = b.k
+packed_full_range|1|SELECT count(*), sum(hash(p.id, b.full_range, b.single)) FROM probe_rows p JOIN extreme_rows b ON p.k = b.k
+packed_full_unsigned|1|SELECT count(*), sum(hash(p.id, b.full_unsigned, b.single)) FROM probe_rows p JOIN extreme_rows b ON p.k = b.k
+packed_filtered_build|1|SELECT count(*), sum(hash(p.id, b.i32, b.day)) FROM probe_rows p JOIN (SELECT k, i32, day FROM value_rows WHERE i32 > 0 AND i16 < 100) b ON p.k = b.k
+packed_computed_values|1|SELECT count(*), sum(hash(p.id, b.x, b.y)) FROM probe_rows p JOIN (SELECT k, (id % 100)::SMALLINT AS x, id % 3 = 0 AS y FROM build_rows) b ON p.k = b.k
+packed_null_below_build|any|SELECT count(*), count(b.x), sum(hash(p.id, b.x, b.y)) FROM probe_rows p JOIN (SELECT a.k, c.i32 AS x, c.day AS y FROM build_rows a LEFT JOIN value_rows c ON a.id = c.one_null AND c.i8 > 0) b ON p.k = b.k
+packed_group_keys|any|SELECT count(*), sum(hash(p.id, b.i8, b.i16)) FROM probe_rows p JOIN (SELECT k, i8, i16 FROM value_rows GROUP BY k, i8, i16) b ON p.k = b.k
+packed_two_keys|1|SELECT count(*), sum(hash(p.id, v.i8, v.day)) FROM probe_rows p JOIN value_rows v ON p.k = v.k AND p.id = v.one_null
 two_keys_unique|1|SELECT count(*), sum(hash(l_orderkey, ps_partkey, ps_suppkey, ps_availqty, ps_supplycost)) FROM lineitem JOIN partsupp ON l_partkey = ps_partkey AND l_suppkey = ps_suppkey
 two_keys_null_and_negative|1|SELECT count(*), sum(hash(p.id, b.k, b.bucket, b.id, b.nullable_value)) FROM probe_rows p JOIN (SELECT k, id % 100 AS bucket, id, nullable_value FROM build_rows) b ON p.k = b.k AND p.bucket = b.bucket
 two_keys_duplicates|1|SELECT count(*), sum(hash(a.id, b.id)) FROM (SELECT id, k % 1000 AS x, bucket FROM probe_rows) a JOIN (SELECT id, k % 1000 AS x, bucket FROM probe_rows WHERE id < 20000) b ON a.x = b.x AND a.bucket = b.bucket
