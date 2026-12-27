@@ -1,0 +1,24 @@
+@dense_orders_three_columns,true,0
+Run Time (s): real 0.218 user 1.432864 sys 0.916144
+@dense_orders_three_columns,false,0
+Run Time (s): real 0.217 user 2.779521 sys 0.397281
+@dense_orders_three_columns,true,1
+Run Time (s): real 0.108 user 1.090393 sys 0.496688
+@dense_orders_three_columns,false,1
+Run Time (s): real 0.204 user 2.857211 sys 0.123823
+@dense_orders_three_columns,true,2
+Run Time (s): real 0.098 user 1.129191 sys 0.347594
+@dense_orders_three_columns,false,2
+Run Time (s): real 0.195 user 2.816459 sys 0.138014
+@dense_orders_three_columns,true,3
+Run Time (s): real 0.096 user 1.116255 sys 0.319641
+@dense_orders_three_columns,false,3
+Run Time (s): real 0.198 user 2.730603 sys 0.148725
+@dense_orders_three_columns,true,4
+Run Time (s): real 0.096 user 1.125457 sys 0.301624
+@dense_orders_three_columns,false,4
+Run Time (s): real 0.189 user 2.763685 sys 0.139459
+@dense_orders_three_columns,true,5
+Run Time (s): real 0.094 user 1.125514 sys 0.284009
+@dense_orders_three_columns,false,5
+Run Time (s): real 0.191 user 2.752219 sys 0.154585

@@ -1,0 +1,43 @@
+start shapes-16 21:17:32 load 1.33 2.96 3.09
+shapes 16 threads round 1 done 21:18:55 load 10.41 5.62 4.03
+shapes 16 threads round 2 done 21:20:18 load 12.80 7.51 4.83
+shapes 16 threads round 3 done 21:21:40 load 15.28 9.62 5.81
+shapes 16 threads round 4 done 21:23:02 load 12.14 10.01 6.27
+shapes 16 threads round 5 done 21:24:25 load 14.00 11.27 7.05
+shapes 16 threads round 6 done 21:25:47 load 14.86 12.12 7.69
+start shapes-1 21:28:27 load 1.13 7.13 6.48
+shapes 1 threads round 1 done 21:39:42 load 1.00 1.63 3.64
+shapes 1 threads round 2 done 21:50:54 load 1.09 1.09 2.27
+shapes 1 threads round 3 done 22:02:07 load 1.00 1.02 1.61
+shapes 1 threads round 4 done 22:13:19 load 1.00 1.00 1.28
+shapes 1 threads round 5 done 22:24:31 load 1.00 1.00 1.12
+shapes 1 threads round 6 done 22:35:44 load 1.00 1.00 1.04
+start memory 22:35:44 load 1.00 1.00 1.04
+start tpch 16 threads 22:36:57 load 1.14 1.21 1.12
+tpch 16 threads round 1 done 22:37:37 load 8.43 3.08 1.76
+tpch 16 threads round 2 done 22:38:17 load 12.12 4.70 2.36
+tpch 16 threads round 3 done 22:38:57 load 11.30 5.34 2.67
+tpch 16 threads round 4 done 22:39:36 load 13.31 6.60 3.21
+tpch 16 threads round 5 done 22:40:16 load 12.45 7.32 3.60
+tpch 16 threads round 6 done 22:40:55 load 12.52 7.92 3.95
+tpch 16 threads round 7 done 22:41:36 load 13.47 8.75 4.40
+tpch 16 threads round 8 done 22:42:16 load 13.81 9.45 4.82
+tpch 16 threads round 9 done 22:42:56 load 14.01 10.09 5.24
+tpch 16 threads round 10 done 22:43:36 load 14.10 10.63 5.63
+tpch 16 threads round 11 done 22:44:17 load 13.63 10.98 5.96
+tpch 16 threads round 12 done 22:44:57 load 12.10 10.81 6.11
+tpch 16 threads round 13 done 22:45:36 load 13.76 11.35 6.48
+tpch 16 threads round 14 done 22:46:16 load 14.24 11.78 6.83
+tpch 16 threads round 15 done 22:46:56 load 14.26 12.11 7.16
+tpch 16 threads round 16 done 22:47:36 load 14.29 12.42 7.47
+start tpch 1 threads 22:49:56 load 1.38 7.77 6.42
+tpch 1 threads round 1 done 22:55:09 load 1.00 3.40 4.87
+tpch 1 threads round 2 done 23:00:23 load 1.00 1.82 3.75
+tpch 1 threads round 3 done 23:05:37 load 1.00 1.28 2.94
+tpch 1 threads round 4 done 23:10:50 load 1.03 1.11 2.39
+start shapes-32 23:10:50 load 1.03 1.11 2.39
+shapes 32 threads round 1 done 23:11:53 load 17.81 6.02 4.00
+shapes 32 threads round 2 done 23:12:57 load 23.79 10.09 5.54
+shapes 32 threads round 3 done 23:14:01 load 26.48 13.28 6.94
+shapes 32 threads round 4 done 23:15:04 load 26.38 15.55 8.11
+end 23:15:04 load 26.38 15.55 8.11

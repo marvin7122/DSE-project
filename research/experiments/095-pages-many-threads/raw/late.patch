@@ -1,0 +1,28 @@
+diff --git a/src/tuple_blocks.h b/src/tuple_blocks.h
+index cf1cee4..f3c034c 100644
+--- a/src/tuple_blocks.h
++++ b/src/tuple_blocks.h
+@@ -103,8 +103,8 @@ class TupleBlocks {
+   static constexpr std::size_t kSmallBlockTuples = 4096;  // The capacity of the first blocks.
+   // The capacity of the later blocks: one huge page.
+   static constexpr std::size_t kLargeBlockTuples = (std::size_t{2} << 20U) / sizeof(Tuple);
+-  // The blocks are large once the earlier ones have room for this many tuples, which are 1 MiB.
+-  static constexpr std::size_t kTuplesInSmallBlocks = (std::size_t{1} << 20U) / sizeof(Tuple);
++  // The blocks are large once the earlier ones have room for this many tuples, which are 32 MiB.
++  static constexpr std::size_t kTuplesInSmallBlocks = (std::size_t{32} << 20U) / sizeof(Tuple);
+ 
+   // Represents the places that `append` hands out.
+   struct AppendedTuples {
+diff --git a/tests/tuple_blocks_test.cpp b/tests/tuple_blocks_test.cpp
+index 4936eeb..750ea81 100644
+--- a/tests/tuple_blocks_test.cpp
++++ b/tests/tuple_blocks_test.cpp
+@@ -88,7 +88,7 @@ TEST(TupleBlock, fillsUpAndMovesItsTuples) {
+ }
+ 
+ //______________________________________________________________________________________
+-// Intent: the blocks have room for 1 MiB before the first block of one huge page, which starts at a huge page.
++// Intent: the blocks have room for 32 MiB before the first block of one huge page, which starts at a huge page.
+ TEST(TupleBlocks, changesFromSmallToLargeBlocks) {
+   constexpr std::size_t kSmallBlockCount = TupleBlocks<Tuple>::kTuplesInSmallBlocks / 4096;
+   TupleBlocks<Tuple> blocks{};

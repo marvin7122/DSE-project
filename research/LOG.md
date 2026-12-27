@@ -501,3 +501,11 @@ After 1 MiB, each build thread collects its tuples in blocks of one huge page. P
 shape takes 22.5 % less time with one thread (758 to 587 ms); other shapes with large build sides take 5 to 8 % less. With 16 threads it takes 4.5 % more, against
 the expectation, for a reason that was not examined. TPC-H 0.982 with one thread and 0.988 with 16. Lesson: a gain measured with one thread can turn into a loss
 with all threads, so both belong into the hypothesis and the rule from the start. `experiments/094-block-memory/`.
+
+## E095 Build tuples on huge pages with many threads (2026-12-27): both variants rejected
+
+With 16 threads `dense_orders_three_columns` is slower since E094 because glibc keeps most of the memory of the small blocks from one execution to the next and returns
+the blocks of 2 MiB, so that the kernel clears about 458 MiB again. Two variants use small blocks where glibc keeps them (large blocks only with one thread, or only
+after 32 MiB per thread). Both miss the time rule and raise the peak memory of TPC-H query 9 by about 16 %, so the source is unchanged. With 32 threads the cost does
+not occur. Lesson: the price of fresh memory falls only if less memory is needed or if it is kept, so try smaller build tuples (idea 16).
+`experiments/095-pages-many-threads/`.

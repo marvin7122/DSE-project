@@ -1,0 +1,4 @@
+16 threads control95/blocks: median 1.0000 min 0.9426 max 1.0871
+16 threads onethread/blocks: median 1.0022 min 0.9494 max 1.0955
+16 threads late/blocks: median 0.9934 min 0.9166 max 1.0602
+valid

@@ -1,0 +1,108 @@
+diff --git a/duckdb_extension/src/physical_unchained_join.cpp b/duckdb_extension/src/physical_unchained_join.cpp
+index ce679f6..222004c 100644
+--- a/duckdb_extension/src/physical_unchained_join.cpp
++++ b/duckdb_extension/src/physical_unchained_join.cpp
+@@ -23,6 +23,7 @@
+ #include "duckdb/common/enums/memory_tag.hpp"                 // duckdb::MemoryTag
+ #include "duckdb/common/types/row/tuple_data_collection.hpp"  // duckdb::TupleDataCollection
+ #include "duckdb/execution/physical_plan_generator.hpp"       // duckdb::PhysicalPlanGenerator
++#include "duckdb/parallel/task_scheduler.hpp"                 // duckdb::TaskScheduler
+ #include "join_table.h"                                       // dse::JoinTable, dse::build_table
+ #include "join_tuple.h"                                       // dse::ProbeTuple, dse::collect_values
+ #include "key_packing.h"                                      // dse::KeyColumn, dse::PackedKeys
+@@ -135,7 +136,14 @@ struct BuildPartState : public duckdb::LocalSinkState {
+ 
+   //______________________________________________________________________________________
+   // Construct an empty part for rows with columns of the types `row_types`, or without rows if there is none.
+-  BuildPartState(duckdb::ClientContext& context, const duckdb::vector<duckdb::LogicalType>& row_types) {
++  //
++  // Optimization E095: only a query with one thread uses blocks of one huge page. With many threads glibc keeps the
++  // memory of the small blocks from one query to the next, so that the kernel need not clear it again.
++  // Evidence: research/experiments/095-pages-many-threads/.
++  BuildPartState(duckdb::ClientContext& context, const duckdb::vector<duckdb::LogicalType>& row_types)
++      : tuple_blocks{duckdb::TaskScheduler::GetScheduler(context).NumberOfThreads() == 1
++                         ? LargeBlocks::kAfterSmallBlocks
++                         : LargeBlocks::kNever} {
+     if (!row_types.empty()) {
+       stored_rows.emplace(context, row_types);
+     }
+diff --git a/src/tuple_blocks.h b/src/tuple_blocks.h
+index cf1cee4..9edd0e7 100644
+--- a/src/tuple_blocks.h
++++ b/src/tuple_blocks.h
+@@ -4,6 +4,7 @@
+ #include <algorithm>  // std::min
+ #include <cassert>    // assert
+ #include <cstddef>    // std::size_t
++#include <cstdint>    // std::uint8_t
+ #include <iterator>   // std::back_inserter
+ #include <span>       // std::span
+ #include <utility>    // std::exchange, std::move
+@@ -91,7 +92,14 @@ class TupleBlock {
+   [[nodiscard]] std::span<const Tuple> get_tuples() const { return places_.get_elements().first(tuple_count_); }
+ };
+ 
+-// Represents a list of tuple blocks that grows: small blocks first, then blocks of one huge page.
++// Says whether a list of tuple blocks changes to blocks of one huge page.
++enum class LargeBlocks : std::uint8_t {
++  kAfterSmallBlocks,  // The blocks are large once the list has enough small ones.
++  kNever,             // Every block is small.
++};
++
++// Represents a list of tuple blocks that grows: small blocks first, then blocks of one huge page if the list allows
++// them.
+ //
+ // Optimization E094: the tuples of a large build side lie on huge pages, so that the kernel hands out their memory with
+ // one page fault per 2 MiB instead of one per 4 KiB. A small build side uses only small blocks.
+@@ -114,13 +122,15 @@ class TupleBlocks {
+   };
+ 
+  private:
+-  std::vector<TupleBlock<Tuple>> blocks_{};  // Only the last block gets new tuples.
+-  std::size_t capacity_{0};                  // The number of places of all blocks.
++  std::vector<TupleBlock<Tuple>> blocks_{};                   // Only the last block gets new tuples.
++  std::size_t capacity_{0};                                   // The number of places of all blocks.
++  LargeBlocks large_blocks_{LargeBlocks::kAfterSmallBlocks};  // Whether `append` may add large blocks.
+ 
+   //______________________________________________________________________________________
+   // Append an empty block, small or large by the number of places so far.
+   void add_block() {
+-    const std::size_t block_capacity = capacity_ < kTuplesInSmallBlocks ? kSmallBlockTuples : kLargeBlockTuples;
++    const bool is_small = large_blocks_ == LargeBlocks::kNever || capacity_ < kTuplesInSmallBlocks;
++    const std::size_t block_capacity = is_small ? kSmallBlockTuples : kLargeBlockTuples;
+     blocks_.emplace_back(block_capacity);
+     capacity_ += block_capacity;
+   }
+@@ -179,6 +189,14 @@ class TupleBlocks {
+   [[nodiscard]] std::size_t count_blocks() const { return blocks_.size(); }
+ 
+  public:
++  //______________________________________________________________________________________
++  // Construct an empty list that changes to large blocks.
++  TupleBlocks() = default;
++
++  //______________________________________________________________________________________
++  // Construct an empty list whose own blocks are large only as `large_blocks` allows.
++  explicit TupleBlocks(LargeBlocks large_blocks) : large_blocks_{large_blocks} {}
++
+   //______________________________________________________________________________________
+   // Return the places for `tuple_count` new tuples, which the caller must write before anyone reads them. The places
+   // lie in one block. Requires: `tuple_count` is at most `kSmallBlockTuples`.
+diff --git a/tests/tuple_blocks_test.cpp b/tests/tuple_blocks_test.cpp
+index 4936eeb..d1c8f57 100644
+--- a/tests/tuple_blocks_test.cpp
++++ b/tests/tuple_blocks_test.cpp
+@@ -138,4 +138,13 @@ TEST(TupleBlocks, takesAndReleasesBlocks) {
+   EXPECT_EQ(blocks.count_tuples(), 0);
+ }
+ 
++//______________________________________________________________________________________
++// Intent: a list without large blocks adds small blocks only.
++TEST(TupleBlocks, keepsSmallBlocksIfLargeOnesAreNotAllowed) {
++  constexpr std::size_t kSmallBlockCount = TupleBlocks<Tuple>::kTuplesInSmallBlocks / 4096;
++  TupleBlocks<Tuple> blocks{dse::LargeBlocks::kNever};
++  append_chunks(blocks, 4 * kSmallBlockCount);
++  EXPECT_EQ(blocks.get_block_count(), 2 * kSmallBlockCount);
++}
++
+ }  // namespace

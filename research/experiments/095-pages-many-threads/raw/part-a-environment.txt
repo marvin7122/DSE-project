@@ -1,0 +1,9 @@
+2026-12-26T20:59:10+00:00
+6.8.0-151-generic
+ 20:59:10 up 25 days,  6:29,  5 users,  load average: 4.59, 2.46, 3.15
+/sys/kernel/mm/transparent_hugepage/enabled:always [madvise] never
+/sys/kernel/mm/transparent_hugepage/defrag:always defer defer+madvise [madvise] never
+18d0da0babcf34ca370ada29a8024230c38708bad21c138fd3569b3abf23237c  bin/sink
+4b7252c10a92e5fcb4937ab27e4f6f673117cda683cd0139b826f5903995bf9c  bin/blocks
+51c6d17b7ee1a57d0a4d2141e16744f1bc6ddfea73d89e18b2db394c4be74835  e095/sink-timers
+94d6340fc9cc0a3d1869c08d3f4537ac44be84546bf75ace762713e6682b2da4  e095/blocks-timers
