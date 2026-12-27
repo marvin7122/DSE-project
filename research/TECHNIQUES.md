@@ -31,7 +31,8 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | `always_inline` on the hot loops, aligned functions and loops | E091 | rejected by rule, E092: `sparse_duplicates` stable and 7 % faster, but one shape still moves by 14 % |
 | | The same, judged with one process per shape | E092 | rejected for good, E093: one shape +7.2 % with one thread, a copy of the baseline +7.6 % on the same shape |
 | | Collected build tuples in blocks on huge pages | E093 | kept, E094: lineitem with orders -22.5 % with one thread, +4.5 % with 16; TPC-H -1 to -2 % |
-| | Two or three build values packed into one 64-bit word by column statistics | E096 | measured, waiting for review: `dense_orders_three_columns` -6 % with 1 thread, -33 % with 16, memory -32 %; only 4 TPC-H joins qualify |
+| | Two or three build values packed into one 64-bit word by column statistics | E096 | kept: `dense_orders_three_columns` -6 % with 1 thread, -33 % with 16, memory -32 %; only 4 TPC-H joins qualify |
+| | Build values that do not fit into the payload word in the upper bits of the key word | E097 | not implemented: no join of the shapes or of TPC-H would get a smaller tuple |
 | | Small blocks again where glibc keeps them (one thread only, or after 32 MiB per thread) | E095 | rejected: 16 threads -4 % and -1 % on lineitem with orders, peak memory of query 9 +16 % |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |

@@ -1,6 +1,6 @@
 # E096: several build values packed into one 64-bit word
 
-Status: measured; all six rules hold; waiting for the review. The question, the bound, the expectations and the rules were written before the implementation and the
+Status: kept; all six rules hold. The question, the bound, the expectations and the rules were written before the implementation and the
 first measurement.
 
 ## Question
@@ -132,6 +132,9 @@ problem: DuckDB gives no statistics for a table that has them (tested).
 
 The check in `Sink` stays as the last guard. The measured binary is `packed2`; the final source differs from it only in how a plan is made, not in the operator or
 its loops, so the measurement still holds.
+
+After the measurement, the lint run of the commit gate required two changes: `PackedLayout::try_create` iterates with `std::views::zip` (planning time only), and the
+round-trip test is split into two functions.
 
 ## Checks of the final source
 

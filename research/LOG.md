@@ -510,9 +510,16 @@ after 32 MiB per thread). Both miss the time rule and raise the peak memory of T
 not occur. Lesson: the price of fresh memory falls only if less memory is needed or if it is kept, so try smaller build tuples (idea 16).
 `experiments/095-pages-many-threads/`.
 
-## E096 Several build values in one 64-bit word (2026-12-27): all rules hold, waiting for review
+## E096 Several build values in one 64-bit word (2026-12-27): kept
 
 Two or three integer build columns take as many bits as their column statistics need and share one word, so the tuple takes 16 bytes instead of 32. Only one of the
 ten shapes and 4 of 46 TPC-H joins qualify. `dense_orders_three_columns` takes 6 % less time with one thread and 33 % less with 16 (expected 5 to 13 %), its peak
 memory falls by 32 %, TPC-H 0.987 with 16 threads. Lessons: statistics read directly from a scan are outdated if the same query changes the table (DuckDB skips its
 own propagation then), and a comparison with the expected count of 0 new operators can pass because `EXPLAIN` failed. `experiments/096-packed-build-values/`.
+
+## E097 Key and build values share 128 bits (2026-12-27): stopped after the count, not implemented
+
+The idea was a tuple of 16 bytes where the values that do not fit into the payload word use the upper bits of the key word. The one shape with a wide tuple,
+`sparse_three_columns`, has hashed keys of 63 bits and 74 bits of values, and all 4 TPC-H joins with a wide tuple already pack into 64 bits (E096). No join would
+change. Packing 4 or more columns would add at most one TPC-H join with 0.5 % of the build rows. Lesson: count the bits of the key, too, before planning around
+them. `experiments/097-shared-key-word/`.
