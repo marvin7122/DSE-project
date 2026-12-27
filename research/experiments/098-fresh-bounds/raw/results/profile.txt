@@ -1,0 +1,266 @@
+## TPC-H classes, 16 threads: class, % of cycles, % of DRAM fills, % of data TLB misses
+Kernel,14.7,38.5,21.9
+Our joins and aggregation,14.2,9.1,3.5
+Filters that joins send to the scans,6.3,0.6,1.2
+Other,33.3,12.6,32.0
+DuckDB's joins,1.0,0.6,1.3
+DuckDB's row format and hashing,3.0,9.8,19.6
+DuckDB's aggregation,2.5,0.8,1.2
+Scan and decompression,24.9,28.0,19.4
+## TPC-H per query, 16 threads: query, % of all cycles, % of the query in our functions, in the kernel
+q1,5.8,0.0,6.5
+q2,0.3,0.0,30.9
+q3,3.5,6.3,17.7
+q4,3.4,4.1,9.4
+q5,3.2,6.6,21.2
+q6,2.1,0.0,22.2
+q7,4.5,3.3,19.6
+q8,3.4,2.4,27.8
+q9,10.3,35.4,16.9
+q10,8.0,2.0,11.8
+q11,0.3,1.1,18.9
+q12,3.9,1.2,10.7
+q13,9.2,19.2,5.2
+q14,3.7,4.0,15.8
+q15,2.8,7.1,13.5
+q16,3.8,1.8,8.8
+q17,4.6,0.6,11.5
+q18,8.5,54.8,24.3
+q19,4.0,0.0,21.2
+q20,4.9,14.3,13.9
+q21,7.8,24.5,11.4
+q22,1.9,3.7,16.1
+## TPC-H functions, 16 threads: % cycles, % DRAM fills, % TLB misses, function, queries with most of it
+4.63,0.61,1.42,"[.] dse::PhysicalDenseAggregate::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const",q18:34% q13:17% q15:6%
+2.76,0.76,0.21,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorSt",q9:20% q20:12% q12:1%
+1.01,0.01,0.22,"[.] void dse::call_with_row_access<dse::find_runs(DataChunk&, dse::DenseGroupKey const&, std::vector<dse::GroupRun >&)::{lambda<typename $T0>()#1}::op",q18:10% q13:1% q15:1%
+0.99,2.22,0.05,"[.] dse::PhysicalDenseAggregate::GetDataInternal(ExecutionContext&, DataChunk&, OperatorSourceInput&) const",q18:11% q13:0% q15:0%
+0.89,0.16,0.21,"[.] void dse::visit_matches<dse::PhysicalRightJoin::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorState&, OperatorState&) c",q21:11% q1:0% q2:0%
+0.77,0.01,0.01,"[.] dse::PackedKeys::add_column(Vector&, dse::KeyPart const&)",q21:5% q9:2% q20:2%
+0.69,0.96,0.05,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_unique_values(std::span<std::spa",q9:6% q3:0% q10:0%
+0.42,1.58,0.25,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const",q9:3% q14:1% q7:0%
+0.33,0.01,0.01,"[.] dse::PhysicalRightJoin::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorState&, OperatorState&) const",q21:4% q4:0% q20:0%
+6.90,12.86,7.22,"[.] void BitpackingScanPartial<long, long, u64>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)",q9:8% q17:16% q7:13%
+4.58,0.19,0.43,"[.] NumericPrefixRangeFilter<long>::LookupKeys(Vector&, SelectionVector&, u64) const",q17:27% q21:12% q8:14%
+2.55,0.16,0.22,"[.] u64 ComparisonFilterExecutor::SelectTyped<int>(UnifiedVectorFormat const&, SelectionVector const&, u64)",q20:12% q12:11% q15:14%
+2.09,0.84,0.81,"[.] long DeltaDecode<long, u64>(array_ptr<long, false>, long)",q21:5% q9:2% q12:5%
+1.77,2.69,1.89,"[.] void BitpackingScanPartial<int, int, unsigned int>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)",q4:10% q21:4% q12:7%
+1.45,0.15,0.27,"[.] void FSSTStorage::StringScanPartial<true>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)",q13:13% q20:3% q22:4%
+1.41,0.29,1.24,"[.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()",q7:3% q9:1% q17:3%
+1.39,0.00,0.03,"[.] __memchr_evex",q13:14% q9:1% q1:0%
+1.28,0.32,0.21,"[.] CompressedStringScanState::ValidateDictionaryIndices(SelectionVector const&, u64, u64) const",q1:8% q19:7% q12:6%
+1.26,0.23,0.34,"[.] duckdb_fsst_decompress",q13:10% q20:2% q10:1%
+1.22,0.08,0.13,"[.] NumericPrefixRangeFilter<int>::LookupKeys(Vector&, SelectionVector&, u64) const",q4:16% q10:6% q12:3%
+1.21,0.02,0.08,"[.] Checksum(unsigned char const*, u64)",q5:4% q9:1% q3:3%
+1.20,0.00,0.02,"[.] FindStrInStr(unsigned char const*, u64, unsigned char const*, u64)",q13:12% q9:1% q16:0%
+1.14,0.18,1.31,"[.] VectorCacheEntry::ResetFromCache(Vector&)",q21:2% q8:4% q3:3%
+0.95,0.29,0.27,"[.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, u64*)",q7:3% q21:2% q18:2%
+0.93,0.28,1.41,"[.] BitpackingScanState<long, long>::LoadGroup(u64)",q17:4% q8:4% q14:2%
+0.86,2.26,2.42,"[.] __memmove_avx512_unaligned_erms",q10:7% q16:5% q21:1%
+0.85,1.36,0.75,"[.] duckdb_fastpforlib::internal::__fastunpack12(unsigned int const*, unsigned int*)",q21:2% q4:3% q12:3%
+0.84,1.55,6.64,"[.] VectorStringBuffer::CopyInternal(Vector const&, SelectionVector const&, u64, u64, u64, u64)",q10:7% q14:5% q12:0%
+0.83,0.67,0.52,"[.] duckdb_fastpforlib::internal::__fastunpack4(unsigned int const*, u64*)",q1:2% q15:4% q14:3%
+0.80,2.25,0.70,"[.] duckdb_fastpforlib::internal::__fastunpack24(unsigned int const*, u64*)",q7:3% q3:3% q6:4%
+0.77,0.00,0.26,"[.] ClusteredAggr::TryClustered(u64 const*, unsigned int, unsigned int*, u64*, ClusteredAggr::GroupRun*)",q1:13% q2:0% q3:0%
+0.74,0.00,0.01,"[.] LikeMatcher::Match(string_t&)",q13:8% q1:0% q2:0%
+0.72,1.32,0.55,"[.] duckdb_fastpforlib::internal::__fastunpack21(unsigned int const*, u64*)",q17:6% q9:1% q14:2%
+0.67,0.70,0.52,"[.] GroupedAggregateHashTable::FindOrCreateGroupsInternal(DataChunk&, Vector&, Vector&, SelectionVector&)",q16:7% q10:3% q9:0%
+0.65,0.00,0.04,"[.] PerfectAggregateHashTable::AddChunk(DataChunk&, DataChunk&)",q1:11% q2:0% q3:0%
+0.63,0.22,0.78,"[.] pthread_mutex_unlock@@GLIBC_2.2.5",q21:1% q15:2% q7:1%
+0.55,0.01,0.24,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<long>, long, IntegerSumOperation>(Vector&, AggregateInputData&, ClusteredAggr const&, u64) ",q1:9% q6:0% q2:0%
+0.55,0.01,0.06,"[.] bool VectorCastHelpers::TryCastLoop<long, int, NumericTryCast>(Vector&, Vector&, u64, CastParameters&)",q4:7% q10:2% q17:2%
+0.55,0.00,0.05,"[.] FileBuffer::Read(QueryContext, FileHandle&, u64)",q13:1% q15:3% q6:3%
+## TPC-H, 16 threads: our cycles by phase, % of all cycles
+dense aggregation,6.63
+probe,4.83
+collect,1.42
+build,1.26
+ours, other,0.09
+## TPC-H classes, 1 threads: class, % of cycles, % of DRAM fills, % of data TLB misses
+Kernel,10.0,41.8,10.1
+Our joins and aggregation,12.6,8.7,46.3
+Filters that joins send to the scans,7.2,1.0,0.4
+Other,35.8,8.9,14.1
+DuckDB's joins,1.1,0.7,0.9
+DuckDB's row format and hashing,2.3,7.5,14.6
+DuckDB's aggregation,2.7,0.4,2.7
+Scan and decompression,28.3,31.0,10.8
+## TPC-H per query, 1 threads: query, % of all cycles, % of the query in our functions, in the kernel
+q1,7.3,0.0,4.4
+q2,0.4,0.7,4.4
+q3,3.5,5.7,13.3
+q4,3.5,3.9,9.4
+q5,3.8,5.8,14.6
+q6,2.4,0.0,16.0
+q7,4.3,3.9,14.9
+q8,4.0,2.6,16.7
+q9,10.3,35.6,9.6
+q10,7.6,2.4,9.8
+q11,0.7,2.2,7.8
+q12,4.4,1.5,7.7
+q13,9.4,9.6,4.2
+q14,3.6,3.8,14.1
+q15,2.5,4.9,16.0
+q16,2.5,1.5,4.6
+q17,4.0,0.1,11.6
+q18,5.9,59.6,9.3
+q19,3.8,0.0,16.7
+q20,4.8,22.3,11.3
+q21,8.8,22.0,8.4
+q22,2.3,2.4,5.4
+## TPC-H functions, 1 threads: % cycles, % DRAM fills, % TLB misses, function, queries with most of it
+3.81,1.23,45.40,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorSt",q9:26% q20:19% q12:1%
+2.19,0.14,0.09,"[.] dse::PhysicalDenseAggregate::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const",q18:23% q13:7% q15:4%
+1.33,0.00,0.04,"[.] void dse::call_with_row_access<dse::find_runs(DataChunk&, dse::DenseGroupKey const&, std::vector<dse::GroupRun >&)::{lambda<typename $T0>()#1}::op",q18:20% q13:2% q15:1%
+1.04,2.93,0.05,"[.] dse::PhysicalDenseAggregate::GetDataInternal(ExecutionContext&, DataChunk&, OperatorSourceInput&) const",q18:17% q13:1% q15:0%
+0.92,0.16,0.07,"[.] void dse::visit_matches<dse::PhysicalRightJoin::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorState&, OperatorState&) c",q21:10% q1:0% q2:0%
+0.88,0.00,0.02,"[.] dse::PackedKeys::add_column(Vector&, dse::KeyPart const&)",q21:5% q9:3% q20:3%
+0.26,0.00,0.02,"[.] dse::PhysicalRightJoin::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorState&, OperatorState&) const",q21:3% q4:0% q1:0%
+0.26,0.03,0.02,"[.] auto dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> > >(dse::",q3:2% q22:2% q7:1%
+7.33,13.48,4.11,"[.] void BitpackingScanPartial<long, long, u64>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)",q9:8% q21:7% q8:15%
+5.69,0.21,0.23,"[.] NumericPrefixRangeFilter<long>::LookupKeys(Vector&, SelectionVector&, u64) const",q17:28% q21:13% q8:17%
+2.79,0.21,0.13,"[.] u64 ComparisonFilterExecutor::SelectTyped<int>(UnifiedVectorFormat const&, SelectionVector const&, u64)",q12:12% q20:9% q15:16%
+2.48,0.82,0.36,"[.] long DeltaDecode<long, u64>(array_ptr<long, false>, long)",q21:6% q9:2% q5:6%
+2.27,2.79,0.98,"[.] void BitpackingScanPartial<int, int, unsigned int>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)",q21:6% q12:8% q4:8%
+2.17,0.00,0.02,"[.] __memchr_evex",q13:22% q9:1% q16:0%
+2.00,0.00,0.04,"[.] Checksum(unsigned char const*, u64)",q8:5% q3:5% q9:2%
+1.95,0.42,0.72,"[.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()",q1:3% q12:4% q21:2%
+1.81,0.23,0.16,"[.] duckdb_fsst_decompress",q13:13% q9:2% q20:4%
+1.58,0.36,0.17,"[.] CompressedStringScanState::ValidateDictionaryIndices(SelectionVector const&, u64, u64) const",q1:7% q19:9% q12:7%
+1.57,0.13,0.13,"[.] void FSSTStorage::StringScanPartial<true>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)",q13:13% q20:2% q22:4%
+1.47,0.00,0.01,"[.] FindStrInStr(unsigned char const*, u64, unsigned char const*, u64)",q13:15% q9:1% q16:0%
+1.22,1.00,0.32,"[.] duckdb_fastpforlib::internal::__fastunpack4(unsigned int const*, u64*)",q1:3% q8:3% q9:1%
+1.13,0.11,0.03,"[.] NumericPrefixRangeFilter<int>::LookupKeys(Vector&, SelectionVector&, u64) const",q4:14% q10:6% q12:3%
+1.12,1.62,0.69,"[.] duckdb_fastpforlib::internal::__fastunpack12(unsigned int const*, unsigned int*)",q21:3% q12:4% q4:4%
+1.06,0.05,0.58,"[.] VectorCacheEntry::ResetFromCache(Vector&)",q21:1% q9:1% q7:2%
+0.96,3.30,0.63,"[.] duckdb_fastpforlib::internal::__fastunpack24(unsigned int const*, u64*)",q14:3% q15:4% q7:2%
+0.92,2.13,0.27,"[.] duckdb_fastpforlib::internal::__fastunpack21(unsigned int const*, u64*)",q17:6% q8:3% q20:2%
+0.83,0.27,0.74,"[.] BitpackingScanState<long, long>::LoadGroup(u64)",q21:1% q10:1% q9:1%
+0.80,0.00,0.06,"[.] ClusteredAggr::TryClustered(u64 const*, unsigned int, unsigned int*, u64*, ClusteredAggr::GroupRun*)",q1:11% q12:0% q2:0%
+0.79,0.17,0.15,"[.] pthread_mutex_unlock@@GLIBC_2.2.5",q9:1% q21:1% q10:1%
+0.76,1.47,4.56,"[.] VectorStringBuffer::CopyInternal(Vector const&, SelectionVector const&, u64, u64, u64, u64)",q10:6% q14:6% q5:1%
+0.73,0.00,0.07,"[.] PerfectAggregateHashTable::AddChunk(DataChunk&, DataChunk&)",q1:10% q2:0% q3:0%
+0.72,1.28,0.26,"[.] duckdb_fastpforlib::internal::__fastunpack17(unsigned int const*, u64*)",q21:3% q9:1% q7:2%
+0.72,0.21,0.13,"[.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, u64*)",q21:2% q8:2% q10:1%
+0.67,0.00,0.23,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<long>, long, IntegerSumOperation>(Vector&, AggregateInputData&, ClusteredAggr const&, u64) ",q1:9% q2:0% q3:0%
+0.58,0.66,0.17,"[.] duckdb_fastpforlib::internal::__fastunpack13(unsigned int const*, u64*)",q1:2% q17:3% q6:3%
+0.54,0.00,0.01,"[.] LikeMatcher::Match(string_t&)",q13:6% q16:0% q1:0%
+0.53,0.01,0.04,"[.] bool VectorCastHelpers::TryCastLoop<long, int, NumericTryCast>(Vector&, Vector&, u64, CastParameters&)",q10:3% q4:6% q12:1%
+0.50,0.00,0.01,"[.] FileBuffer::Read(QueryContext, FileHandle&, u64)",q19:1% q9:0% q1:1%
+## TPC-H, 1 threads: our cycles by phase, % of all cycles
+probe,5.83
+dense aggregation,4.56
+collect,1.33
+build,0.78
+ours, other,0.08
+## shapes, 16 threads: shape, % cycles kernel, % cycles build, % cycles probe, % cycles collect, % cycles ours, other, % cycles scan and filters, % cycles above the join, % cycles other, then % of DRAM fills by the same classes
+sparse_one_column,17,25,47,3,0,3,3,2,14,5,75,3,0,3,0,1
+sparse_one_null,16,24,46,5,1,3,4,2,13,5,74,4,0,3,0,1
+sparse_three_columns,17,24,45,6,0,3,4,2,14,11,69,2,0,2,0,1
+sparse_text,10,14,30,2,0,6,2,36,6,2,38,1,0,1,0,51
+sparse_ten_percent_match,14,22,55,3,0,3,1,2,12,4,79,2,0,2,0,1
+sparse_duplicates,15,20,49,1,0,6,4,4,12,11,71,2,0,2,0,2
+dense_duplicates,8,34,34,2,0,8,7,6,13,28,36,10,0,9,0,4
+dense_skewed,10,38,28,2,1,9,7,6,17,35,20,12,0,11,0,4
+dense_three_columns,4,1,22,0,0,4,8,60,2,0,13,0,0,3,0,81
+dense_orders_three_columns,17,19,11,4,16,11,17,5,29,21,1,25,2,21,0,2
+## shapes, 16 threads: functions with at least 2 % of the cycles: shape, % cycles, % DRAM fills, % TLB misses, function
+sparse_one_column,46.7,74.8,32.4,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_one_column,14.0,2.0,1.3,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_one_column,10.8,3.0,0.8,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_one_column,2.8,0.0,4.5,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+sparse_one_column,2.3,2.5,5.1,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const"
+sparse_one_null,45.7,74.4,30.5,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_one_null,13.7,2.1,2.1,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_one_null,10.3,2.9,0.9,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_one_null,2.9,0.0,4.6,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+sparse_one_null,2.5,1.0,1.6,"[.] std::_Function_handler<void (u64, u64), dse::mark_nulls<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::span<std::span<dse::SizedBuildTuple<16ul, "
+sparse_one_null,2.3,2.4,5.4,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const"
+sparse_three_columns,45.5,69.4,29.7,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<32ul, dse:"
+sparse_three_columns,17.9,9.4,1.7,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::J"
+sparse_three_columns,5.8,1.9,1.0,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_three_columns,3.4,0.0,3.0,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+sparse_three_columns,2.9,1.3,4.8,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const"
+sparse_text,29.9,38.2,1.9,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_text,29.6,46.6,95.4,"[.] void TupleDataTemplatedGather<string_t>(TupleDataLayout const&, Vector&, u64, SelectionVector const&, u64, Vector&, SelectionVector const&, option"
+sparse_text,7.8,0.9,0.0,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_text,6.0,1.4,0.0,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_text,3.8,0.2,0.1,"[.] dict_fsst::CompressedStringScanState::FetchStringFromDict(Vector&, unsigned int, u64)"
+sparse_ten_percent_match,55.0,78.7,33.1,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_ten_percent_match,12.6,1.7,1.1,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_ten_percent_match,9.5,2.5,1.0,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_ten_percent_match,2.1,2.0,5.6,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const"
+sparse_duplicates,48.7,70.9,2.1,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorSt"
+sparse_duplicates,12.7,6.8,0.1,"[.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot"
+sparse_duplicates,6.5,1.8,0.2,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_duplicates,2.8,0.1,83.5,"[.] BloomFilter::InsertHashes(Vector const&)"
+sparse_duplicates,2.3,0.0,0.1,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+dense_duplicates,32.7,35.5,5.1,"[.] void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::probe_chunk<dse::SizedBuildTuple<16ul, dse::J"
+dense_duplicates,21.7,17.4,5.2,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_duplicates,6.4,2.0,4.1,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_duplicates,5.3,1.1,2.8,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::mark_present_keys(std::span<std::span<"
+dense_duplicates,4.3,1.8,1.6,"[.] NumericPrefixRangeFilter<int>::InsertKeysParallel(Vector&, PrefixRangeFilter::BuildState&) const"
+dense_duplicates,4.2,0.0,3.1,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+dense_skewed,25.9,19.7,3.1,"[.] void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::probe_chunk<dse::SizedBuildTuple<16ul, dse::J"
+dense_skewed,23.8,22.4,5.7,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_skewed,6.9,2.5,4.5,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_skewed,6.5,1.1,3.3,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::mark_present_keys(std::span<std::span<"
+dense_skewed,5.7,1.7,1.7,"[.] NumericPrefixRangeFilter<int>::InsertKeysParallel(Vector&, PrefixRangeFilter::BuildState&) const"
+dense_skewed,3.6,0.1,4.6,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+dense_skewed,2.2,0.0,0.3,"[.] void ClusteredSumOperation<BaseSumOperation<SumSetOperation, AddToHugeint>, ClusteredAddOp<AddToHugeint> >::ExecuteFlatI64HugeintSum<SumState<huge"
+dense_three_columns,29.9,63.2,65.9,"[.] void TupleDataTemplatedGather<long>(TupleDataLayout const&, Vector&, u64, SelectionVector const&, u64, Vector&, SelectionVector const&, optional_p"
+dense_three_columns,21.7,13.1,0.3,"[.] auto dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> > >(dse::"
+dense_three_columns,17.7,13.3,13.9,"[.] void TupleDataTemplatedGather<string_t>(TupleDataLayout const&, Vector&, u64, SelectionVector const&, u64, Vector&, SelectionVector const&, option"
+dense_three_columns,8.9,3.0,17.7,"[.] void TupleDataTemplatedGather<int>(TupleDataLayout const&, Vector&, u64, SelectionVector const&, u64, Vector&, SelectionVector const&, optional_pt"
+dense_three_columns,5.5,0.0,0.2,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+dense_three_columns,2.2,2.1,0.1,"[.] void BitpackingScanPartial<long, long, u64>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)"
+dense_orders_three_columns,11.7,0.0,11.5,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, long, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&"
+dense_orders_three_columns,11.5,0.1,5.2,"[.] dse::read_packed_values(std::span<u64 const, 18446744073709551615ul>, dse::PackedColumn const&, Vector&)"
+dense_orders_three_columns,11.1,13.8,4.0,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_unique_values(std::span<std::spa"
+dense_orders_three_columns,10.7,0.7,0.4,"[.] auto dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> > >(dse::"
+dense_orders_three_columns,8.0,6.8,2.3,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::mark_present_keys(std::span<std::span<"
+dense_orders_three_columns,4.8,13.2,22.5,"[.] void BitpackingScanPartial<long, long, u64>(ColumnSegment&, ColumnScanState&, u64, Vector&, u64)"
+dense_orders_three_columns,4.3,1.7,0.7,"[.] dse::write_packed_values(Vector const&, SelectionVector const&, dse::PackedColumn const&, std::span<dse::SizedBuildTuple<16ul, dse::JoinKey>, 1844"
+dense_orders_three_columns,3.7,0.0,0.8,"[.] void AggregateExecutor::ExecuteUnaryClustered<SumState<hugeint_t>, int, SumToHugeintOperation>(Vector&, AggregateInputData&, ClusteredAggr const&,"
+dense_orders_three_columns,3.0,24.6,2.3,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const"
+dense_orders_three_columns,2.2,0.7,1.9,"[.] long DeltaDecode<long, u64>(array_ptr<long, false>, long)"
+## shapes, 1 threads: shape, % cycles kernel, % cycles build, % cycles probe, % cycles collect, % cycles ours, other, % cycles scan and filters, % cycles above the join, % cycles other, then % of DRAM fills by the same classes
+sparse_one_column,10,6,64,2,0,5,8,4,13,1,83,1,0,2,0,1
+sparse_one_null,10,6,63,3,2,4,8,3,12,1,81,3,0,2,0,1
+sparse_three_columns,8,12,62,5,1,3,7,2,16,2,79,1,0,2,0,1
+sparse_text,10,3,36,1,0,12,5,33,8,0,36,1,0,1,0,55
+sparse_ten_percent_match,8,5,75,2,0,4,2,3,11,1,85,1,0,2,0,1
+sparse_duplicates,6,5,68,1,1,7,7,4,8,4,84,1,0,2,0,1
+dense_duplicates,5,10,56,2,1,7,10,9,17,40,36,0,0,6,0,1
+dense_skewed,6,12,49,2,1,8,11,11,20,50,19,0,0,8,0,1
+dense_three_columns,3,0,22,0,0,5,11,58,3,0,15,0,0,2,0,80
+dense_orders_three_columns,9,4,16,2,23,14,25,7,68,6,1,0,0,23,0,2
+## shapes, 1 threads: functions with at least 2 % of the cycles: shape, % cycles, % DRAM fills, % TLB misses, function
+sparse_one_column,64.4,82.7,26.4,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_one_column,3.9,0.5,0.1,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_one_column,2.4,0.3,0.2,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_one_null,63.4,81.4,26.3,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_one_null,3.8,0.5,0.1,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_one_null,2.5,0.3,0.1,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_three_columns,62.2,78.5,23.9,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<32ul, dse:"
+sparse_three_columns,9.7,1.1,0.2,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<32ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<32ul, dse::J"
+sparse_three_columns,3.4,1.1,4.0,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<32ul, dse::JoinKey> >::Sink(ExecutionContext&, DataChunk&, OperatorSinkInput&) const"
+sparse_text,35.7,36.1,1.7,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_text,2.1,0.2,0.0,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_ten_percent_match,74.9,85.2,29.0,"[.] u64 dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse:"
+sparse_ten_percent_match,3.1,0.4,0.2,"[.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::J"
+sparse_ten_percent_match,2.0,0.2,0.2,"[.] std::_Function_handler<void (u64, u64), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::"
+sparse_duplicates,68.5,84.2,15.4,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorSt"
+sparse_duplicates,2.8,0.8,0.2,"[.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot"
+dense_duplicates,53.3,35.9,1.7,"[.] void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::probe_chunk<dse::SizedBuildTuple<16ul, dse::J"
+dense_duplicates,6.8,24.8,0.8,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_duplicates,2.6,0.0,0.5,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorSt"
+dense_duplicates,2.1,0.9,0.1,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_skewed,46.4,19.2,4.2,"[.] void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::probe_chunk<dse::SizedBuildTuple<16ul, dse::J"
+dense_skewed,7.9,30.9,0.3,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_skewed,2.4,0.0,0.3,"[.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(ExecutionContext&, DataChunk&, DataChunk&, GlobalOperatorSt"
+dense_skewed,2.3,1.1,0.2,"[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::sp"
+dense_three_columns,21.1,15.3,0.3,"[.] auto dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> > >(dse::"
+dense_orders_three_columns,17.2,0.1,7.2,"[.] dse::read_packed_values(std::span<u64 const, 18446744073709551615ul>, dse::PackedColumn const&, Vector&)"
+dense_orders_three_columns,15.8,0.7,0.1,"[.] auto dse::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> > >(dse::"
+dense_orders_three_columns,6.0,0.0,0.2,"[.] dse::write_packed_values(Vector const&, SelectionVector const&, dse::PackedColumn const&, std::span<dse::SizedBuildTuple<16ul, dse::JoinKey>, 1844"

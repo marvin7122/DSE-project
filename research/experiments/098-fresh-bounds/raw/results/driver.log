@@ -1,0 +1,40 @@
+== wrappers 08:55:20
+== profile 08:55:20
+start profile 08:55:20 load 0.21 1.06 2.58
+tpch 16 threads done 08:55:47
+tpch 1 threads done 08:57:16
+shapes 16 threads done 08:57:46
+shapes 1 threads done 08:58:49
+end profile 08:58:49
+== times 08:58:49
+start times 08:59:29 load 1.28 1.75 2.53
+times done 09:01:29
+end times 09:02:25
+== verify 09:02:25
+start verify 09:02:35 load 1.40 2.38 2.71
+end verify 09:03:06
+== hugepages 09:03:06
+start huge 16 threads 09:04:36 load 1.41 2.59 2.79
+16 threads round 1 done 09:06:18 load 11.97 5.82 3.92
+16 threads round 2 done 09:08:02 load 12.58 7.64 4.76
+16 threads round 3 done 09:09:45 load 12.76 9.18 5.63
+16 threads round 4 done 09:11:29 load 12.85 10.32 6.42
+16 threads round 5 done 09:13:13 load 14.08 11.44 7.24
+16 threads round 6 done 09:14:57 load 12.91 11.77 7.79
+start huge 1 thread 09:17:07 load 1.47 7.61 6.77
+1 thread round 1 done 09:20:02 load 1.02 4.67 5.77
+1 thread round 2 done 09:22:56 load 1.00 3.04 4.94
+1 thread round 3 done 09:25:51 load 1.03 2.14 4.26
+1 thread round 4 done 09:28:46 load 1.04 1.65 3.70
+1 thread round 5 done 09:31:40 load 1.01 1.38 3.24
+1 thread round 6 done 09:34:34 load 1.00 1.20 2.85
+end huge 09:34:34
+== caches 09:34:34
+start l3 09:41:44 load 0.02 0.50 1.95
+l3 round 1 done 09:43:24 load 8.30 3.03 2.70
+l3 round 2 done 09:45:09 load 8.38 4.64 3.32
+l3 round 3 done 09:46:50 load 7.86 5.79 3.89
+l3 round 4 done 09:48:36 load 9.27 6.66 4.39
+l3 round 5 done 09:50:20 load 9.09 7.42 4.91
+l3 round 6 done 09:52:01 load 6.90 7.25 5.12
+end l3 09:52:01

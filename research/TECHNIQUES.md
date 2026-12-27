@@ -51,6 +51,8 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Collect the bits of neighbouring keys before the atomic operation (dense table) | profile | rejected, E083: no effect |
 | | Reuse the memory of the tables between joins | profile | rejected without measurement: our code causes 5 % of the page faults, reading the database file 61 % |
 | Less work after the join | Output chunks that refer to the list of matches | - | rejected, E065: 1 to 2 % slower |
+| | Huge pages for all of DuckDB's memory (allocators of DuckDB and glibc) | E098 | rejected by the measured bound: TPC-H 0.99 to 1.00, shapes not faster, peak memory +6 to +23 %; an extension cannot switch jemalloc's pages |
+| | Huge pages for tables that glibc keeps on small pages | E098 | rejected by the measured bound: query 9 with one thread -1.4 % |
 | Better algorithm by data | Three tables chosen by the keys | - | kept, E067, E072, E073 |
 | Parallelism | Partitioned build | paper | kept, E005 |
 | | Small work packages for the probe | Leis et al. 2014 | kept, E035: 6 to 12 times faster with 16 workers |
@@ -65,24 +67,56 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | Beyond the join | Aggregation on dense keys in arrays, shared by all threads | Barber et al. 2014 | kept as an option, E081: query 18 -60 %, TPC-H -13.1 % |
 | | One loop per kind of column in this aggregation | profile | kept, E084: query 18 -9 % with one thread, -5 % with 16 |
 
-## Open techniques, in the order of the next tests
+## Open techniques, in the order of the next tests (E098, 2026-12-27)
 
-Bound: the largest possible gain, from the profile below or from an experiment. Chance and effort are estimates: high, medium, low.
+Bound: the largest possible gain, from the profile below (share of CPU time, 16 threads unless stated). Chance and effort are estimates: high, medium, low.
+Order: bound times chance, TPC-H first, then the shapes.
 
-| Rank | Technique | Family | Source | Bound | Chance | Effort |
+| Rank | No. | Technique | Bound: TPC-H | Bound: shapes | Chance | Effort |
 |---|---|---|---|---|---|---|
-| 1 | Build of the dense table: place the values with fewer cache misses | fewer cache misses | profile | 0.9 % of TPC-H | medium | medium |
-| 2 | Hash, look up and compact the matches with AVX-512 | SIMD | Polychroniou et al. 2015 | part of 14.8 % of TPC-H; more for small tables | medium | high |
-| 3 | Join and aggregation in one step | less work after the join | Moerkotte and Neumann 2011 | 2.6 % of TPC-H (what is left of the aggregation), mostly without a join below | low | high |
-| 4 | Read build columns only when a later operator needs them | less work after the join | Abadi et al. 2007 | part of 3.8 % (rows and hashing) | medium | high |
-| 5 | Mark joins and anti joins that return the probe side | more queries | - | 1.0 % of TPC-H (all joins that DuckDB still computes) | high | medium |
-| 6 | Keys as 32-bit distance from the smallest key | smaller data | - | joins with sparse keys in a range below 2^32 only | medium | medium |
-| 7 | Interleaved probes that refill finished places | fewer cache misses | Kocberber et al. 2015 | small: most chains have one bucket | low | medium |
-| 8 | Threads and data of one L3 cache kept together | parallelism | - | unknown | low | high |
-| 9 | Build on the other side if that is cheaper | better algorithm | - | unknown; DuckDB chooses the side | low | medium |
-| 10 | Use the new tables in `hash_join` of the library | more programs profit | E067, E072 | none for DuckDB | high | medium |
+| 1 | 62 | Dense aggregation with fewer locked instructions | 3 % (query 18 22 %) | none | medium | low |
+| 2 | 5 | Mark joins (`IN`, `NOT IN`, `EXISTS` under `OR`) | 1.8 % of the operator time with one thread (q22 half) | none | medium | medium |
+| 3 | 63 | Grouped build of the dense table without shared counters | none | `dense_duplicates`, `dense_skewed` 13 to 20 % | medium | medium |
+| 4 | 55 | Probe side ordered by partition, in the extension | part of the probe, 4.8 % | sparse shapes, one thread: about half of 62 to 75 % (E036) | low | high |
+| 5 | 12 | Partition the tuples while they are collected | below 0.25 % | sparse shapes 6 to 14 %, one thread 2 % | medium | medium |
+| 6 | 64 | Unpack packed values without a test per row in memory | below 0.25 % (4 joins) | `dense_orders_three_columns` 11 %, one thread 17 % | high | low |
+| 7 | 65 | Find the runs and add them in one pass | 1.3 % (one thread) | none | medium | low |
+| 8 | 11 | Write the dense table while the rows arrive | part of collect and build, 2.7 % | `dense_orders_three_columns` 35 % | low | high |
+| 9 | 30 | Data and threads of one L3 cache kept together (replaces 8) | 8 % | `dense_duplicates`, `dense_skewed` 30 % | low | high |
+| 10 | 20 | Prefetching in the dense table for keys in random order | 1 % | `dense_duplicates` probe 53 % of one thread, `dense_three_columns` 22 % | low | low |
 
-The sources Barber et al. and Ross are checked and cited in the report. The other names are pointers from memory; check them before citing.
+Next: 62 (E099), 5 (E100), 63 (E101); pass rules in `experiments/098-fresh-bounds/README.md`.
+
+### Bounds of the other open ideas (E098)
+
+| No. | Bound and verdict |
+|---|---|
+| 1 (values of the dense table with fewer misses) | TPC-H 0.7 % (`place_unique_values`), all builds 1.3 %; open, low |
+| 2, 36, 37, 38, 39 (AVX-512, cheaper or SIMD hash, perfect hash, unrolled probe) | all inside the probe (TPC-H 4.8 %), which waits for the bucket line; below 1 % of TPC-H; out |
+| 3 (join and aggregation in one step) | DuckDB's aggregation is 2.5 %, mostly without a join below; low |
+| 4 (read build columns late) | DuckDB's row format is 3.0 %; which values are dropped later was not counted; the shapes need all of them |
+| 6 (32-bit distance keys) | no shape has such keys and TPC-H tuples already take 16 bytes; out |
+| 7, 24, 25, 41 (interleaved probes, fingerprints, fill level, branches) | chains have mostly one bucket and the probe has no branch on the match; out |
+| 9, 28, 50, 51 (build side, predicate transfer, block skipping, join order) | cannot be computed from samples: needs counts of the rows that each change would remove |
+| 10 (new tables in `hash_join` of the library) | none for DuckDB |
+| 13, 44 (populate pages, return memory later) | inside the kernel (14.7 %, mostly reading the file); not separable with hidden kernel addresses |
+| 14 (writes past the cache) | done: the copy into partitions uses streaming stores |
+| 15 (DuckDB's scheduler for the build) | starting threads is kernel time; cannot be computed |
+| 17, 18 (short text in the tuple, keys and values apart) | at most DuckDB's row format, 3.0 %; `sparse_text` row gather 30 %; needs dictionary codes; open, low |
+| 19, 45, 46 (1 GiB pages, huge pages, fewer partitions than the TLB) | huge pages measured: nothing to gain; out |
+| 21, 22 (no prefetch for small tables, no compaction) | instructions only, below 0.5 % of TPC-H; out |
+| 23, 26, 27 (equal neighbours, merge join, table of frequent keys) | the dense probe of sorted keys has few DRAM fills; below 1 % of TPC-H; out |
+| 29 (factorized results) | no TPC-H join returns more rows than its probe side; out |
+| 33, 40 (BOLT, compiled joins) | cannot be computed from these counters |
+| 34 (`min`, `max`, `avg` in the dense aggregation) | no large aggregation of TPC-H left qualifies; out |
+| 42, 43 (compressed or deduplicated build tuples) | at most collect and build, 2.7 % of TPC-H; low |
+| 47, 48, 49 (join left out, early stop, table reused) | DuckDB has the join elimination, semi joins stop early, no two large joins of TPC-H build the same table; out |
+| 52 (several tables in one loop) | part of the copies between joins (`memmove` and string copies below 2 %); low |
+| 53, 54, 56 (adaptive choices, overlapped builds) | cannot be computed; robustness or wall time only |
+| 57 (counters of threads in one line) | the shared counters are the data itself, see 63 |
+| 58, 59 (chunk size, spilling) | fixed by DuckDB, not needed; out |
+| 61 (what Clang does better) | TPC-H the same with Clang (E087); out for TPC-H |
+| 66 (tables below the mmap threshold on huge pages) | measured: query 9 -1.4 % with one thread; out |
 
 ## Pool of further ideas (collected 2026-12-26, by stage, not bounded yet)
 
@@ -140,22 +174,27 @@ code and profiles.
 | 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
 | 61 | Compiler | Write into the code what Clang does better than GCC | E087 | open for the rest of the gap: wide tuples, and a small part for dense duplicates (E089) |
+| 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | 65 % of the samples of `Sink`; sorted keys rarely share a group between threads |
+| 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd` |
+| 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values` |
+| 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop |
+| 66 | Address translation | Tables below the mmap threshold on huge pages | E098 | 55 % of the TLB misses of query 9 with one thread, but only 1.4 % of its time |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.
 
-## Bounds from the profile of the 22 TPC-H queries (2026-12-26, state of E081, both settings on, scale factor 10, 16 threads)
+## Bounds from the profile of the 22 TPC-H queries (2026-12-27, state of E096, both settings on, scale factor 10, 16 threads)
 
-Raw data: `experiments/084-dense-aggregate-loops/raw/profile-before/`. The classes come from the names of the functions, so they are approximate. The column "E078" is
-the profile before (`experiments/078-right-semi-anti-join/raw/profile/`). The shares of the other parts grow, because the total time got smaller.
+Raw data: `experiments/098-fresh-bounds/raw/results/`; class names by `experiments/098-fresh-bounds/raw/classify.py`, so they are approximate. The shapes
+and each query are in `experiments/098-fresh-bounds/README.md`.
 
-| Part of the CPU time | E078 | E081 | What it bounds |
-|---|---|---|---|
-| Scan and decompression | 22.3 % | 25.6 % | nothing here; only fewer scanned rows help |
-| Kernel | 13.3 % | 16.1 % | page faults, mostly from reading the file |
-| Our joins and aggregation | 8.5 % | 14.8 % | aggregation input 5.2 % (E084), probe 2.9 %, build of the dense table 1.5 %, key packing 0.9 % |
-| Filters that joins send to the scans | 5.9 % | 6.3 % | nothing known: the filters are exact already |
-| DuckDB's row format and hashing | 9.9 % | 3.8 % | queries 10, 16 and 22 |
-| DuckDB's aggregation | 10.1 % | 2.6 % | mostly query 1, with 4 groups |
-| DuckDB's joins | 1.2 % | 1.0 % | queries 16, 20, 22 |
-| Other | 28.8 % | 29.8 % | strings, comparisons, copies |
+| Part of the CPU time | E078 | E081 | E096 | E096, 1 thread | What it bounds |
+|---|---|---|---|---|---|
+| Scan and decompression | 22.3 % | 25.6 % | 24.9 % | 28.3 % | nothing here; only fewer scanned rows help |
+| Kernel | 13.3 % | 16.1 % | 14.7 % | 10.0 % | page faults, mostly from reading the file |
+| Our joins and aggregation | 8.5 % | 14.8 % | 14.2 % | 12.6 % | dense aggregation 6.6 %, probe 4.8 %, collect 1.4 %, build 1.3 % |
+| Filters that joins send to the scans | 5.9 % | 6.3 % | 6.3 % | 7.2 % | nothing known: the filters are exact already |
+| DuckDB's row format and hashing | 9.9 % | 3.8 % | 3.0 % | 2.3 % | queries 10, 16 and 22 |
+| DuckDB's aggregation | 10.1 % | 2.6 % | 2.5 % | 2.7 % | mostly query 1, with 4 groups |
+| DuckDB's joins | 1.2 % | 1.0 % | 1.0 % | 1.1 % | mark joins (q16, q20, q22), a left join (q13) |
+| Other | 28.8 % | 29.8 % | 33.3 % | 35.8 % | strings, comparisons, filters of the scans, copies |
