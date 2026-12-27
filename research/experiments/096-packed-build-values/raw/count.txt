@@ -1,0 +1,88 @@
+== sparse_one_column
+E096 narrow rows=8000000 row_columns=0 keys=0 V:BIGINT:0:7999999:nulls=0
+== sparse_one_null
+E096 narrow rows=8000000 row_columns=0 keys=0 V:BIGINT:0:7999999:nulls=1
+== sparse_three_columns
+E096 wide rows=8000000 row_columns=0 keys=0 V:BIGINT:0:7999999:nulls=0 V:BIGINT:0:23999997:nulls=0 V:BIGINT:0:39999995:nulls=0
+== sparse_text
+E096 narrow rows=8000000 row_columns=1 keys=0 R:VARCHAR
+== sparse_ten_percent_match
+E096 narrow rows=8000000 row_columns=0 keys=0 V:INTEGER:0:7999999:nulls=0
+== sparse_duplicates
+E096 narrow rows=4000000 row_columns=0 keys=0 V:BIGINT:0:31999986:nulls=0
+== dense_duplicates
+E096 narrow rows=4000000 row_columns=0 keys=0 V:BIGINT:0:31999986:nulls=0
+== dense_skewed
+E096 narrow rows=3999995 row_columns=0 keys=0 V:BIGINT:0:31999986:nulls=0
+== dense_three_columns
+E096 narrow rows=2000000 row_columns=3 keys=0 R:DECIMAL(15,2) R:INTEGER R:VARCHAR
+== dense_orders_three_columns
+E096 wide rows=15000000 row_columns=0 keys=0 V:DECIMAL(15,2):83805:55882256:nulls=0 V:BIGINT:1:1499999:nulls=0 V:INTEGER:0:0:nulls=0
+== tpch1
+== tpch2
+E096 narrow rows=1 row_columns=0 keys=1
+E096 narrow rows=5 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=7854 row_columns=1 keys=1 R:VARCHAR
+E096 narrow rows=20033 row_columns=6 keys=0 R:DECIMAL(15,2) R:VARCHAR R:VARCHAR R:VARCHAR R:VARCHAR R:VARCHAR
+== tpch3
+E096 narrow rows=300275 row_columns=0 keys=1
+E096 wide rows=1461923 row_columns=0 keys=1 V:DATE:8035:9203:nulls=0 V:INTEGER:0:0:nulls=0
+== tpch4
+== tpch5
+E096 narrow rows=1 row_columns=0 keys=1
+E096 narrow rows=5 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=100000 row_columns=0 keys=2
+E096 narrow rows=300270 row_columns=2 keys=0 R:INTEGER R:VARCHAR
+E096 narrow rows=456771 row_columns=2 keys=0 R:INTEGER R:VARCHAR
+== tpch6
+== tpch7
+E096 narrow rows=2 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=2 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=8010 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=1460257 row_columns=4 keys=0 R:DATE R:DECIMAL(15,2) R:DECIMAL(15,2) R:UHUGEINT
+== tpch8
+E096 narrow rows=1 row_columns=0 keys=1
+E096 narrow rows=25 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=5 row_columns=0 keys=1 V:INTEGER:1:1:nulls=0
+E096 narrow rows=13452 row_columns=0 keys=1
+E096 wide rows=403487 row_columns=0 keys=0 V:BIGINT:2:99998:nulls=0 V:DECIMAL(15,2):90994:10464550:nulls=0 V:DECIMAL(15,2):0:10:nulls=0
+E096 narrow rows=122404 row_columns=4 keys=0 R:DATE R:BIGINT R:DECIMAL(15,2) R:DECIMAL(15,2)
+E096 wide rows=24254 row_columns=0 keys=0 V:DATE:9131:9861:nulls=0 V:DECIMAL(15,2):91995:10319500:nulls=0 V:DECIMAL(15,2):0:10:nulls=0
+== tpch9
+E096 narrow rows=25 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=108782 row_columns=0 keys=1
+E096 narrow rows=100000 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=435128 row_columns=2 keys=0 R:DECIMAL(15,2) R:UHUGEINT
+E096 narrow rows=15000000 row_columns=0 keys=0 V:DATE:8035:10440:nulls=0
+== tpch10
+E096 narrow rows=25 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=573157 row_columns=0 keys=0 V:INTEGER:3:59999971:nulls=0
+E096 narrow rows=573157 row_columns=7 keys=0 R:INTEGER R:VARCHAR R:DECIMAL(15,2) R:UHUGEINT R:VARCHAR R:VARCHAR R:UHUGEINT
+== tpch11
+E096 narrow rows=1 row_columns=0 keys=1
+E096 wide rows=4049 row_columns=0 keys=1 V:INTEGER:7:7:nulls=0 V:INTEGER:7:7:nulls=0
+== tpch12
+E096 narrow rows=310803 row_columns=0 keys=0 V:UBIGINT:5566811205172985860:6001127111417397252:nulls=0
+== tpch13
+== tpch14
+E096 narrow rows=2000000 row_columns=1 keys=0 R:VARCHAR
+== tpch15
+E096 narrow rows=1 row_columns=1 keys=0 R:DECIMAL(38,4)
+== tpch16
+E096 narrow rows=296824 row_columns=3 keys=0 R:VARCHAR R:VARCHAR R:INTEGER
+== tpch17
+E096 narrow rows=2044 row_columns=0 keys=1
+E096 narrow rows=2044 row_columns=0 keys=0
+== tpch18
+E096 narrow rows=624 row_columns=1 keys=0 R:AGGREGATE_STATE
+E096 narrow rows=624 row_columns=4 keys=0 R:BIGINT R:DATE R:DECIMAL(15,2) R:AGGREGATE_STATE
+== tpch19
+== tpch20
+E096 narrow rows=1 row_columns=0 keys=1
+E096 narrow rows=86204 row_columns=0 keys=0
+== tpch21
+E096 narrow rows=1 row_columns=0 keys=1
+E096 narrow rows=4010 row_columns=1 keys=0 R:VARCHAR
+E096 narrow rows=81045 row_columns=1 keys=0 R:VARCHAR
+== tpch22
+E096 narrow rows=190691 row_columns=0 keys=0
