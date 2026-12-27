@@ -1,0 +1,10 @@
+# main before E104
+pack_values/in_l2_median             10.0 us         10.0 us            3 items_per_second=408.256M/s
+pack_values/beyond_l2_median         1880 us         1879 us            3 items_per_second=383.473M/s
+unpack_values/in_l2_median           4.62 us         4.62 us            3 items_per_second=887.331M/s
+unpack_values/beyond_l2_median        815 us          815 us            3 items_per_second=883.937M/s
+# with E104
+pack_values/in_l2_median             6.62 us         6.62 us            3 items_per_second=618.933M/s
+pack_values/beyond_l2_median         1312 us         1312 us            3 items_per_second=549.435M/s
+unpack_values/in_l2_median          0.745 us        0.745 us            3 items_per_second=5.50022G/s
+unpack_values/beyond_l2_median        153 us          153 us            3 items_per_second=4.6984G/s

@@ -531,6 +531,13 @@ A throwaway with plain additions and writes (4 locked instructions left in `Sink
 median of 5 % on query 18, so no correct design was measured and the source is unchanged; the noise does not exclude a true gain above 5 %. E098 had read 22 % from the samples behind the locked instructions; such samples are not a bound for them.
 `experiments/099-aggregate-without-locks/`.
 
+## E100 Cheaper unpacking of packed values (2026-12-27): not kept, one shape 0.02 points over the limit
+
+A loop without a branch that GCC vectorizes, NULL in a second loop only where a column holds NULL, one range check per chunk instead of per value:
+`dense_orders_three_columns` -17.8 % with 1 thread and -8.2 % with 16, TPC-H 1.000 and 0.999, memory unchanged, comparisons and sanitizers clean. The fixed rule
+allows 2 % loss per shape with 1 thread, and `sparse_text` lost 2.02 %. That shape does not run the changed code, and it is 1.8 % slower with our operators
+switched off too, so this looks like code placement (E092). The source is unchanged, the change is in `experiments/100-cheaper-unpacking/raw/e100.patch`.
+
 ## E101 Fill level of the bucket table (2026-12-27): no variant kept
 
 Count first: no join of the ten shapes or of TPC-H fails by a long chain, and `sparse_three_columns` uses the bucket table (fill level 0.477, 1.16
@@ -555,3 +562,15 @@ the time (1 and 16 threads); with one in ten matching 2.35 and 2.29 times as lon
 table's Bloom filter rejects it. Error of the setup: with `join_order` off, the plan had no filter on the probe scan, so all probe rows reached the
 table. Lessons: a fuller bucket table is bad at misses; check that a setting that pins the plan does not remove other parts of it.
 `experiments/103-longer-narrow-chains/`.
+
+## E105 Mark joins (2026-12-27): closed by the count, no code
+
+The six mark joins of TPC-H are in q16, q20 and q22; the two largest of q22 compare a 2-byte string, which our joins cannot take. With integer keys only, a free
+join would save about 8 % of q22 with one thread (the rule asked for 10) and about 6 % of q20 and q22 together (5, which would need more than 80 % of DuckDB's
+join cycles gone). Not built. New open idea 67: short string keys as integers. `experiments/105-mark-joins-count/`.
+
+## E104 Cheaper unpacking over five code layouts (2026-12-27): kept
+
+E100's change, both sources built in five placements of the code (unused padding in front of each file of the extension): `dense_orders_three_columns` -17.5 % with
+1 thread and -10.4 % with 16, faster in every layout; no other shape more than 0.32 % slower. `sparse_text`, over the limit in E100 by 0.02 points, is -0.20 % with
+1 thread: that loss came from the placement of one binary. `experiments/104-unpacking-code-layouts/`.

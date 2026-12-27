@@ -1,10 +1,11 @@
 #include "tuple_values.h"
 
-#include <algorithm>    // std::ranges::any_of, std::ranges::transform
+#include <algorithm>    // std::max, std::ranges::any_of, std::ranges::transform
 #include <atomic>       // std::atomic, std::memory_order_relaxed
 #include <bit>          // std::bit_cast
 #include <cassert>      // assert
 #include <concepts>     // std::same_as
+#include <expected>     // std::unexpected
 #include <ranges>       // std::views::zip
 #include <type_traits>  // std::is_integral_v
 
@@ -93,45 +94,72 @@ std::vector<std::size_t> write_tuple_values(const duckdb::Vector& column, const 
 }
 
 //______________________________________________________________________________________________________________________
-bool write_packed_values(const duckdb::Vector& column, const duckdb::SelectionVector& rows, const PackedColumn& place,
-                         std::span<NarrowTuple> tuples) {
-  bool are_all_in_range = true;
+std::expected<NullPresence, ValueOutOfRange> write_packed_values(const duckdb::Vector& column,
+                                                                 const duckdb::SelectionVector& rows,
+                                                                 const PackedColumn& place,
+                                                                 std::span<NarrowTuple> tuples) {
+  // The largest distance of a value from the smallest one of the range. One check after the loop replaces one per
+  // value: if this distance is inside of the range, all are.
+  std::uint64_t largest_distance = 0;
+  NullPresence nulls = NullPresence::kNone;
   duckdb::UnifiedVectorFormat values{};
   column.ToUnifiedFormat(values);
   call_with_value_type(column.GetType().InternalType(), [&]<typename T>() {
-    // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
-    const T* const value_data = duckdb::UnifiedVectorFormat::GetData<T>(values);
-    std::size_t tuple_index = 0;
-    for (NarrowTuple& tuple : tuples) {
-      const duckdb::idx_t row_index = values.sel->get_index(rows.get_index(tuple_index));
-      ++tuple_index;
-      // The memory of a NULL can be uninitialized, so it is not read.
-      if (!values.validity.RowIsValid(row_index)) {
-        tuple.payload.bits |= place.encode_null();
-        continue;
+    if constexpr (std::is_integral_v<T>) {
+      // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
+      const T* const value_data = duckdb::UnifiedVectorFormat::GetData<T>(values);
+      const auto pack = [&](std::size_t value_index, NarrowTuple& tuple) {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+        const std::uint64_t distance = place.measure_distance(convert_to_payload(value_data[value_index]));
+        largest_distance = std::max(largest_distance, distance);
+        tuple.payload.bits |= place.encode_distance(distance);
+      };
+      std::size_t tuple_index = 0;
+      if (!values.validity.CanHaveNull()) {
+        for (NarrowTuple& tuple : tuples) {
+          pack(values.sel->get_index(rows.get_index(tuple_index)), tuple);
+          ++tuple_index;
+        }
+        return;
       }
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-      const std::optional<std::uint64_t> code = place.encode_value(convert_to_payload(value_data[row_index]));
-      are_all_in_range = are_all_in_range && code.has_value();
-      tuple.payload.bits |= code.value_or(0);
+      for (NarrowTuple& tuple : tuples) {
+        const duckdb::idx_t value_index = values.sel->get_index(rows.get_index(tuple_index));
+        ++tuple_index;
+        // The memory of a NULL can be uninitialized, so it is not read.
+        if (!values.validity.RowIsValid(value_index)) {
+          tuple.payload.bits |= place.encode_null();
+          nulls = NullPresence::kSome;
+          continue;
+        }
+        pack(value_index, tuple);
+      }
+    } else {
+      assert(false && "`PackedLayout` is chosen for integer columns only.");
     }
   });
-  return are_all_in_range;
+  if (!place.contains_distance(largest_distance)) {
+    return std::unexpected{ValueOutOfRange{}};
+  }
+  return nulls;
 }
 
 //______________________________________________________________________________________________________________________
-void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, duckdb::Vector& result) {
+void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, NullPresence nulls,
+                        duckdb::Vector& result) {
   assert(words.size() <= STANDARD_VECTOR_SIZE && "The values must fit into one vector.");
   call_with_value_type(result.GetType().InternalType(), [&]<typename T>() {
-    const std::span<T> values{duckdb::FlatVector::GetDataMutable<T>(result), words.size()};
-    duckdb::idx_t row_index = 0;
-    for (const auto& [word, value] : std::views::zip(words, values)) {
-      const std::optional<std::uint64_t> bits = place.decode(word);
-      value = convert_to_value<T>(bits.value_or(0));
-      if (!bits.has_value()) {
-        duckdb::FlatVector::SetNull(result, row_index, true);
+    if constexpr (std::is_integral_v<T>) {
+      const std::span<T> values{duckdb::FlatVector::GetDataMutable<T>(result), words.size()};
+      place.decode_values(words, values);
+      if (nulls == NullPresence::kSome) {
+        place.visit_nulls(words, [&result, values](std::size_t row_index) {
+          // Nothing reads the value of a NULL, but 0 is a legal value of every type, also of an index into a list.
+          values[row_index] = T{};
+          duckdb::FlatVector::SetNull(result, row_index, true);
+        });
       }
-      ++row_index;
+    } else {
+      assert(false && "`PackedLayout` is chosen for integer columns only.");
     }
   });
   duckdb::FlatVector::SetSize(result, words.size());

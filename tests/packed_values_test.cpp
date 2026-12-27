@@ -35,6 +35,27 @@ PackingRejection get_rejection(std::span<const std::optional<ValueRange>> ranges
 }
 
 //______________________________________________________________________________________
+// Return the bits of `column` that stand for `value`, or nothing if `value` is outside of the range.
+std::optional<std::uint64_t> encode_value(const PackedColumn& column, std::uint64_t value) {
+  const std::uint64_t distance = column.measure_distance(value);
+  if (!column.contains_distance(distance)) {
+    return std::nullopt;
+  }
+  return column.encode_distance(distance);
+}
+
+//______________________________________________________________________________________
+// Return the value that `word` holds in `column`, or nothing for NULL.
+std::optional<std::uint64_t> decode_word(const PackedColumn& column, std::uint64_t word) {
+  const std::array words{word};
+  std::array<std::uint64_t, 1> values{};
+  column.decode_values<std::uint64_t>(words, values);
+  bool is_null = false;
+  column.visit_nulls(words, [&is_null](std::size_t /*word_index*/) { is_null = true; });
+  return is_null ? std::nullopt : std::optional{values.front()};
+}
+
+//______________________________________________________________________________________
 // Return the word that holds `values`, one per column of `layout`, where nothing stands for NULL. Return nothing if a
 // column rejects its value or if two columns use the same bit.
 std::optional<std::uint64_t> encode_word(const PackedLayout& layout,
@@ -42,7 +63,7 @@ std::optional<std::uint64_t> encode_word(const PackedLayout& layout,
   std::uint64_t word = 0;
   for (auto&& [column, value] : std::views::zip(layout.get_columns(), values)) {
     const std::optional<std::uint64_t> code =
-        value.has_value() ? column.encode_value(*value) : std::optional{column.encode_null()};
+        value.has_value() ? encode_value(column, *value) : std::optional{column.encode_null()};
     if (!code.has_value() || (word & *code) != 0U) {
       return std::nullopt;
     }
@@ -60,7 +81,7 @@ void expect_round_trip(const PackedLayout& layout, std::span<const std::optional
     FAIL() << "A column rejected its value, or two columns use the same bit.";
   }
   for (auto&& [column, value] : std::views::zip(layout.get_columns(), values)) {
-    EXPECT_EQ(column.decode(*word), value);
+    EXPECT_EQ(decode_word(column, *word), value);
   }
 }
 
@@ -82,12 +103,78 @@ TEST(PackedValues, RejectsValuesOutsideOfTheRange) {
   ASSERT_TRUE(layout.has_value());
   const PackedColumn& signed_column = layout->get_columns().front();
   const PackedColumn& single_value_column = layout->get_columns().back();
-  EXPECT_FALSE(signed_column.encode_value(to_bits(-6)).has_value());
-  EXPECT_FALSE(signed_column.encode_value(to_bits(6)).has_value());
-  EXPECT_FALSE(signed_column.encode_value(to_bits(std::numeric_limits<std::int64_t>::min())).has_value());
-  EXPECT_FALSE(single_value_column.encode_value(99).has_value());
-  EXPECT_FALSE(single_value_column.encode_value(101).has_value());
-  EXPECT_TRUE(single_value_column.encode_value(100).has_value());
+  EXPECT_FALSE(encode_value(signed_column, to_bits(-6)).has_value());
+  EXPECT_FALSE(encode_value(signed_column, to_bits(6)).has_value());
+  EXPECT_FALSE(encode_value(signed_column, to_bits(std::numeric_limits<std::int64_t>::min())).has_value());
+  EXPECT_FALSE(encode_value(single_value_column, 99).has_value());
+  EXPECT_FALSE(encode_value(single_value_column, 101).has_value());
+  EXPECT_TRUE(encode_value(single_value_column, 100).has_value());
+}
+
+//______________________________________________________________________________________
+// Check that `column` reads out of `words` NULL at every third place and `smallest_value + distances[i]` at every other
+// place `i`.
+template <typename T, std::size_t WordCount>
+void expect_decoded(const PackedColumn& column, const std::array<std::uint64_t, WordCount>& words,
+                    std::uint64_t smallest_value, const std::array<std::uint64_t, WordCount>& distances) {
+  std::array<T, WordCount> values{};
+  column.decode_values<T>(words, values);
+  std::array<bool, WordCount> is_null{};
+  column.visit_nulls(words, [&is_null](std::size_t null_index) { is_null.at(null_index) = true; });
+  std::size_t word_index = 0;
+  for (const auto& [value, distance, null_found] : std::views::zip(values, distances, is_null)) {
+    EXPECT_EQ(null_found, word_index % 3 == 2) << "word " << word_index;
+    if (!null_found) {
+      EXPECT_EQ(value, static_cast<T>(smallest_value + distance)) << "word " << word_index;
+    }
+    ++word_index;
+  }
+}
+
+//______________________________________________________________________________________
+// Check that a column of the values from the smallest to the largest number of `T` comes back out of many words at
+// once, with NULL at every third place, next to a column of one bit.
+template <typename T>
+void expect_column_of_type() {
+  constexpr auto kSmallest = static_cast<std::uint64_t>(std::int64_t{std::numeric_limits<T>::min()});
+  constexpr std::uint64_t kSpan = static_cast<std::uint64_t>(std::int64_t{std::numeric_limits<T>::max()}) - kSmallest;
+  const std::array ranges{std::optional{ValueRange{.smallest_value = 0, .span = 0}},
+                          std::optional{ValueRange{.smallest_value = kSmallest, .span = kSpan}}};
+  const auto layout = PackedLayout::try_create(ranges);
+  ASSERT_TRUE(layout.has_value());
+  const PackedColumn& column = layout->get_columns().back();
+  constexpr std::size_t kWordCount = 100;  // More than one vector register holds, and a rest.
+  std::array<std::uint64_t, kWordCount> words{};
+  std::array<std::uint64_t, kWordCount> distances{};
+  std::size_t word_index = 0;
+  for (auto&& [word, distance] : std::views::zip(words, distances)) {
+    // Both ends of the range, and numbers in between.
+    distance = word_index % 2 == 0 ? word_index % (kSpan + 1) : kSpan - (word_index % (kSpan + 1));
+    word = word_index % 3 == 2 ? column.encode_null() : column.encode_distance(distance);
+    ++word_index;
+  }
+  expect_decoded<T>(column, words, kSmallest, distances);
+}
+
+TEST(PackedValues, DecodesManyWordsOfEveryType) {
+  expect_column_of_type<bool>();
+  expect_column_of_type<std::int8_t>();
+  expect_column_of_type<std::uint8_t>();
+  expect_column_of_type<std::int16_t>();
+  expect_column_of_type<std::uint16_t>();
+  expect_column_of_type<std::int32_t>();
+  expect_column_of_type<std::uint32_t>();
+}
+
+TEST(PackedValues, DecodesTheEndsOfSixtyFourBits) {
+  constexpr std::int64_t kSmallest = std::numeric_limits<std::int64_t>::min();
+  constexpr std::int64_t kLargest = std::numeric_limits<std::int64_t>::max();
+  const std::array ranges{make_range(kSmallest, kSmallest + 1000), make_range(kLargest - 1000, kLargest)};
+  const auto layout = PackedLayout::try_create(ranges);
+  ASSERT_TRUE(layout.has_value());
+  expect_round_trip(*layout, std::array<std::optional<std::uint64_t>, 2>{to_bits(kSmallest), to_bits(kLargest)});
+  expect_round_trip(*layout,
+                    std::array<std::optional<std::uint64_t>, 2>{to_bits(kSmallest + 1000), to_bits(kLargest - 1000)});
 }
 
 TEST(PackedValues, FillsAllSixtyFourBits) {

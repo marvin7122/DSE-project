@@ -1,0 +1,491 @@
+diff --git a/duckdb_extension/README.md b/duckdb_extension/README.md
+index 42f1ff3..7f03d3e 100644
+--- a/duckdb_extension/README.md
++++ b/duckdb_extension/README.md
+@@ -29,7 +29,7 @@ cmake --build duckdb/build
+ duckdb_extension/test/compare_joins.sh duckdb/build/duckdb /tmp/unchained-test
+ ```
+ 
+-The test runs 104 queries for joins, 9 that change tables (`changes.txt`), 24 for aggregations, and the 22 TPC-H queries for both, each with 1 and 8 threads and with the replacement on and off.
++The test runs 107 queries for joins, 9 that change tables (`changes.txt`), 24 for aggregations, and the 22 TPC-H queries for both, each with 1 and 8 threads and with the replacement on and off.
+ It compares the results and, for the first two groups, the number of replaced operators. `make daily` does not build the extension.
+ 
+ ## How it works
+diff --git a/duckdb_extension/src/physical_unchained_join.cpp b/duckdb_extension/src/physical_unchained_join.cpp
+index d1b31c2..3901fc0 100644
+--- a/duckdb_extension/src/physical_unchained_join.cpp
++++ b/duckdb_extension/src/physical_unchained_join.cpp
+@@ -104,6 +104,8 @@ struct BuildSideState : public duckdb::GlobalSinkState {
+   std::optional<KeyRange> key_range{};  // The range of the keys of all tuples; empty if there is none.
+   // `null_positions[v]` = the tuples whose value `v` is NULL.
+   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
++  // `packed_nulls[c]` = whether a tuple holds NULL in column `c` of the packed layout.
++  std::array<NullPresence, kLargestPackedColumnCount> packed_nulls{};
+   // `null_markers[v]` = the number that stands for NULL in value `v`, if a tuple has NULL there.
+   std::array<std::optional<Payload>, kValueCount<Tuple>> null_markers{};
+   duckdb::unique_ptr<duckdb::JoinFilterGlobalState> filter_state{};  // The key range; null if no scan can be filtered.
+@@ -127,6 +129,8 @@ struct BuildPartState : public duckdb::LocalSinkState {
+   std::optional<KeyRange> key_range{};        // The range of the keys of all tuples; empty if there is none.
+   // `null_positions[v]` = the tuples whose value `v` is NULL.
+   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
++  // `packed_nulls[c]` = whether a tuple holds NULL in column `c` of the packed layout.
++  std::array<NullPresence, kLargestPackedColumnCount> packed_nulls{};
+   PackedKeys packed_keys{};  // The keys of the current chunk if there are several key columns.
+   // Holds the keys of the current chunk that are not NULL, at the front; the rest of the list is unused.
+   std::vector<JoinKey> chunk_keys = std::vector<JoinKey>(STANDARD_VECTOR_SIZE);
+@@ -447,13 +451,16 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
+   const bool is_packed = std::same_as<Tuple, NarrowTuple> && build_output_.packed_layout.has_value();
+   if constexpr (std::same_as<Tuple, NarrowTuple>) {
+     if (is_packed) {
+-      for (const auto& [value_column, place] :
+-           std::views::zip(build_output_.value_columns, build_output_.packed_layout->get_columns())) {
++      for (auto&& [value_column, place, column_nulls] : std::views::zip(
++               build_output_.value_columns, build_output_.packed_layout->get_columns(), part.packed_nulls)) {
+         // The ranges come from DuckDB's statistics. A value outside of them would change the other values of the word.
+-        if (!write_packed_values(chunk.data[value_column.input_column], part.chunk_rows, place, new_tuples)) {
++        const std::expected<NullPresence, ValueOutOfRange> chunk_nulls =
++            write_packed_values(chunk.data[value_column.input_column], part.chunk_rows, place, new_tuples);
++        if (!chunk_nulls.has_value()) {
+           throw duckdb::InvalidInputException(
+               "unchained join: a value of the build side is outside of the range of its column statistics");
+         }
++        column_nulls = std::max(column_nulls, *chunk_nulls);
+       }
+     }
+   }
+@@ -509,6 +516,9 @@ duckdb::SinkCombineResultType PhysicalUnchainedJoin<Tuple>::Combine(duckdb::Exec
+                              return position;
+                            });
+   }
++  std::ranges::transform(
++      part.packed_nulls, build_side.packed_nulls, build_side.packed_nulls.begin(),
++      [](NullPresence part_nulls, NullPresence all_nulls) { return std::max(part_nulls, all_nulls); });
+   build_side.tuple_blocks.take_blocks_of(part.tuple_blocks);
+   return duckdb::SinkCombineResultType::FINISHED;
+ }
+@@ -604,9 +614,9 @@ duckdb::OperatorResultType PhysicalUnchainedJoin<Tuple>::ExecuteInternal(duckdb:
+     if (build_output_.packed_layout.has_value()) {
+       const std::span<const std::uint64_t> words =
+           std::span{state.matched_values.front()}.subspan(first_match, match_count);
+-      for (const auto& [value_column, place] :
+-           std::views::zip(build_output_.value_columns, build_output_.packed_layout->get_columns())) {
+-        read_packed_values(words, place, chunk.data[value_column.output_column]);
++      for (const auto& [value_column, place, column_nulls] : std::views::zip(
++               build_output_.value_columns, build_output_.packed_layout->get_columns(), build_side.packed_nulls)) {
++        read_packed_values(words, place, column_nulls, chunk.data[value_column.output_column]);
+       }
+     } else {
+       for (const auto& [value_column, value_list, null_marker] :
+diff --git a/duckdb_extension/src/tuple_values.cpp b/duckdb_extension/src/tuple_values.cpp
+index 274e31f..92ecfdf 100644
+--- a/duckdb_extension/src/tuple_values.cpp
++++ b/duckdb_extension/src/tuple_values.cpp
+@@ -1,10 +1,11 @@
+ #include "tuple_values.h"
+ 
+-#include <algorithm>    // std::ranges::any_of, std::ranges::transform
++#include <algorithm>    // std::max, std::ranges::any_of, std::ranges::transform
+ #include <atomic>       // std::atomic, std::memory_order_relaxed
+ #include <bit>          // std::bit_cast
+ #include <cassert>      // assert
+ #include <concepts>     // std::same_as
++#include <expected>     // std::unexpected
+ #include <ranges>       // std::views::zip
+ #include <type_traits>  // std::is_integral_v
+ 
+@@ -93,45 +94,72 @@ std::vector<std::size_t> write_tuple_values(const duckdb::Vector& column, const
+ }
+ 
+ //______________________________________________________________________________________________________________________
+-bool write_packed_values(const duckdb::Vector& column, const duckdb::SelectionVector& rows, const PackedColumn& place,
+-                         std::span<NarrowTuple> tuples) {
+-  bool are_all_in_range = true;
++std::expected<NullPresence, ValueOutOfRange> write_packed_values(const duckdb::Vector& column,
++                                                                 const duckdb::SelectionVector& rows,
++                                                                 const PackedColumn& place,
++                                                                 std::span<NarrowTuple> tuples) {
++  // The largest distance of a value from the smallest one of the range. One check after the loop replaces one per
++  // value: if this distance is inside of the range, all are.
++  std::uint64_t largest_distance = 0;
++  NullPresence nulls = NullPresence::kNone;
+   duckdb::UnifiedVectorFormat values{};
+   column.ToUnifiedFormat(values);
+   call_with_value_type(column.GetType().InternalType(), [&]<typename T>() {
+-    // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
+-    const T* const value_data = duckdb::UnifiedVectorFormat::GetData<T>(values);
+-    std::size_t tuple_index = 0;
+-    for (NarrowTuple& tuple : tuples) {
+-      const duckdb::idx_t row_index = values.sel->get_index(rows.get_index(tuple_index));
+-      ++tuple_index;
+-      // The memory of a NULL can be uninitialized, so it is not read.
+-      if (!values.validity.RowIsValid(row_index)) {
+-        tuple.payload.bits |= place.encode_null();
+-        continue;
++    if constexpr (std::is_integral_v<T>) {
++      // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
++      const T* const value_data = duckdb::UnifiedVectorFormat::GetData<T>(values);
++      const auto pack = [&](std::size_t value_index, NarrowTuple& tuple) {
++        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
++        const std::uint64_t distance = place.measure_distance(convert_to_payload(value_data[value_index]));
++        largest_distance = std::max(largest_distance, distance);
++        tuple.payload.bits |= place.encode_distance(distance);
++      };
++      std::size_t tuple_index = 0;
++      if (!values.validity.CanHaveNull()) {
++        for (NarrowTuple& tuple : tuples) {
++          pack(values.sel->get_index(rows.get_index(tuple_index)), tuple);
++          ++tuple_index;
++        }
++        return;
+       }
+-      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+-      const std::optional<std::uint64_t> code = place.encode_value(convert_to_payload(value_data[row_index]));
+-      are_all_in_range = are_all_in_range && code.has_value();
+-      tuple.payload.bits |= code.value_or(0);
++      for (NarrowTuple& tuple : tuples) {
++        const duckdb::idx_t value_index = values.sel->get_index(rows.get_index(tuple_index));
++        ++tuple_index;
++        // The memory of a NULL can be uninitialized, so it is not read.
++        if (!values.validity.RowIsValid(value_index)) {
++          tuple.payload.bits |= place.encode_null();
++          nulls = NullPresence::kSome;
++          continue;
++        }
++        pack(value_index, tuple);
++      }
++    } else {
++      assert(false && "`PackedLayout` is chosen for integer columns only.");
+     }
+   });
+-  return are_all_in_range;
++  if (!place.contains_distance(largest_distance)) {
++    return std::unexpected{ValueOutOfRange{}};
++  }
++  return nulls;
+ }
+ 
+ //______________________________________________________________________________________________________________________
+-void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, duckdb::Vector& result) {
++void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, NullPresence nulls,
++                        duckdb::Vector& result) {
+   assert(words.size() <= STANDARD_VECTOR_SIZE && "The values must fit into one vector.");
+   call_with_value_type(result.GetType().InternalType(), [&]<typename T>() {
+-    const std::span<T> values{duckdb::FlatVector::GetDataMutable<T>(result), words.size()};
+-    duckdb::idx_t row_index = 0;
+-    for (const auto& [word, value] : std::views::zip(words, values)) {
+-      const std::optional<std::uint64_t> bits = place.decode(word);
+-      value = convert_to_value<T>(bits.value_or(0));
+-      if (!bits.has_value()) {
+-        duckdb::FlatVector::SetNull(result, row_index, true);
++    if constexpr (std::is_integral_v<T>) {
++      const std::span<T> values{duckdb::FlatVector::GetDataMutable<T>(result), words.size()};
++      place.decode_values(words, values);
++      if (nulls == NullPresence::kSome) {
++        place.visit_nulls(words, [&result, values](std::size_t row_index) {
++          // Nothing reads the value of a NULL, but 0 is a legal value of every type, also of an index into a list.
++          values[row_index] = T{};
++          duckdb::FlatVector::SetNull(result, row_index, true);
++        });
+       }
+-      ++row_index;
++    } else {
++      assert(false && "`PackedLayout` is chosen for integer columns only.");
+     }
+   });
+   duckdb::FlatVector::SetSize(result, words.size());
+diff --git a/duckdb_extension/src/tuple_values.h b/duckdb_extension/src/tuple_values.h
+index 871777b..ee73644 100644
+--- a/duckdb_extension/src/tuple_values.h
++++ b/duckdb_extension/src/tuple_values.h
+@@ -3,6 +3,7 @@
+ 
+ #include <cstddef>   // std::size_t
+ #include <cstdint>   // std::uint64_t
++#include <expected>  // std::expected
+ #include <optional>  // std::optional
+ #include <span>      // std::span
+ #include <vector>    // std::vector
+@@ -10,7 +11,7 @@
+ #include "duckdb.hpp"
+ #include "join_tuple.h"     // dse::JoinKey, dse::Payload
+ #include "key_types.h"      // dse::NarrowTuple
+-#include "packed_values.h"  // dse::PackedColumn
++#include "packed_values.h"  // dse::NullPresence, dse::PackedColumn
+ #include "worker_team.h"    // dse::WorkerTeam
+ 
+ namespace dse {
+@@ -34,18 +35,24 @@ template <typename Tuple>
+                                                           const duckdb::SelectionVector& rows, std::size_t value_index,
+                                                           std::span<Tuple> tuples);
+ 
++// Why a column cannot be packed.
++struct ValueOutOfRange {};
++
+ //______________________________________________________________________________________________________________________
+ // Add the codes of one column to the payloads of `tuples`: tuple `i` gets the code of `column` in row `rows[i]` at the
+-// place `place`. Return whether all values are inside of the range of `place`; if not, the payloads are not usable.
+-// Requires: the type of `column` is an integer type or `BOOL`.
+-[[nodiscard]] bool write_packed_values(const duckdb::Vector& column, const duckdb::SelectionVector& rows,
+-                                       const PackedColumn& place, std::span<NarrowTuple> tuples);
++// place `place`. Return whether a tuple got NULL, or `ValueOutOfRange` if a value is outside of the range of `place`;
++// then the payloads are not usable. Requires: the type of `column` is an integer type or `BOOL`.
++[[nodiscard]] std::expected<NullPresence, ValueOutOfRange> write_packed_values(const duckdb::Vector& column,
++                                                                               const duckdb::SelectionVector& rows,
++                                                                               const PackedColumn& place,
++                                                                               std::span<NarrowTuple> tuples);
+ 
+ //______________________________________________________________________________________________________________________
+ // Write the values that `words` hold at the place `place` to the first rows of `result`, a flat vector, and set its
+-// size. Requires: the type of `result` is an integer type or `BOOL`, and `words` has at most `STANDARD_VECTOR_SIZE`
+-// elements.
+-void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, duckdb::Vector& result);
++// size. `nulls` says whether a word can hold NULL in this column. Requires: the type of `result` is an integer type or
++// `BOOL`, `words` has at most `STANDARD_VECTOR_SIZE` elements, and none holds NULL if `nulls` is `kNone`.
++void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, NullPresence nulls,
++                        duckdb::Vector& result);
+ 
+ //______________________________________________________________________________________________________________________
+ // Replace value `value_index` of the tuples at `null_positions` in `tuple_blocks` by a number that is this value of no
+diff --git a/duckdb_extension/test/joins.txt b/duckdb_extension/test/joins.txt
+index 301b219..528005f 100644
+--- a/duckdb_extension/test/joins.txt
++++ b/duckdb_extension/test/joins.txt
+@@ -56,6 +56,10 @@ packed_ends_of_bigint|1|SELECT count(*), sum(hash(p.id, b.lowest, b.highest, b.s
+ packed_full_range|1|SELECT count(*), sum(hash(p.id, b.full_range, b.single)) FROM probe_rows p JOIN extreme_rows b ON p.k = b.k
+ packed_full_unsigned|1|SELECT count(*), sum(hash(p.id, b.full_unsigned, b.single)) FROM probe_rows p JOIN extreme_rows b ON p.k = b.k
+ packed_filtered_build|1|SELECT count(*), sum(hash(p.id, b.i32, b.day)) FROM probe_rows p JOIN (SELECT k, i32, day FROM value_rows WHERE i32 > 0 AND i16 < 100) b ON p.k = b.k
++# No packed column holds NULL, one of two does, or only a few rows do (E100).
++packed_without_nulls|1|SELECT count(*), sum(hash(p.id, b.i8, b.u8, b.flag)), sum(hash(b.i16, b.i32)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
++packed_one_nullable_column|1|SELECT count(*), count(b.null_i64), count(b.i32), sum(hash(p.id, b.null_i64, b.i32)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
++packed_rare_null|1|SELECT count(*), count(b.one_null), sum(hash(p.id, b.one_null, b.i8)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+ packed_computed_values|1|SELECT count(*), sum(hash(p.id, b.x, b.y)) FROM probe_rows p JOIN (SELECT k, (id % 100)::SMALLINT AS x, id % 3 = 0 AS y FROM build_rows) b ON p.k = b.k
+ packed_null_below_build|any|SELECT count(*), count(b.x), sum(hash(p.id, b.x, b.y)) FROM probe_rows p JOIN (SELECT a.k, c.i32 AS x, c.day AS y FROM build_rows a LEFT JOIN value_rows c ON a.id = c.one_null AND c.i8 > 0) b ON p.k = b.k
+ packed_group_keys|any|SELECT count(*), sum(hash(p.id, b.i8, b.i16)) FROM probe_rows p JOIN (SELECT k, i8, i16 FROM value_rows GROUP BY k, i8, i16) b ON p.k = b.k
+diff --git a/src/packed_values.h b/src/packed_values.h
+index 1dfb11a..d05d2d6 100644
+--- a/src/packed_values.h
++++ b/src/packed_values.h
+@@ -1,12 +1,15 @@
+ #ifndef DSE_PACKED_VALUES_H
+ #define DSE_PACKED_VALUES_H
+ 
+-#include <array>     // std::array
+-#include <cstddef>   // std::size_t
+-#include <cstdint>   // std::uint64_t, std::uint8_t
+-#include <expected>  // std::expected
+-#include <optional>  // std::optional
+-#include <span>      // std::span
++#include <algorithm>  // std::ranges::transform
++#include <array>      // std::array
++#include <cassert>    // assert
++#include <concepts>   // std::integral
++#include <cstddef>    // std::size_t
++#include <cstdint>    // std::uint64_t, std::uint8_t
++#include <expected>   // std::expected
++#include <optional>   // std::optional
++#include <span>       // std::span
+ 
+ namespace dse {
+ 
+@@ -49,30 +52,61 @@ class PackedColumn {
+   PackedColumn() = default;
+ 
+   //______________________________________________________________________________________
+-  // Return the bits of the column that stand for `value`, or nothing if `value` is outside of the range.
+-  [[nodiscard]] std::optional<std::uint64_t> encode_value(std::uint64_t value) const {
+-    const std::uint64_t distance = value - smallest_value_;
+-    if (distance >= null_code_) {
+-      return std::nullopt;
+-    }
+-    return distance << shift_;
+-  }
++  // Return the distance of `value` from the smallest value of the range, counted modulo 2^64. The value is inside of
++  // the range exactly if `contains_distance` holds for the distance.
++  [[nodiscard]] std::uint64_t measure_distance(std::uint64_t value) const { return value - smallest_value_; }
++
++  //______________________________________________________________________________________
++  // Return whether `distance` belongs to a value of the range.
++  [[nodiscard]] bool contains_distance(std::uint64_t distance) const { return distance < null_code_; }
++
++  //______________________________________________________________________________________
++  // Return the bits of the column that stand for the value with `distance`. For a distance outside of the range, the
++  // bits stand for no value and can reach into other columns.
++  [[nodiscard]] std::uint64_t encode_distance(std::uint64_t distance) const { return distance << shift_; }
+ 
+   //______________________________________________________________________________________
+   // Return the bits of the column that stand for NULL.
+   [[nodiscard]] std::uint64_t encode_null() const { return null_code_ << shift_; }
+ 
+   //______________________________________________________________________________________
+-  // Return the value that `word` holds in this column, or nothing for NULL.
+-  [[nodiscard]] std::optional<std::uint64_t> decode(std::uint64_t word) const {
+-    const std::uint64_t code = (word >> shift_) & mask_;
+-    if (code == null_code_) {
+-      return std::nullopt;
++  // Write to `values[i]` the value that `words[i]` holds in this column. Where a word holds NULL, the written value
++  // means nothing; `visit_nulls` finds these places. Requires: both lists have the same size.
++  //
++  // Optimization E100: one loop without a branch over plain integers, which the compiler turns into vector
++  // instructions. Source: GCC auto-vectorization, https://gcc.gnu.org/projects/tree-ssa/vectorization.html. Evidence:
++  // research/experiments/100-cheaper-unpacking/.
++  template <std::integral T>
++  void decode_values(std::span<const std::uint64_t> words, std::span<T> values) const {
++    assert(words.size() == values.size() && "Every word needs one place for its value.");
++    // Local copies, so that the compiler need not expect that a written value changes the description of the column.
++    const std::uint64_t smallest_value = smallest_value_;
++    const std::uint64_t mask = mask_;
++    const unsigned shift = shift_;
++    std::ranges::transform(words, values.begin(), [smallest_value, mask, shift](std::uint64_t word) {
++      return static_cast<T>(smallest_value + ((word >> shift) & mask));
++    });
++  }
++
++  //______________________________________________________________________________________
++  // Call `on_null(i)` for every `i`, in ascending order, for which `words[i]` holds NULL in this column.
++  template <typename OnNull>
++  void visit_nulls(std::span<const std::uint64_t> words, OnNull on_null) const {
++    const std::uint64_t null_bits = encode_null();
++    const std::uint64_t column_bits = mask_ << shift_;
++    std::size_t word_index = 0;
++    for (const std::uint64_t word : words) {
++      if ((word & column_bits) == null_bits) {
++        on_null(word_index);
++      }
++      ++word_index;
+     }
+-    return smallest_value_ + code;
+   }
+ };
+ 
++// Represents whether a column of packed words holds NULL in at least one of them.
++enum class NullPresence : std::uint8_t { kNone, kSome };
++
+ //______________________________________________________________________________________________________________________
+ // Represents how the values of two or three columns share one word of 64 bits. Guarantee: the bits of the columns do
+ // not overlap, so that the bitwise or of one code per column holds all values.
+diff --git a/tests/packed_values_test.cpp b/tests/packed_values_test.cpp
+index 4e6b292..2483d75 100644
+--- a/tests/packed_values_test.cpp
++++ b/tests/packed_values_test.cpp
+@@ -34,6 +34,27 @@ PackingRejection get_rejection(std::span<const std::optional<ValueRange>> ranges
+   return layout.has_value() ? PackingRejection{} : layout.error();
+ }
+ 
++//______________________________________________________________________________________
++// Return the bits of `column` that stand for `value`, or nothing if `value` is outside of the range.
++std::optional<std::uint64_t> encode_value(const PackedColumn& column, std::uint64_t value) {
++  const std::uint64_t distance = column.measure_distance(value);
++  if (!column.contains_distance(distance)) {
++    return std::nullopt;
++  }
++  return column.encode_distance(distance);
++}
++
++//______________________________________________________________________________________
++// Return the value that `word` holds in `column`, or nothing for NULL.
++std::optional<std::uint64_t> decode_word(const PackedColumn& column, std::uint64_t word) {
++  const std::array words{word};
++  std::array<std::uint64_t, 1> values{};
++  column.decode_values<std::uint64_t>(words, values);
++  bool is_null = false;
++  column.visit_nulls(words, [&is_null](std::size_t /*word_index*/) { is_null = true; });
++  return is_null ? std::nullopt : std::optional{values.front()};
++}
++
+ //______________________________________________________________________________________
+ // Return the word that holds `values`, one per column of `layout`, where nothing stands for NULL. Return nothing if a
+ // column rejects its value or if two columns use the same bit.
+@@ -42,7 +63,7 @@ std::optional<std::uint64_t> encode_word(const PackedLayout& layout,
+   std::uint64_t word = 0;
+   for (auto&& [column, value] : std::views::zip(layout.get_columns(), values)) {
+     const std::optional<std::uint64_t> code =
+-        value.has_value() ? column.encode_value(*value) : std::optional{column.encode_null()};
++        value.has_value() ? encode_value(column, *value) : std::optional{column.encode_null()};
+     if (!code.has_value() || (word & *code) != 0U) {
+       return std::nullopt;
+     }
+@@ -60,7 +81,7 @@ void expect_round_trip(const PackedLayout& layout, std::span<const std::optional
+     FAIL() << "A column rejected its value, or two columns use the same bit.";
+   }
+   for (auto&& [column, value] : std::views::zip(layout.get_columns(), values)) {
+-    EXPECT_EQ(column.decode(*word), value);
++    EXPECT_EQ(decode_word(column, *word), value);
+   }
+ }
+ 
+@@ -82,12 +103,69 @@ TEST(PackedValues, RejectsValuesOutsideOfTheRange) {
+   ASSERT_TRUE(layout.has_value());
+   const PackedColumn& signed_column = layout->get_columns().front();
+   const PackedColumn& single_value_column = layout->get_columns().back();
+-  EXPECT_FALSE(signed_column.encode_value(to_bits(-6)).has_value());
+-  EXPECT_FALSE(signed_column.encode_value(to_bits(6)).has_value());
+-  EXPECT_FALSE(signed_column.encode_value(to_bits(std::numeric_limits<std::int64_t>::min())).has_value());
+-  EXPECT_FALSE(single_value_column.encode_value(99).has_value());
+-  EXPECT_FALSE(single_value_column.encode_value(101).has_value());
+-  EXPECT_TRUE(single_value_column.encode_value(100).has_value());
++  EXPECT_FALSE(encode_value(signed_column, to_bits(-6)).has_value());
++  EXPECT_FALSE(encode_value(signed_column, to_bits(6)).has_value());
++  EXPECT_FALSE(encode_value(signed_column, to_bits(std::numeric_limits<std::int64_t>::min())).has_value());
++  EXPECT_FALSE(encode_value(single_value_column, 99).has_value());
++  EXPECT_FALSE(encode_value(single_value_column, 101).has_value());
++  EXPECT_TRUE(encode_value(single_value_column, 100).has_value());
++}
++
++//______________________________________________________________________________________
++// Check that a column of the values from the smallest to the largest number of `T` comes back out of many words at
++// once, with NULL at every third place, next to a column of one bit.
++template <typename T>
++void expect_column_of_type() {
++  constexpr auto kSmallest = static_cast<std::uint64_t>(std::numeric_limits<T>::min());
++  constexpr std::uint64_t kSpan = static_cast<std::uint64_t>(std::numeric_limits<T>::max()) - kSmallest;
++  const std::array ranges{std::optional{ValueRange{.smallest_value = 0, .span = 0}},
++                          std::optional{ValueRange{.smallest_value = kSmallest, .span = kSpan}}};
++  const auto layout = PackedLayout::try_create(ranges);
++  ASSERT_TRUE(layout.has_value());
++  const PackedColumn& column = layout->get_columns().back();
++  constexpr std::size_t kWordCount = 100;  // More than one vector register holds, and a rest.
++  std::array<std::uint64_t, kWordCount> words{};
++  std::array<std::uint64_t, kWordCount> distances{};
++  std::size_t word_index = 0;
++  for (auto&& [word, distance] : std::views::zip(words, distances)) {
++    // Both ends of the range, and numbers in between.
++    distance = word_index % 2 == 0 ? word_index % (kSpan + 1) : kSpan - (word_index % (kSpan + 1));
++    word = word_index % 3 == 2 ? column.encode_null() : column.encode_distance(distance);
++    ++word_index;
++  }
++  std::array<T, kWordCount> values{};
++  column.decode_values<T>(words, values);
++  std::array<bool, kWordCount> is_null{};
++  column.visit_nulls(words, [&is_null](std::size_t null_index) { is_null.at(null_index) = true; });
++  word_index = 0;
++  for (const auto& [value, distance, null_found] : std::views::zip(values, distances, is_null)) {
++    EXPECT_EQ(null_found, word_index % 3 == 2) << "word " << word_index;
++    if (!null_found) {
++      EXPECT_EQ(value, static_cast<T>(kSmallest + distance)) << "word " << word_index;
++    }
++    ++word_index;
++  }
++}
++
++TEST(PackedValues, DecodesManyWordsOfEveryType) {
++  expect_column_of_type<bool>();
++  expect_column_of_type<std::int8_t>();
++  expect_column_of_type<std::uint8_t>();
++  expect_column_of_type<std::int16_t>();
++  expect_column_of_type<std::uint16_t>();
++  expect_column_of_type<std::int32_t>();
++  expect_column_of_type<std::uint32_t>();
++}
++
++TEST(PackedValues, DecodesTheEndsOfSixtyFourBits) {
++  constexpr std::int64_t kSmallest = std::numeric_limits<std::int64_t>::min();
++  constexpr std::int64_t kLargest = std::numeric_limits<std::int64_t>::max();
++  const std::array ranges{make_range(kSmallest, kSmallest + 1000), make_range(kLargest - 1000, kLargest)};
++  const auto layout = PackedLayout::try_create(ranges);
++  ASSERT_TRUE(layout.has_value());
++  expect_round_trip(*layout, std::array<std::optional<std::uint64_t>, 2>{to_bits(kSmallest), to_bits(kLargest)});
++  expect_round_trip(*layout,
++                    std::array<std::optional<std::uint64_t>, 2>{to_bits(kSmallest + 1000), to_bits(kLargest - 1000)});
+ }
+ 
+ TEST(PackedValues, FillsAllSixtyFourBits) {

@@ -104,6 +104,8 @@ struct BuildSideState : public duckdb::GlobalSinkState {
   std::optional<KeyRange> key_range{};  // The range of the keys of all tuples; empty if there is none.
   // `null_positions[v]` = the tuples whose value `v` is NULL.
   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
+  // `packed_nulls[c]` = whether a tuple holds NULL in column `c` of the packed layout.
+  std::array<NullPresence, kLargestPackedColumnCount> packed_nulls{};
   // `null_markers[v]` = the number that stands for NULL in value `v`, if a tuple has NULL there.
   std::array<std::optional<Payload>, kValueCount<Tuple>> null_markers{};
   duckdb::unique_ptr<duckdb::JoinFilterGlobalState> filter_state{};  // The key range; null if no scan can be filtered.
@@ -127,6 +129,8 @@ struct BuildPartState : public duckdb::LocalSinkState {
   std::optional<KeyRange> key_range{};        // The range of the keys of all tuples; empty if there is none.
   // `null_positions[v]` = the tuples whose value `v` is NULL.
   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
+  // `packed_nulls[c]` = whether a tuple holds NULL in column `c` of the packed layout.
+  std::array<NullPresence, kLargestPackedColumnCount> packed_nulls{};
   PackedKeys packed_keys{};  // The keys of the current chunk if there are several key columns.
   // Holds the keys of the current chunk that are not NULL, at the front; the rest of the list is unused.
   std::vector<JoinKey> chunk_keys = std::vector<JoinKey>(STANDARD_VECTOR_SIZE);
@@ -447,13 +451,16 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
   const bool is_packed = std::same_as<Tuple, NarrowTuple> && build_output_.packed_layout.has_value();
   if constexpr (std::same_as<Tuple, NarrowTuple>) {
     if (is_packed) {
-      for (const auto& [value_column, place] :
-           std::views::zip(build_output_.value_columns, build_output_.packed_layout->get_columns())) {
+      for (auto&& [value_column, place, column_nulls] : std::views::zip(
+               build_output_.value_columns, build_output_.packed_layout->get_columns(), part.packed_nulls)) {
         // The ranges come from DuckDB's statistics. A value outside of them would change the other values of the word.
-        if (!write_packed_values(chunk.data[value_column.input_column], part.chunk_rows, place, new_tuples)) {
+        const std::expected<NullPresence, ValueOutOfRange> chunk_nulls =
+            write_packed_values(chunk.data[value_column.input_column], part.chunk_rows, place, new_tuples);
+        if (!chunk_nulls.has_value()) {
           throw duckdb::InvalidInputException(
               "unchained join: a value of the build side is outside of the range of its column statistics");
         }
+        column_nulls = std::max(column_nulls, *chunk_nulls);
       }
     }
   }
@@ -509,6 +516,9 @@ duckdb::SinkCombineResultType PhysicalUnchainedJoin<Tuple>::Combine(duckdb::Exec
                              return position;
                            });
   }
+  std::ranges::transform(
+      part.packed_nulls, build_side.packed_nulls, build_side.packed_nulls.begin(),
+      [](NullPresence part_nulls, NullPresence all_nulls) { return std::max(part_nulls, all_nulls); });
   build_side.tuple_blocks.take_blocks_of(part.tuple_blocks);
   return duckdb::SinkCombineResultType::FINISHED;
 }
@@ -604,9 +614,9 @@ duckdb::OperatorResultType PhysicalUnchainedJoin<Tuple>::ExecuteInternal(duckdb:
     if (build_output_.packed_layout.has_value()) {
       const std::span<const std::uint64_t> words =
           std::span{state.matched_values.front()}.subspan(first_match, match_count);
-      for (const auto& [value_column, place] :
-           std::views::zip(build_output_.value_columns, build_output_.packed_layout->get_columns())) {
-        read_packed_values(words, place, chunk.data[value_column.output_column]);
+      for (const auto& [value_column, place, column_nulls] : std::views::zip(
+               build_output_.value_columns, build_output_.packed_layout->get_columns(), build_side.packed_nulls)) {
+        read_packed_values(words, place, column_nulls, chunk.data[value_column.output_column]);
       }
     } else {
       for (const auto& [value_column, value_list, null_marker] :

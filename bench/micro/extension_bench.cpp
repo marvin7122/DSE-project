@@ -556,7 +556,8 @@ std::optional<PackingCase> make_packing_case(std::size_t row_count) {
 
 //______________________________________________________________________________________________________________________
 // Write the columns of `packing_case` into its tuples chunk by chunk, as `write_packed_values` of the extension does,
-// and return whether every value lies in its range.
+// and return whether every value lies in its range. Since E104 the range is checked once per column and chunk instead
+// of once per value.
 bool pack_columns(PackingCase& packing_case) {
   // Nothing to assert: the case has one column per place of the layout by construction.
   bool are_all_in_range = true;
@@ -567,11 +568,14 @@ bool pack_columns(PackingCase& packing_case) {
       tuple.payload = Payload{};
     }
     for (auto&& [place, column] : std::views::zip(packing_case.layout.get_columns(), packing_case.columns)) {
+      // One check per column and chunk: if the largest distance is inside of the range, all are.
+      std::uint64_t largest_distance = 0;
       for (auto&& [tuple, value] : std::views::zip(chunk, std::span{column}.subspan(first_row, chunk.size()))) {
-        const std::optional<std::uint64_t> code = place.encode_value(value);
-        are_all_in_range = are_all_in_range && code.has_value();
-        tuple.payload.bits |= code.value_or(0);
+        const std::uint64_t distance = place.measure_distance(value);
+        largest_distance = std::max(largest_distance, distance);
+        tuple.payload.bits |= place.encode_distance(distance);
       }
+      are_all_in_range = are_all_in_range && place.contains_distance(largest_distance);
     }
   }
   return are_all_in_range;
@@ -585,6 +589,7 @@ void measure_packing(benchmark::State& state, BuildSize build_size) {
     state.SkipWithError("the values do not fit into one word");
     return;
   }
+  benchmark::DoNotOptimize(packing_case->tuples.data());  // The words escape, so every write of them must happen.
   for ([[maybe_unused]] const auto iteration : state) {
     bool are_all_in_range = pack_columns(*packing_case);
     benchmark::DoNotOptimize(are_all_in_range);
@@ -594,13 +599,14 @@ void measure_packing(benchmark::State& state, BuildSize build_size) {
 }
 
 //______________________________________________________________________________________________________________________
-// Read the values of one column from `words` into `values`, as `read_packed_values` of the extension does.
+// Read the values of one column from `words` into `values`, as `read_packed_values` of the extension does for a column
+// without NULL. Until E104 this also tested every word for NULL, which the extension now does only for a column that
+// holds NULL (`visit_nulls`): the case `unpack_values` measures less work than before, so its change there is not a
+// pure speedup of the same work.
 void unpack_column(std::span<const std::uint64_t> words, const dse::PackedColumn& place,
                    std::span<std::uint64_t> values) {
   assert(words.size() <= values.size() && "The values of all words must fit into the list.");
-  for (auto&& [word, value] : std::views::zip(words, values)) {
-    value = place.decode(word).value_or(0);
-  }
+  place.decode_values(words, values.first(words.size()));  // The columns of the case hold no NULL.
 }
 
 //______________________________________________________________________________________________________________________
@@ -633,6 +639,7 @@ void measure_unpacking(benchmark::State& state, BuildSize build_size) {
     return;
   }
   std::vector<std::uint64_t> chunk_values(kChunkRows);
+  benchmark::DoNotOptimize(chunk_values.data());  // The values escape, so every write of them must happen.
   for ([[maybe_unused]] const auto iteration : state) {
     for (const std::size_t first_row :
          std::views::iota(std::size_t{0}, words.size()) | std::views::stride(kChunkRows)) {

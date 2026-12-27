@@ -1,12 +1,15 @@
 #ifndef DSE_PACKED_VALUES_H
 #define DSE_PACKED_VALUES_H
 
-#include <array>     // std::array
-#include <cstddef>   // std::size_t
-#include <cstdint>   // std::uint64_t, std::uint8_t
-#include <expected>  // std::expected
-#include <optional>  // std::optional
-#include <span>      // std::span
+#include <algorithm>  // std::ranges::transform
+#include <array>      // std::array
+#include <cassert>    // assert
+#include <concepts>   // std::integral
+#include <cstddef>    // std::size_t
+#include <cstdint>    // std::uint64_t, std::uint8_t
+#include <expected>   // std::expected
+#include <optional>   // std::optional
+#include <span>       // std::span
 
 namespace dse {
 
@@ -49,29 +52,60 @@ class PackedColumn {
   PackedColumn() = default;
 
   //______________________________________________________________________________________
-  // Return the bits of the column that stand for `value`, or nothing if `value` is outside of the range.
-  [[nodiscard]] std::optional<std::uint64_t> encode_value(std::uint64_t value) const {
-    const std::uint64_t distance = value - smallest_value_;
-    if (distance >= null_code_) {
-      return std::nullopt;
-    }
-    return distance << shift_;
-  }
+  // Return the distance of `value` from the smallest value of the range, counted modulo 2^64. The value is inside of
+  // the range exactly if `contains_distance` holds for the distance.
+  [[nodiscard]] std::uint64_t measure_distance(std::uint64_t value) const { return value - smallest_value_; }
+
+  //______________________________________________________________________________________
+  // Return whether `distance` belongs to a value of the range.
+  [[nodiscard]] bool contains_distance(std::uint64_t distance) const { return distance < null_code_; }
+
+  //______________________________________________________________________________________
+  // Return the bits of the column that stand for the value with `distance`. For a distance outside of the range, the
+  // bits stand for no value and can reach into other columns.
+  [[nodiscard]] std::uint64_t encode_distance(std::uint64_t distance) const { return distance << shift_; }
 
   //______________________________________________________________________________________
   // Return the bits of the column that stand for NULL.
   [[nodiscard]] std::uint64_t encode_null() const { return null_code_ << shift_; }
 
   //______________________________________________________________________________________
-  // Return the value that `word` holds in this column, or nothing for NULL.
-  [[nodiscard]] std::optional<std::uint64_t> decode(std::uint64_t word) const {
-    const std::uint64_t code = (word >> shift_) & mask_;
-    if (code == null_code_) {
-      return std::nullopt;
+  // Write to `values[i]` the value that `words[i]` holds in this column. Where a word holds NULL, the written value
+  // means nothing; `visit_nulls` finds these places. Requires: both lists have the same size.
+  //
+  // Optimization E100: one loop without a branch over plain integers, which the compiler turns into vector
+  // instructions. Source: GCC auto-vectorization, https://gcc.gnu.org/projects/tree-ssa/vectorization.html. Evidence:
+  // research/experiments/100-cheaper-unpacking/.
+  template <std::integral T>
+  void decode_values(std::span<const std::uint64_t> words, std::span<T> values) const {
+    assert(words.size() == values.size() && "Every word needs one place for its value.");
+    // Local copies, so that the compiler need not expect that a written value changes the description of the column.
+    const std::uint64_t smallest_value = smallest_value_;
+    const std::uint64_t mask = mask_;
+    const unsigned shift = shift_;
+    std::ranges::transform(words, values.begin(), [smallest_value, mask, shift](std::uint64_t word) {
+      return static_cast<T>(smallest_value + ((word >> shift) & mask));
+    });
+  }
+
+  //______________________________________________________________________________________
+  // Call `on_null(i)` for every `i`, in ascending order, for which `words[i]` holds NULL in this column.
+  template <typename OnNull>
+  void visit_nulls(std::span<const std::uint64_t> words, OnNull on_null) const {
+    const std::uint64_t null_bits = encode_null();
+    const std::uint64_t column_bits = mask_ << shift_;
+    std::size_t word_index = 0;
+    for (const std::uint64_t word : words) {
+      if ((word & column_bits) == null_bits) {
+        on_null(word_index);
+      }
+      ++word_index;
     }
-    return smallest_value_ + code;
   }
 };
+
+// Represents whether a column of packed words holds NULL in at least one of them.
+enum class NullPresence : std::uint8_t { kNone, kSome };
 
 //______________________________________________________________________________________________________________________
 // Represents how the values of two or three columns share one word of 64 bits. Guarantee: the bits of the columns do
