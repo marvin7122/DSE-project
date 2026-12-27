@@ -90,6 +90,14 @@ at its start (with the configured directory, if it is not the default):
 
     exec 9>> "$HOME/autoresearch/dse-build/build.lock"; flock 9
 
+## Publishing
+
+`main` changes on the remote only through pull requests, one per experiment or topic; `tools/githooks/pre-push` refuses
+a direct push. A pull request is merged with a merge commit, never squashed or rebased, so that the commit hashes named
+in the research files stay valid. CodSpeed's report on the pull request is read before the merge. It has limits: it
+simulates one thread, models neither the hardware prefetchers nor huge pages, and does not run the DuckDB extension,
+only the classes of `src/` that the extension uses (`bench/micro/`). It does not replace the measurements on the server.
+
 ## Evidence rule (enforced by `tools/githooks/commit-msg`)
 
 Every performance commit (subject starts with `perf`) carries a trailer
