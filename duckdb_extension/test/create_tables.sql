@@ -24,6 +24,10 @@ CREATE TABLE value_rows AS
          CASE WHEN i = 199999 THEN NULL ELSE i END AS one_null,
          NULL::INTEGER AS only_null, 'text ' || i AS long_text
   FROM (SELECT i, (i % 256) AS small FROM range(200000) AS r(i));
+-- Tables that the comparisons of changes.txt change; each of them works on a copy of the database.
+CREATE TABLE changed_build AS SELECT i AS k, i % 7 AS k2, i AS x, -i AS y FROM range(1000) AS r(i);
+CREATE TABLE changed_probe AS SELECT i % 2000 AS k, (i % 2000) % 7 AS k2 FROM range(100000) AS r(i);
+CREATE TABLE changed_groups AS SELECT (i % 100000)::INTEGER AS k, (i % 3)::INTEGER AS v FROM range(400000) AS r(i);
 CREATE TABLE no_rows (k BIGINT, id BIGINT);
 CREATE TABLE typed_rows AS
   SELECT ((i * 7919) % 200 - 100)::TINYINT AS k8, ((i * 7919) % 60000 - 30000)::SMALLINT AS k16,

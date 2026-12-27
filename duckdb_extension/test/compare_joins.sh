@@ -27,6 +27,31 @@ compare() {
   fi
 }
 
+# compare_changes <join or aggregate> <name> <expected number of new operators> <query> <statements> <threads>
+# As `compare`, but on a copy of the database per setting, see changes.txt.
+compare_changes() {
+  local kind=$1 name=change-$2 expected=$3 query=$4 changes=$5 threads=$6 setting count operator="Unchained Join"
+  local script=$4
+  [ "$kind" = join ] || operator="Dense Aggregate"
+  [ -z "$changes" ] || script="PREPARE compared AS $query; EXECUTE compared; $changes; EXECUTE compared"
+  for setting in true false; do
+    cp "$database" "$work/$name-$threads-$setting.duckdb"
+    "$duckdb" -csv "$work/$name-$threads-$setting.duckdb" -c "SET threads=$threads; SET unchained_$kind=$setting; $script" > "$work/$name-$threads-$setting.csv" 2>&1 || { echo "FAILED $name: the query failed with unchained_$kind=$setting"; tail -2 "$work/$name-$threads-$setting.csv"; return; }
+    rm "$work/$name-$threads-$setting.duckdb"
+  done
+  # The plan of a query that changes a table can only be explained on a database that can be written.
+  cp "$database" "$work/$name-$threads-plan.duckdb"
+  count=$("$duckdb" "$work/$name-$threads-plan.duckdb" -c "SET unchained_$kind=true; EXPLAIN $query" 2>&1 | grep -io "$operator" | wc -l)
+  rm "$work/$name-$threads-plan.duckdb"
+  if ! cmp -s "$work/$name-$threads-true.csv" "$work/$name-$threads-false.csv"; then
+    echo "FAILED $name with $threads threads: the results differ"
+  elif [ "$count" != "$expected" ]; then
+    echo "FAILED $name: $count new operators in the plan, expected $expected"
+  else
+    echo "ok $name, $threads threads, $count new operators"
+  fi
+}
+
 # Start `compare` with the arguments in the background once fewer than `jobs` comparisons run.
 start() {
   while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
@@ -40,6 +65,13 @@ for kind in join aggregate; do
     [[ -z $name || $name == \#* ]] || for threads in 1 8; do start "$kind" "$name" "$expected" "$query" "$threads"; done
   done < "$here/${kind}s.txt"
 done
+while IFS='|' read -r kind name expected query changes; do
+  [[ -z $kind || $kind == \#* ]] || for threads in 1 8; do
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+    compare_changes "$kind" "$name" "$expected" "$query" "$changes" "$threads" >> "$results" &
+    comparison_count=$((comparison_count + 1))
+  done
+done < "$here/changes.txt"
 for number in $(seq 1 22); do
   query=$("$duckdb" -readonly -noheader -list "$database" -c "SELECT query FROM tpch_queries() WHERE query_nr = $number")
   for kind in join aggregate; do for threads in 1 8; do start "$kind" "tpch$number" any "${query%;}" "$threads"; done; done

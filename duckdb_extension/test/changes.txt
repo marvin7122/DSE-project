@@ -1,0 +1,13 @@
+# join or aggregate|name|expected number of new operators|query|statements that change the tables
+# Every comparison runs on its own copy of the database. With statements, the query is prepared, executed, and executed
+# again after them; the plan of a prepared statement must then see the new rows. Without statements, the query changes a
+# table itself.
+join|prepared_two_keys|1|SELECT count(*), sum(x) FROM changed_probe p JOIN changed_build b ON p.k = b.k AND p.k2 = b.k2|INSERT INTO changed_build SELECT i, i % 7, i, -i FROM range(1000, 2000) AS r(i)
+join|prepared_packed|1|SELECT count(*), sum(x), sum(y) FROM changed_probe p JOIN changed_build b ON p.k = b.k|INSERT INTO changed_build VALUES (1, 1, 1000000000, -1000000000); UPDATE changed_build SET x = -7000000 WHERE k = 2
+join|uncommitted_packed|1|SELECT count(*), sum(x), sum(y) FROM changed_probe p JOIN changed_build b ON p.k = b.k|BEGIN; INSERT INTO changed_build VALUES (1, 1, 1000000000, -1000000000); UPDATE changed_build SET x = -7000000 WHERE k = 2
+join|uncommitted_two_keys|1|SELECT count(*), sum(x) FROM changed_probe p JOIN changed_build b ON p.k = b.k AND p.k2 = b.k2|BEGIN; INSERT INTO changed_build SELECT i, i % 7, i, -i FROM range(1000, 2000) AS r(i)
+aggregate|prepared_dense|1|SELECT count(*), sum(s) FROM (SELECT k, sum(v) AS s FROM changed_groups GROUP BY k)|INSERT INTO changed_groups VALUES (200000, 5)
+join|own_insert_two_keys|0|WITH changed AS (INSERT INTO changed_build VALUES (1500, 2, 1500, -1500) RETURNING k) SELECT count(*), sum(x), (SELECT count(*) FROM changed) FROM changed_probe p JOIN changed_build b ON p.k = b.k AND p.k2 = b.k2|
+join|own_insert_packed|1|WITH changed AS (INSERT INTO changed_build VALUES (1, 1, 1000000000, -1000000000) RETURNING k) SELECT count(*), sum(x), sum(y), (SELECT count(*) FROM changed) FROM changed_probe p JOIN changed_build b ON p.k = b.k|
+join|own_update_packed|1|WITH changed AS (UPDATE changed_build SET x = 1000000000 WHERE k = 1 RETURNING k) SELECT count(*), sum(x), sum(y), (SELECT count(*) FROM changed) FROM changed_probe p JOIN changed_build b ON p.k = b.k|
+aggregate|own_insert_dense|0|WITH changed AS (INSERT INTO changed_groups VALUES (200000, 5) RETURNING k) SELECT count(*), sum(s), (SELECT count(*) FROM changed) FROM (SELECT k, sum(v) AS s FROM changed_groups GROUP BY k)|
