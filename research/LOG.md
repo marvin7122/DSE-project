@@ -546,3 +546,9 @@ refused, with narrow tuples too. At most 25 % for two-place buckets: `sparse_thr
 At most 50 % for all: no shape changes. The sizes that are refused run mostly 6 to 22 % faster with it, which the rules did not count; the patch and
 its test are in `experiments/101-bucket-fill-level/raw/fill50.patch`. Lesson: shapes whose table is always 48 % full cannot show a fault of the fill
 level; a benchmark needs a size near the upper end of a power of two.
+
+## E105 Mark joins (2026-12-27): closed by the count, no code
+
+The six mark joins of TPC-H are in q16, q20 and q22; the two largest of q22 compare a 2-byte string, which our joins cannot take. With integer keys only, a free
+join would save about 8 % of q22 with one thread (the rule asked for 10) and about 6 % of q20 and q22 together (5, which would need more than 80 % of DuckDB's
+join cycles gone). Not built. New open idea 67: short string keys as integers. `experiments/105-mark-joins-count/`.

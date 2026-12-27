@@ -77,7 +77,6 @@ Order: bound times chance, TPC-H first, then the shapes.
 
 | Rank | No. | Technique | Bound: TPC-H | Bound: shapes | Chance | Effort |
 |---|---|---|---|---|---|---|
-| 2 | 5 | Mark joins (`IN`, `NOT IN`, `EXISTS` under `OR`) | 1.8 % of the operator time with one thread (q22 half) | none | medium | medium |
 | 3 | 63 | Grouped build of the dense table without shared counters | none | `dense_duplicates`, `dense_skewed` 13 to 20 % | medium | medium |
 | 4 | 55 | Probe side ordered by partition, in the extension | part of the probe, 4.8 % | sparse shapes, one thread: about half of 62 to 75 % (E036) | low | high |
 | 5 | 12 | Partition the tuples while they are collected | below 0.25 % | sparse shapes 6 to 14 %, one thread 2 % | medium | medium |
@@ -87,7 +86,7 @@ Order: bound times chance, TPC-H first, then the shapes.
 | 9 | 30 | Data and threads of one L3 cache kept together (replaces 8) | 8 % | `dense_duplicates`, `dense_skewed` 30 % | low | high |
 | 10 | 20 | Prefetching in the dense table for keys in random order | 1 % | `dense_duplicates` probe 53 % of one thread, `dense_three_columns` 22 % | low | low |
 
-Idea 62 was bounded by a throwaway in E099 and is out. Pass rules of the others in `experiments/098-fresh-bounds/README.md`.
+Idea 62 was bounded by a throwaway in E099 and is out. Idea 5 is out for integer keys by the count of E105. Pass rules of the others in `experiments/098-fresh-bounds/README.md`.
 
 ### Bounds of the other open ideas (E098)
 
@@ -182,6 +181,7 @@ code and profiles.
 | 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values`; E100: gains as expected, not kept by rule, patch stored |
 | 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop |
 | 66 | Address translation | Tables below the mmap threshold on huge pages | E098 | 55 % of the TLB misses of query 9 with one thread, but only 1.4 % of its time |
+| 67 | Probe | Short string keys as integers: if every build key has at most 7 bytes, key and length fit into 64 bits, and a longer probe string cannot match | E105 | open, bound: q22 -16 % with one thread if the join were free; chance low, effort high |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.
