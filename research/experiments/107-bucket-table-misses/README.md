@@ -1,6 +1,7 @@
 # E107: keys that the bucket table does not have
 
-Status: part 1 (count and bound), no design. The question, the cases and the rule were committed before the first time measurement.
+Status: part 1 (count and bound) done, no design, source unchanged. **The rule says to go on to a design**, by both of its parts. The question, the cases
+and the rule were committed before the first time measurement.
 
 ## Question
 
@@ -84,3 +85,72 @@ Go on to a design only if
    average.
 
 Otherwise the idea is closed.
+
+## Result of step 3
+
+Times are in `raw/times.csv`, the table per case in `raw/result.txt` (from `raw/analyze.py`), the tables that were built in `raw/case-count.txt`. The
+control is within 0.97 to 1.06 of the baseline.
+
+**Rule 1 is met in 32 of 48 cases** (needed: 16). **Rule 2 is met by TPC-H Q20** (9.1 M probes, 99 % misses, 1.76 buckets per miss). Q9 does not meet it (95 %
+misses, but 1.11 buckets).
+
+### The fill levels of the cases are not all accepted by the baseline
+
+The cases assumed that the baseline builds the bucket table up to a fill level of 0.65. For large builds this is wrong: the chain limit of 32 buckets
+refuses wide tuples at 0.55 (8 million buckets), narrow tuples at 0.65 (4 million) and wide tuples at 0.65 (524,288 and 8 million). In 16 of the 48
+cases the baseline therefore builds the unchained table after a failed attempt (15 refused in the count run; wide 9,227,469 rows with a tenth matching and 16
+threads was accepted there and refused with half matching, so this size is at the limit, where the outcome depends on the insertion order). These cases
+compare the cost of the failed attempt, not two ways to probe.
+
+| cases | accepted by the baseline: count / yes by the rule / unchained over baseline, geometric mean (min to max) | refused |
+|---|---|---|
+| `keys2`, 16 to 32 MiB of buckets | 20 / 19 / 0.71 (0.49 to 0.94) | 4 / 0 / 0.98 |
+| `large`, 256 MiB of buckets and more | 12 / 7 / 0.88 (0.56 to 1.20) | 12 / 6 / 0.90 |
+| all | 32 / 26 / 0.77 (0.49 to 1.20) | 16 / 6 / 0.92 |
+
+The rule is met without the refused cases too (26 of 32).
+
+| accepted cases | tenth matches | half matches |
+|---|---|---|
+| `keys2`, narrow | 0.75 (6) | 0.78 (6) |
+| `keys2`, wide | 0.57 (4) | 0.68 (4) |
+| `large`, narrow | 0.89 (4) | 1.08 (4) |
+| `large`, wide | 0.63 (2) | 0.79 (2) |
+
+The unchained table is not better everywhere: for large narrow builds with half of the rows matching it is up to 20 % slower (8,053,064 rows, 16 threads).
+Replacing the bucket table by the unchained table is therefore not the design.
+
+### What the gain is not
+
+The unchained table is already faster at a fill level of 0.48, where a miss reads only 1.20 buckets (narrow; 1.56 wide). Long chains are not the only
+reason, then. A likely one, not measured here: the unchained table rejects a miss from its directory, which is much smaller than the buckets and more often
+in the cache, while the bucket table reads at least one bucket for every miss.
+
+## Outlook (not built): a byte per bucket for the keys that passed over it
+
+Two tables keep, for a full group of places, what has gone past it, so that a search for an absent key can stop there:
+
+- Boost's `unordered_flat_map` groups 15 places with 16 bytes of metadata, 15 reduced hashes and one overflow byte. An insertion that finds its group full
+  sets bit `h % 8` of the byte and probes on; a search for an absent key stops at the first group whose bit for its own `h % 8` is clear
+  ([`foa/core.hpp`](https://github.com/boostorg/unordered/blob/develop/include/boost/unordered/detail/foa/core.hpp)).
+- F14 does not record hash classes. Each chunk of up to 14 places has an 8-bit **count** of the keys that would be in the chunk if there had been space,
+  which saturates at 254; a search stops at a chunk whose count is 0, and erasing lowers the counts along the way
+  ([`F14Table.h`](https://github.com/facebook/folly/blob/main/folly/container/detail/F14Table.h),
+  [engineering post](https://engineering.fb.com/2019/04/25/developer-tools/f14/)).
+
+For the bucket table the Boost form would fit: a separate array with one byte per bucket, written by the build and read only if the bucket is full. It
+costs 1.6 % of the size of the buckets: 4 MiB for 256 MiB, or per build tuple 0.52, 0.38 and 0.33 bytes (narrow) and 1.04, 0.77 and 0.67 bytes (wide) at
+fill levels of 0.48, 0.65 and 0.75. Simulated with random keys (`raw/overflow_byte.py`, `raw/overflow_byte.txt`):
+
+| tuples | fill | misses that stop after one bucket, today | with the byte | of the misses that go on today, stopped | buckets per miss, today and with the byte |
+|---|---|---|---|---|---|
+| narrow | 0.48 | 86 % | 99 % | 93 % | 1.20 to 1.01 |
+| narrow | 0.65 | 66 % | 96 % | 88 % | 1.71 to 1.07 |
+| narrow | 0.75 | 51 % | 92 % | 83 % | 2.67 to 1.23 |
+| wide | 0.48 | 70 % | 98 % | 94 % | 1.56 to 1.03 |
+| wide | 0.65 | 50 % | 94 % | 89 % | 2.65 to 1.15 |
+| wide | 0.75 | 37 % | 90 % | 84 % | 4.59 to 1.47 |
+
+It saves the buckets after the first one, not the first one. So it cannot reach the unchained table where the table is much larger than the cache and a
+miss already reads little more than one bucket; a design has to say what it expects there. It does not change the refusals either, which come from the chain
+lengths of the keys that are present.

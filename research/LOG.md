@@ -548,3 +548,11 @@ the time (1 and 16 threads); with one in ten matching 2.35 and 2.29 times as lon
 table's Bloom filter rejects it. Error of the setup: with `join_order` off, the plan had no filter on the probe scan, so all probe rows reached the
 table. Lessons: a fuller bucket table is bad at misses; check that a setting that pins the plan does not remove other parts of it.
 `experiments/103-longer-narrow-chains/`.
+
+## E107 Absent keys in the bucket table, count and bound (2026-12-27): go on to a design
+
+Normal plans do send absent keys to the bucket table: DuckDB sends only key ranges to the probe scan for two key columns, computed keys, large
+unfiltered build sides and RIGHT_ANTI joins. TPC-H Q20 probes 9.1 M times with 99 % misses and 1.76 buckets per miss. The unchained table is at least
+5 % faster in 26 of 32 such cases that the baseline accepts (geometric mean 0.77, but up to 1.20 for large narrow builds with half matching). It is
+faster even where a miss reads 1.20 buckets, so a byte per bucket for passed keys (outlook, simulated, not built) saves only part of this. Also found:
+large builds are refused at fill 0.55 (wide) and 0.65 (narrow). Source unchanged. `experiments/107-bucket-table-misses/`.

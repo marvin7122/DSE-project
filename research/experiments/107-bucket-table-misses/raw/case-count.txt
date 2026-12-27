@@ -1,0 +1,96 @@
+@ large 8053064 narrow tenth threads=1
+E107 bucket width=16 tuples=8053064 buckets=4194304 fill=0.480 probes=31999995 hits=3203634 hit_buckets=3341416 miss_buckets=34432419
+@ large 8053064 narrow tenth threads=16
+E107 bucket width=16 tuples=8053064 buckets=4194304 fill=0.480 probes=31999995 hits=3203634 hit_buckets=3341958 miss_buckets=34431962
+@ large 8053064 narrow half threads=1
+E107 bucket width=16 tuples=8053064 buckets=4194304 fill=0.480 probes=31999997 hits=16004332 hit_buckets=16690854 miss_buckets=19124766
+@ large 8053064 narrow half threads=16
+E107 bucket width=16 tuples=8053064 buckets=4194304 fill=0.480 probes=31999997 hits=16004332 hit_buckets=16689814 miss_buckets=19124514
+@ large 8053064 wide tenth threads=1
+E107 bucket width=32 tuples=8053064 buckets=8388608 fill=0.480 probes=31999995 hits=3203634 hit_buckets=3713826 miss_buckets=44852345
+@ large 8053064 wide tenth threads=16
+E107 bucket width=32 tuples=8053064 buckets=8388608 fill=0.480 probes=31999995 hits=3203634 hit_buckets=3713185 miss_buckets=44852669
+@ large 8053064 wide half threads=1
+E107 bucket width=32 tuples=8053064 buckets=8388608 fill=0.480 probes=31999997 hits=16004332 hit_buckets=18553022 miss_buckets=24913057
+@ large 8053064 wide half threads=16
+E107 bucket width=32 tuples=8053064 buckets=8388608 fill=0.480 probes=31999997 hits=16004332 hit_buckets=18554041 miss_buckets=24913095
+@ large 9227469 narrow tenth threads=1
+E107 bucket width=16 tuples=9227469 buckets=4194304 fill=0.550 probes=31999994 hits=3203634 hit_buckets=3429891 miss_buckets=38427136
+@ large 9227469 narrow tenth threads=16
+E107 bucket width=16 tuples=9227469 buckets=4194304 fill=0.550 probes=31999994 hits=3203634 hit_buckets=3428184 miss_buckets=38426442
+@ large 9227469 narrow half threads=1
+E107 bucket width=16 tuples=9227469 buckets=4194304 fill=0.550 probes=31999994 hits=16004332 hit_buckets=17132299 miss_buckets=21344995
+@ large 9227469 narrow half threads=16
+E107 bucket width=16 tuples=9227469 buckets=4194304 fill=0.550 probes=31999994 hits=16004332 hit_buckets=17133239 miss_buckets=21344629
+@ large 9227469 wide tenth threads=1
+E107 unchained width=32 tuples=9227469
+@ large 9227469 wide tenth threads=16
+E107 bucket width=32 tuples=9227469 buckets=8388608 fill=0.550 probes=31999994 hits=3203634 hit_buckets=3932323 miss_buckets=53533613
+@ large 9227469 wide half threads=1
+E107 unchained width=32 tuples=9227469
+@ large 9227469 wide half threads=16
+E107 unchained width=32 tuples=9227469
+@ large 10905190 narrow tenth threads=1
+E107 unchained width=16 tuples=10905190
+@ large 10905190 narrow tenth threads=16
+E107 unchained width=16 tuples=10905190
+@ large 10905190 narrow half threads=1
+E107 unchained width=16 tuples=10905189
+@ large 10905190 narrow half threads=16
+E107 unchained width=16 tuples=10905189
+@ large 10905190 wide tenth threads=1
+E107 unchained width=32 tuples=10905190
+@ large 10905190 wide tenth threads=16
+E107 unchained width=32 tuples=10905190
+@ large 10905190 wide half threads=1
+E107 unchained width=32 tuples=10905189
+@ large 10905190 wide half threads=16
+E107 unchained width=32 tuples=10905189
+@ keys2 503316 narrow tenth threads=1
+E107 bucket width=16 tuples=503316 buckets=262144 fill=0.480 probes=31999892 hits=3203634 hit_buckets=3340826 miss_buckets=34440630
+@ keys2 503316 narrow tenth threads=16
+E107 bucket width=16 tuples=503316 buckets=262144 fill=0.480 probes=31999892 hits=3203634 hit_buckets=3341127 miss_buckets=34440342
+@ keys2 503316 narrow half threads=1
+E107 bucket width=16 tuples=503316 buckets=262144 fill=0.480 probes=31999950 hits=16004332 hit_buckets=16689270 miss_buckets=19131927
+@ keys2 503316 narrow half threads=16
+E107 bucket width=16 tuples=503316 buckets=262144 fill=0.480 probes=31999950 hits=16004332 hit_buckets=16689522 miss_buckets=19131773
+@ keys2 503316 wide tenth threads=1
+E107 bucket width=32 tuples=503316 buckets=524288 fill=0.480 probes=31999892 hits=3203634 hit_buckets=3712236 miss_buckets=44863559
+@ keys2 503316 wide tenth threads=16
+E107 bucket width=32 tuples=503316 buckets=524288 fill=0.480 probes=31999892 hits=3203634 hit_buckets=3713480 miss_buckets=44861090
+@ keys2 503316 wide half threads=1
+E107 bucket width=32 tuples=503316 buckets=524288 fill=0.480 probes=31999950 hits=16004332 hit_buckets=18545335 miss_buckets=24919593
+@ keys2 503316 wide half threads=16
+E107 bucket width=32 tuples=503316 buckets=524288 fill=0.480 probes=31999950 hits=16004332 hit_buckets=18547391 miss_buckets=24918297
+@ keys2 576717 narrow tenth threads=1
+E107 bucket width=16 tuples=576717 buckets=262144 fill=0.550 probes=31999893 hits=3203634 hit_buckets=3430178 miss_buckets=38395591
+@ keys2 576717 narrow tenth threads=16
+E107 bucket width=16 tuples=576717 buckets=262144 fill=0.550 probes=31999893 hits=3203634 hit_buckets=3429406 miss_buckets=38393775
+@ keys2 576717 narrow half threads=1
+E107 bucket width=16 tuples=576717 buckets=262144 fill=0.550 probes=31999940 hits=16004332 hit_buckets=17136879 miss_buckets=21325457
+@ keys2 576717 narrow half threads=16
+E107 bucket width=16 tuples=576717 buckets=262144 fill=0.550 probes=31999940 hits=16004332 hit_buckets=17138248 miss_buckets=21324428
+@ keys2 576717 wide tenth threads=1
+E107 bucket width=32 tuples=576717 buckets=524288 fill=0.550 probes=31999893 hits=3203634 hit_buckets=3931123 miss_buckets=53513368
+@ keys2 576717 wide tenth threads=16
+E107 bucket width=32 tuples=576717 buckets=524288 fill=0.550 probes=31999893 hits=3203634 hit_buckets=3931152 miss_buckets=53514799
+@ keys2 576717 wide half threads=1
+E107 bucket width=32 tuples=576717 buckets=524288 fill=0.550 probes=31999940 hits=16004332 hit_buckets=19640469 miss_buckets=29720988
+@ keys2 576717 wide half threads=16
+E107 bucket width=32 tuples=576717 buckets=524288 fill=0.550 probes=31999940 hits=16004332 hit_buckets=19638642 miss_buckets=29721611
+@ keys2 681574 narrow tenth threads=1
+E107 bucket width=16 tuples=681574 buckets=262144 fill=0.650 probes=31999909 hits=3203634 hit_buckets=3639714 miss_buckets=49412277
+@ keys2 681574 narrow tenth threads=16
+E107 bucket width=16 tuples=681574 buckets=262144 fill=0.650 probes=31999909 hits=3203634 hit_buckets=3639672 miss_buckets=49409459
+@ keys2 681574 narrow half threads=1
+E107 bucket width=16 tuples=681574 buckets=262144 fill=0.650 probes=31999942 hits=16004332 hit_buckets=18182816 miss_buckets=27446225
+@ keys2 681574 narrow half threads=16
+E107 bucket width=16 tuples=681574 buckets=262144 fill=0.650 probes=31999942 hits=16004332 hit_buckets=18182047 miss_buckets=27444524
+@ keys2 681574 wide tenth threads=1
+E107 unchained width=32 tuples=681574
+@ keys2 681574 wide tenth threads=16
+E107 unchained width=32 tuples=681574
+@ keys2 681574 wide half threads=1
+E107 unchained width=32 tuples=681574
+@ keys2 681574 wide half threads=16
+E107 unchained width=32 tuples=681574

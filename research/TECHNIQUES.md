@@ -39,6 +39,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Lower fill level of the bucket table (at most 25 % for wide tuples, or 50 % for all) | E101 | rejected by rule: `sparse_three_columns` -3 % with 1 thread, +12 % with 16 (25 %); no shape changes (50 %), but the refused sizes near 75 % run faster |
 | | No refusal of unique keys by row count: at most 50 % fill, or chains of 128 buckets | E102 | rejected by rule: refused sizes 10 to 22 % faster in the mean, but each has a case above the limit (50 % fill also costs time and up to 37 % memory) |
 | | Chains of 128 buckets for narrow tuples only | E103 | rejected by rule: refused sizes 24 to 28 % faster if all probe rows match, 2.3 times slower if one in ten matches and no filter runs before the join |
+| | A filter for absent keys in the bucket table, such as a byte per bucket for the keys that passed over it | E107; Boost `unordered_flat_map`, F14 | open: the unchained table is faster in 26 of 32 accepted cases without a filter on the probe scan (geometric mean 0.77, up to 1.20); not designed or built |
 | | No stored keys for dense ranges | Barber et al. 2014 | kept, E067, E074: single joins -43 to -70 % (SF 10) |
 | Smaller data | Keys of 32 bits | - | kept, E043: one match per probe -21 % for the small table (KPI) |
 | | Build column in the tuple instead of a row address | - | kept, E064: lineitem with part -30 % (SF 10) |
