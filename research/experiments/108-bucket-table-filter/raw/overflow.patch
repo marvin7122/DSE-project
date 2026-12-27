@@ -1,0 +1,151 @@
+--- a/src/bucket_table.cpp
++++ b/src/bucket_table.cpp
+@@ -14,7 +14,8 @@
+     : absent_key_{absent_key},
+       bucket_shift_{64U - static_cast<unsigned>(std::countr_zero(bucket_count))},
+       partition_mask_{partition_bucket_count - 1},
+-      buckets_{bucket_count} {
++      buckets_{bucket_count},
++      passed_classes_{bucket_count} {
+   assert((std::has_single_bit(bucket_count) && bucket_count >= 2) &&
+          "The bucket count must be a power of two, at least 2.");
+   assert((std::has_single_bit(partition_bucket_count) && partition_bucket_count <= bucket_count) &&
+@@ -56,6 +57,7 @@
+   Bucket free_bucket{};
+   std::ranges::fill(free_bucket.places, Tuple{.key = absent_key_});
+   std::ranges::fill(buckets.subspan(partition_index * (partition_mask_ + 1), partition_mask_ + 1), free_bucket);
++  passed_classes_.clear(partition_index * (partition_mask_ + 1), partition_mask_ + 1);
+ 
+   bool is_complete = true;
+   build_side.for_each_tuple(partition_index, [&](const Tuple& tuple) {
+@@ -63,7 +65,8 @@
+     if (!is_complete) {
+       return;
+     }
+-    std::size_t bucket_index = get_first_bucket(compute_key_hash(tuple.key));
++    const KeyHash hash = compute_key_hash(tuple.key);
++    std::size_t bucket_index = get_first_bucket(hash);
+     for ([[maybe_unused]] const std::size_t chain_position : std::views::iota(std::size_t{0}, kLongestChain)) {
+       Bucket& bucket = buckets[bucket_index];
+       if (find_places(bucket, tuple.key) != 0) {
+@@ -74,6 +77,7 @@
+         bucket.places[static_cast<std::size_t>(std::countr_zero(free_places))] = tuple;
+         return;
+       }
++      passed_classes_.add(bucket_index, hash);
+       bucket_index = get_next_bucket(bucket_index);
+     }
+     is_complete = false;  // The chain is too long.
+--- a/src/bucket_table.h
++++ b/src/bucket_table.h
+@@ -19,6 +19,7 @@
+ #include "join_tuple.h"              // dse::JoinKey, dse::SizedBuildTuple, dse::collect_values
+ #include "key_hash.h"                // dse::KeyHash, dse::compute_key_hash
+ #include "partitioned_build_side.h"  // dse::BasicPartitionedBuildSide
++#include "passed_key_classes.h"      // dse::PassedKeyClasses
+ #include "uninitialized_array.h"     // dse::UninitializedArray
+ #include "worker_team.h"             // dse::WorkerTeam
+ 
+@@ -64,6 +65,7 @@
+   unsigned bucket_shift_;       // The number of low hash bits that do not belong to the bucket index; at most 63.
+   std::size_t partition_mask_;  // The number of buckets per partition, a power of two, minus 1.
+   UninitializedArray<Bucket> buckets_;  // All buckets; the ones of a partition lie next to each other.
++  PassedKeyClasses passed_classes_;     // Which classes of keys did not fit into each bucket.
+ 
+   //______________________________________________________________________________________
+   // Return the index of the bucket where the search for a key with `hash` starts.
+@@ -158,8 +160,9 @@
+         const JoinKey key = get_key(step_start + step_index);
+         std::size_t bucket_index = first_buckets[step_index];
+         unsigned place_bits = find_places(buckets[bucket_index], key);
+-        // A chain ends at a bucket with a free place. Few chains are longer than one bucket.
+-        while (place_bits == 0 && buckets[bucket_index].places.back().key != absent_key_) {
++        // A chain ends at a bucket with a free place, or at a full one that no key of this class went past.
++        while (place_bits == 0 && buckets[bucket_index].places.back().key != absent_key_ &&
++               passed_classes_.may_have_passed(bucket_index, compute_key_hash(key))) {
+           bucket_index = get_next_bucket(bucket_index);
+           place_bits = find_places(buckets[bucket_index], key);
+         }
+--- a/src/passed_key_classes.h
++++ b/src/passed_key_classes.h
+@@ -0,0 +1,80 @@
++#ifndef DSE_PASSED_KEY_CLASSES_H
++#define DSE_PASSED_KEY_CLASSES_H
++
++#include <algorithm>  // std::ranges::fill
++#include <cassert>    // assert
++#include <cstddef>    // std::size_t
++#include <cstdint>    // std::uint8_t
++#include <span>       // std::span
++
++#include "key_hash.h"             // dse::KeyHash
++#include "uninitialized_array.h"  // dse::UninitializedArray
++
++namespace dse {
++
++// Represents one byte per bucket of a bucket table: which classes of keys did not fit into the bucket and went on to
++// the next one. The class of a key is given by 3 bits of its hash. A search for a key may stop at a bucket whose byte
++// lacks the class of the key, also if the bucket is full.
++//
++// Source: the overflow byte of `boost::unordered_flat_map` (`boost/unordered/detail/foa/core.hpp`).
++class PassedKeyClasses {
++ private:
++  // Represents the byte of one bucket. Only `add` sets bits.
++  class ClassSet {
++   private:
++    std::uint8_t class_bits_{0};  // Bit `c` = whether a key of class `c` went past the bucket.
++
++    //______________________________________________________________________________________
++    // Return the bit of the class of `hash`: hash bits 0 to 2, which the bucket index does not use.
++    [[nodiscard]] static unsigned get_class_bit(KeyHash hash) { return 1U << (hash.bits & 7U); }
++
++   public:
++    //______________________________________________________________________________________
++    // Record that a key with `hash` went past the bucket.
++    void add(KeyHash hash) { class_bits_ = static_cast<std::uint8_t>(class_bits_ | get_class_bit(hash)); }
++
++    //______________________________________________________________________________________
++    // Return whether a key of the class of `hash` went past the bucket.
++    [[nodiscard]] bool contains(KeyHash hash) const { return (class_bits_ & get_class_bit(hash)) != 0; }
++  };
++
++  UninitializedArray<ClassSet> class_sets_;  // One per bucket; `clear` writes them before the first use.
++
++  //______________________________________________________________________________________
++  // Return the sets for writing.
++  [[nodiscard]] std::span<ClassSet> view_sets() { return class_sets_.get_elements(); }
++
++  //______________________________________________________________________________________
++  // Return the sets for reading.
++  [[nodiscard]] std::span<const ClassSet> view_sets() const { return class_sets_.get_elements(); }
++
++ public:
++  //______________________________________________________________________________________
++  // Construct the bytes of `bucket_count` buckets, which are not written yet.
++  explicit PassedKeyClasses(std::size_t bucket_count) : class_sets_{bucket_count} {}
++
++  //______________________________________________________________________________________
++  // Record for the `bucket_count` buckets from `first_bucket` that no key went past them.
++  void clear(std::size_t first_bucket, std::size_t bucket_count) {
++    assert(first_bucket + bucket_count <= view_sets().size() && "clear() got buckets behind the last one.");
++    std::ranges::fill(view_sets().subspan(first_bucket, bucket_count), ClassSet{});
++  }
++
++  //______________________________________________________________________________________
++  // Record that a key with `hash` did not fit into bucket `bucket_index`.
++  void add(std::size_t bucket_index, KeyHash hash) {
++    assert(bucket_index < view_sets().size() && "add() got a bucket behind the last one.");
++    view_sets()[bucket_index].add(hash);
++  }
++
++  //______________________________________________________________________________________
++  // Return whether a key of the class of `hash` went past bucket `bucket_index`.
++  [[nodiscard]] bool may_have_passed(std::size_t bucket_index, KeyHash hash) const {
++    assert(bucket_index < view_sets().size() && "may_have_passed() got a bucket behind the last one.");
++    return view_sets()[bucket_index].contains(hash);
++  }
++};
++
++}  // namespace dse
++
++#endif  // DSE_PASSED_KEY_CLASSES_H
