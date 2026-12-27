@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E107 part 1, step 2: which plans with the default optimizers send all probe rows to our table. Build side of 500,000
-# rows, probe side of 32 million rows of which one in ten match.
+# rows, probe side of 32 million rows of which one in ten match (case 08: 500,000 rows match).
 set -u; cd ~/autoresearch/duckdb; source e107/common.sh; o=results/e107/natural.txt
 p=a_p500000 b=a_b500000 k=k_p503316 kb=k_b503316
 declare -A s=(

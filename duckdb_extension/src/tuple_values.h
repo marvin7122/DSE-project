@@ -3,6 +3,7 @@
 
 #include <cstddef>   // std::size_t
 #include <cstdint>   // std::uint64_t
+#include <expected>  // std::expected
 #include <optional>  // std::optional
 #include <span>      // std::span
 #include <vector>    // std::vector
@@ -10,7 +11,7 @@
 #include "duckdb.hpp"
 #include "join_tuple.h"     // dse::JoinKey, dse::Payload
 #include "key_types.h"      // dse::NarrowTuple
-#include "packed_values.h"  // dse::PackedColumn
+#include "packed_values.h"  // dse::NullPresence, dse::PackedColumn
 #include "worker_team.h"    // dse::WorkerTeam
 
 namespace dse {
@@ -34,18 +35,24 @@ template <typename Tuple>
                                                           const duckdb::SelectionVector& rows, std::size_t value_index,
                                                           std::span<Tuple> tuples);
 
+// Why a column cannot be packed.
+struct ValueOutOfRange {};
+
 //______________________________________________________________________________________________________________________
 // Add the codes of one column to the payloads of `tuples`: tuple `i` gets the code of `column` in row `rows[i]` at the
-// place `place`. Return whether all values are inside of the range of `place`; if not, the payloads are not usable.
-// Requires: the type of `column` is an integer type or `BOOL`.
-[[nodiscard]] bool write_packed_values(const duckdb::Vector& column, const duckdb::SelectionVector& rows,
-                                       const PackedColumn& place, std::span<NarrowTuple> tuples);
+// place `place`. Return whether a tuple got NULL, or `ValueOutOfRange` if a value is outside of the range of `place`;
+// then the payloads are not usable. Requires: the type of `column` is an integer type or `BOOL`.
+[[nodiscard]] std::expected<NullPresence, ValueOutOfRange> write_packed_values(const duckdb::Vector& column,
+                                                                               const duckdb::SelectionVector& rows,
+                                                                               const PackedColumn& place,
+                                                                               std::span<NarrowTuple> tuples);
 
 //______________________________________________________________________________________________________________________
 // Write the values that `words` hold at the place `place` to the first rows of `result`, a flat vector, and set its
-// size. Requires: the type of `result` is an integer type or `BOOL`, and `words` has at most `STANDARD_VECTOR_SIZE`
-// elements.
-void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, duckdb::Vector& result);
+// size. `nulls` says whether a word can hold NULL in this column. Requires: the type of `result` is an integer type or
+// `BOOL`, `words` has at most `STANDARD_VECTOR_SIZE` elements, and none holds NULL if `nulls` is `kNone`.
+void read_packed_values(std::span<const std::uint64_t> words, const PackedColumn& place, NullPresence nulls,
+                        duckdb::Vector& result);
 
 //______________________________________________________________________________________________________________________
 // Replace value `value_index` of the tuples at `null_positions` in `tuple_blocks` by a number that is this value of no

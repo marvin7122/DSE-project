@@ -56,6 +56,10 @@ packed_ends_of_bigint|1|SELECT count(*), sum(hash(p.id, b.lowest, b.highest, b.s
 packed_full_range|1|SELECT count(*), sum(hash(p.id, b.full_range, b.single)) FROM probe_rows p JOIN extreme_rows b ON p.k = b.k
 packed_full_unsigned|1|SELECT count(*), sum(hash(p.id, b.full_unsigned, b.single)) FROM probe_rows p JOIN extreme_rows b ON p.k = b.k
 packed_filtered_build|1|SELECT count(*), sum(hash(p.id, b.i32, b.day)) FROM probe_rows p JOIN (SELECT k, i32, day FROM value_rows WHERE i32 > 0 AND i16 < 100) b ON p.k = b.k
+# No packed column holds NULL, one of two does, or only a few rows do (E100).
+packed_without_nulls|1|SELECT count(*), sum(hash(p.id, b.i8, b.u8, b.flag)), sum(hash(b.i16, b.i32)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+packed_one_nullable_column|1|SELECT count(*), count(b.null_i64), count(b.i32), sum(hash(p.id, b.null_i64, b.i32)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
+packed_rare_null|1|SELECT count(*), count(b.one_null), sum(hash(p.id, b.one_null, b.i8)) FROM probe_rows p JOIN value_rows b ON p.k = b.k
 packed_computed_values|1|SELECT count(*), sum(hash(p.id, b.x, b.y)) FROM probe_rows p JOIN (SELECT k, (id % 100)::SMALLINT AS x, id % 3 = 0 AS y FROM build_rows) b ON p.k = b.k
 packed_null_below_build|any|SELECT count(*), count(b.x), sum(hash(p.id, b.x, b.y)) FROM probe_rows p JOIN (SELECT a.k, c.i32 AS x, c.day AS y FROM build_rows a LEFT JOIN value_rows c ON a.id = c.one_null AND c.i8 > 0) b ON p.k = b.k
 packed_group_keys|any|SELECT count(*), sum(hash(p.id, b.i8, b.i16)) FROM probe_rows p JOIN (SELECT k, i8, i16 FROM value_rows GROUP BY k, i8, i16) b ON p.k = b.k

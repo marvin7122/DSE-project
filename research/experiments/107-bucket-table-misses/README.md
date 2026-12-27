@@ -39,7 +39,7 @@ and RIGHT_ANTI joins, so LEFT and ANTI joins that DuckDB does not turn around ne
 or Bloom filter) is sent only for a single key column and only if DuckDB's rule finds it worthwhile (not for a build side of more than 4.2 million rows
 that has no filter of its own and more than a tenth of the probe side's estimate).
 
-Measured with 500,000 build rows and 32 million probe rows of which 3.2 million match (`raw/natural.txt`):
+Measured with 500,000 build rows and 32 million probe rows of which 3.2 million match (500,000 for the table function; `raw/natural.txt`):
 
 | plan | rows that reach the table |
 |---|---|

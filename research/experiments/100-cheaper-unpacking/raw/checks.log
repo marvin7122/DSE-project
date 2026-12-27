@@ -1,0 +1,24 @@
+rc 0 14:37:37
+address/undefined: 0 failures, 368 ok, instrumented 12
+1:#!/usr/bin/env bash
+4:set -u; cd ~/autoresearch/duckdb; rm -f DONE_TSAN_E100; r=e100/sanitizers
+8:build() { rm -f build-tsan/duckdb; setarch -R ./build_tsan.sh; cp build-tsan/duckdb bin/$1 || { echo "BUILD FAILED $1"; grep -E ' error|rc ' build_tsan.log | head; touch DONE_TSAN_E100; exit 1; }; }
+9:build e100-tsan; echo "instrumented symbols: $(nm bin/e100-tsan | grep -c __tsan_)"
+11:rm -f $r/report*; time setarch -R project/duckdb_extension/test/compare_joins.sh $PWD/bin/e100-tsan $(mktemp -d /tmp/unchained-tsan-XXXX) > $r/compare.txt 2>&1
+16:build e100-tsan-without-lock
+18:setarch -R bin/e100-tsan-without-lock -c "SET threads=8; CREATE TABLE t AS SELECT i AS k FROM range(2000000) r(i); SELECT count(*) FROM t a JOIN t b ON a.k = b.k;" > $r/control-output.txt 2>&1
+instrumented symbols: 37
+
+real	2m32.248s
+user	9m37.924s
+sys	2m5.084s
+┌───────────────┐
+│ setseed(0.42) │
+│    "null"     │
+├───────────────┤
+│ NULL          │
+└───────────────┘
+0 failures
+368
+reports: 0
+control reports (must be above 0): 29
