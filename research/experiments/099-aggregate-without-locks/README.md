@@ -1,6 +1,7 @@
 # E099: fewer locked instructions in the dense aggregation (idea 62)
 
-Status: in progress. The question, the expectations and the rules were written before the first measurement.
+Status: stopped after the exact bound; query 18 gains only 3.1 %, below the 5 % of the rules. No source change. The question, the expectations and the rules were
+written before the first measurement.
 
 ## Question
 
@@ -37,3 +38,32 @@ of this can a correct design remove, for any order of the input?
 - (c) The TPC-H ratio to the baseline is at most 1.00 with 16 threads and at most 1.01 with 1 thread.
 - (d) The peak memory of query 18 rises by at most 10 %.
 - (e) All comparisons with DuckDB, the daily gate, and the runs with the address, undefined-behaviour and thread sanitizers are clean.
+
+## Result: the exact bound (server, 2026-12-27, `raw/results/bound/`)
+
+Throwaway `bound`: in `dense_groups.h`, `fetch_add` and `fetch_or` were replaced by a plain load, addition and store. Its `Sink` has 4 locked instructions
+instead of 39, none of them in the code that adds (`objdump`). It was built on the server only and its source is not committed. TPC-H, scale factor 10,
+16 threads, 6 rounds of 3 repetitions, rounds rotated, under the build lock (`raw/bound.sh`). Times are medians over the rounds, changes are against `packed4`.
+
+| | `packed4` (ms) | control (copy) | `bound` (plain operations) |
+|---|---:|---:|---:|
+| query 18 | 65.0 | +0.0 % | -3.1 % |
+| query 13 | 91.5 | -1.6 % | -4.9 % |
+| query 15 | 19.0 | +0.0 % | +2.6 % |
+| TPC-H ratio, median of the rounds | 1 | 0.9941 (0.968 to 1.035) | 1.0116 (0.935 to 1.076) |
+
+Query 18 in the six rounds (ms): `packed4` 63 to 68, control 62 to 67, `bound` 59 to 66. The ranges overlap, so even the 3.1 % is within the noise of this
+measurement.
+
+## Verdict
+
+The bound of query 18 is below 5 %, so no correct design can meet rule (a). Stopped here; rules (b) to (e) were not evaluated. No variant was measured.
+
+## Against the expectations
+
+Expected were 10 to 22 % for query 18 and measured are 3 %. E098 took the share of the samples of `Sink` (34 % of the query) and the 65 % of them that follow
+a locked instruction as the cost of the locked instructions. Without them the query is hardly faster, so most of that time is something else, probably waiting
+for the memory that these instructions read, which a sample places on the instruction behind them. No hardware counter was read, so this is an interpretation.
+All times are wall times with 16 threads; with one thread the bound was not measured.
+
+A lesson for the next bounds: samples behind a locked instruction are not a bound for it; only a binary without the instruction is.
