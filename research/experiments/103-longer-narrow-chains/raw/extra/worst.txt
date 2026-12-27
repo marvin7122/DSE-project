@@ -1,0 +1,24 @@
+@ control round=1
+largest accepted set of keys with equal hashes: 128
+ns per probe, absent key with the same hash: 35.1
+ns per probe, other absent keys: 9.1
+@ narrow128 round=1
+largest accepted set of keys with equal hashes: 512
+ns per probe, absent key with the same hash: 132.0
+ns per probe, other absent keys: 32.6
+@ control round=2
+largest accepted set of keys with equal hashes: 128
+ns per probe, absent key with the same hash: 32.4
+ns per probe, other absent keys: 8.6
+@ narrow128 round=2
+largest accepted set of keys with equal hashes: 512
+ns per probe, absent key with the same hash: 132.1
+ns per probe, other absent keys: 32.7
+@ control round=3
+largest accepted set of keys with equal hashes: 128
+ns per probe, absent key with the same hash: 32.4
+ns per probe, other absent keys: 8.6
+@ narrow128 round=3
+largest accepted set of keys with equal hashes: 512
+ns per probe, absent key with the same hash: 132.3
+ns per probe, other absent keys: 32.7

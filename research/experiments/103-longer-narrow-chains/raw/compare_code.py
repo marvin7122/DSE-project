@@ -22,7 +22,7 @@ def functions(path):
             continue
         if body is None or ":\t" not in line:
             continue
-        instruction = line.split(":\t", 1)[1].split("#")[0].strip()
+        instruction = re.sub(r"\s+# [0-9a-f]+ .*$", "", line.split(":\t", 1)[1]).strip()
         instruction = re.sub(r"-?0x[0-9a-f]+\(%rip\)", "X(%rip)", instruction)
         instruction = re.sub(r"\b[0-9a-f]+ <(.*?)(\+0x[0-9a-f]+)?>$", r"<\1>", instruction)
         if not re.match(r"(nop|data16|cs nop|xchg +%ax,%ax)", instruction):

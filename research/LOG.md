@@ -540,3 +540,11 @@ Own build sides of 720,720 to 12,000,000 random keys: the baseline refuses 16 of
 +37 %. `chain128`: refused cases 0.89 and 0.90, others unchanged, memory +1 %, but 12,000,000 wide rows with one in ten matching is 10 % slower than the
 unchained table, above the 3 % of the rule, and `sparse_text` moved by +2.5 % (limit 2 %). Lesson: a lower fill level costs on tables that were fine,
 and the unchained table can beat the bucket table when few probe rows match. `experiments/102-bucket-table-refusals/`.
+
+## E103 Chains of 128 buckets for narrow tuples (2026-12-27): rejected
+
+New data, narrow build sides 71.5 to 75 % full: the baseline refuses all 40, the variant none. With all probe rows matching they take 0.72 and 0.76 of
+the time (1 and 16 threads); with one in ten matching 2.35 and 2.29 times as long, because an absent key reads 2 to 2.5 buckets where the unchained
+table's Bloom filter rejects it. Error of the setup: with `join_order` off, the plan had no filter on the probe scan, so all probe rows reached the
+table. Lessons: a fuller bucket table is bad at misses; check that a setting that pins the plan does not remove other parts of it.
+`experiments/103-longer-narrow-chains/`.
