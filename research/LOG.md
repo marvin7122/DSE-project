@@ -523,3 +523,12 @@ The idea was a tuple of 16 bytes where the values that do not fit into the paylo
 `sparse_three_columns`, has hashed keys of 63 bits and 74 bits of values, and all 4 TPC-H joins with a wide tuple already pack into 64 bits (E096). No join would
 change. Packing 4 or more columns would add at most one TPC-H join with 0.5 % of the build rows. Lesson: count the bits of the key, too, before planning around
 them. `experiments/097-shared-key-word/`.
+
+## E101 Fill level of the bucket table (2026-12-27): no variant kept
+
+Count first: no join of the ten shapes or of TPC-H fails by a long chain, and `sparse_three_columns` uses the bucket table (fill level 0.477, 1.16
+buckets per probe), so its time does not come from the fallback. At fill levels from about 69 to 75 % (720,720 to 1,500,000 random keys), the table is
+refused, with narrow tuples too. At most 25 % for two-place buckets: `sparse_three_columns` -3 % with one thread, +12 % with 16, peak memory +41 %.
+At most 50 % for all: no shape changes. The sizes that are refused run mostly 6 to 22 % faster with it, which the rules did not count; the patch and
+its test are in `experiments/101-bucket-fill-level/raw/fill50.patch`. Lesson: shapes whose table is always 48 % full cannot show a fault of the fill
+level; a benchmark needs a size near the upper end of a power of two.
