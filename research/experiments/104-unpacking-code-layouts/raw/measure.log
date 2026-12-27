@@ -1,0 +1,16 @@
+start threads=16 round=1 15:47:03 load 1.49 5.04 4.60 order: e104-old1 e104-new1 e104-old2 e104-new2 e104-old3 e104-new3 e104-old4 e104-new4 e104-old5 e104-new5
+end threads=16 round=1 15:49:44 load 12.84 8.80 6.12
+start threads=16 round=2 15:54:59 load 1.40 8.55 7.41 order: e104-new5 e104-old5 e104-new4 e104-old4 e104-new3 e104-old3 e104-new2 e104-old2 e104-new1 e104-old1
+end threads=16 round=2 15:57:42 load 12.52 10.80 8.46
+start threads=16 round=3 16:00:36 load 1.33 6.97 7.44 order: e104-new3 e104-old4 e104-new4 e104-old5 e104-new5 e104-old1 e104-new1 e104-old2 e104-new2 e104-old3
+end threads=16 round=3 16:03:18 load 12.38 9.75 8.45
+start threads=16 round=4 16:05:44 load 1.31 6.27 7.34 order: e104-old3 e104-new2 e104-old2 e104-new1 e104-old1 e104-new5 e104-old5 e104-new4 e104-old4 e104-new3
+end threads=16 round=4 16:08:26 load 13.05 9.48 8.41
+start threads=1 round=1 16:10:43 load 1.42 6.04 7.27 order: e104-old1 e104-new1 e104-old2 e104-new2 e104-old3 e104-new3 e104-old4 e104-new4 e104-old5 e104-new5
+end threads=1 round=1 16:32:54 load 1.03 1.07 2.48
+start threads=1 round=2 16:33:46 load 1.40 1.22 2.46 order: e104-new5 e104-old5 e104-new4 e104-old4 e104-new3 e104-old3 e104-new2 e104-old2 e104-new1 e104-old1
+end threads=1 round=2 16:55:58 load 1.06 1.03 1.34
+start threads=1 round=3 17:02:17 load 1.30 1.82 1.64 order: e104-new3 e104-old4 e104-new4 e104-old5 e104-new5 e104-old1 e104-new1 e104-old2 e104-new2 e104-old3
+end threads=1 round=3 17:24:29 load 1.09 1.05 1.15
+start threads=1 round=4 17:30:58 load 1.48 1.94 1.53 order: e104-old3 e104-new2 e104-old2 e104-new1 e104-old1 e104-new5 e104-old5 e104-new4 e104-old4 e104-new3
+end threads=1 round=4 17:53:15 load 1.00 1.00 1.10

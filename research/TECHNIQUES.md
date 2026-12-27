@@ -33,7 +33,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Collected build tuples in blocks on huge pages | E093 | kept, E094: lineitem with orders -22.5 % with one thread, +4.5 % with 16; TPC-H -1 to -2 % |
 | | Two or three build values packed into one 64-bit word by column statistics | E096 | kept: `dense_orders_three_columns` -6 % with 1 thread, -33 % with 16, memory -32 %; only 4 TPC-H joins qualify |
 | | Build values that do not fit into the payload word in the upper bits of the key word | E097 | not implemented: no join of the shapes or of TPC-H would get a smaller tuple |
-| | Unpack packed values in loops that the compiler vectorizes | E098 | not kept by rule, E100: `dense_orders_three_columns` -18 % (1 thread), -8 % (16), but `sparse_text` +2.02 % over a limit of 2 %; patch stored |
+| | Unpack packed values in loops that the compiler vectorizes | E098 | kept, E104 (over five code layouts): `dense_orders_three_columns` -17.5 % (1 thread), -10.4 % (16), no other shape above +0.32 %; E100 had not kept it, `sparse_text` +2.02 % in one binary |
 | | Small blocks again where glibc keeps them (one thread only, or after 32 MiB per thread) | E095 | rejected: 16 threads -4 % and -1 % on lineitem with orders, peak memory of query 9 +16 % |
 | | Order the probe side by partition | Balkesen et al. 2013 | kept by rule, E036, E056, E057: about half the time for two large joins, slower for small ones |
 | | Tuples inside the bucket | Ross 2007 | kept, E072: sparse unique keys -37 % (one column) |
@@ -82,7 +82,7 @@ Order: bound times chance, TPC-H first, then the shapes.
 | 3 | 63 | Grouped build of the dense table without shared counters | none | `dense_duplicates`, `dense_skewed` 13 to 20 % | medium | medium |
 | 4 | 55 | Probe side ordered by partition, in the extension | part of the probe, 4.8 % | sparse shapes, one thread: about half of 62 to 75 % (E036) | low | high |
 | 5 | 12 | Partition the tuples while they are collected | below 0.25 % | sparse shapes 6 to 14 %, one thread 2 % | medium | medium |
-| 6 | 64 | Unpack packed values without a test per row in memory | below 0.25 % (4 joins) | `dense_orders_three_columns` 11 %, one thread 17 % | measured, E100: -8 %, one thread -18 % | low |
+| 6 | 64 | Unpack packed values without a test per row in memory | below 0.25 % (4 joins) | `dense_orders_three_columns` 11 %, one thread 17 % | kept, E104: -10 %, one thread -17 % | low |
 | 7 | 65 | Find the runs and add them in one pass | 1.3 % (one thread) | none | medium | low |
 | 8 | 11 | Write the dense table while the rows arrive | part of collect and build, 2.7 % | `dense_orders_three_columns` 35 % | low | high |
 | 9 | 30 | Data and threads of one L3 cache kept together (replaces 8) | 8 % | `dense_duplicates`, `dense_skewed` 30 % | low | high |
@@ -180,7 +180,7 @@ code and profiles.
 | 61 | Compiler | Write into the code what Clang does better than GCC | E087 | open for the rest of the gap: wide tuples, and a small part for dense duplicates (E089) |
 | 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise) |
 | 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd` |
-| 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values`; E100: gains as expected, not kept by rule, patch stored |
+| 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values`; kept, E104 (E100 had not kept it) |
 | 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop |
 | 66 | Address translation | Tables below the mmap threshold on huge pages | E098 | 55 % of the TLB misses of query 9 with one thread, but only 1.4 % of its time |
 | 67 | Probe | Short string keys as integers: if every build key has at most 7 bytes, key and length fit into 64 bits, and a longer probe string cannot match | E105 | open, bound: q22 -16 % with one thread if the join were free; chance low, effort high |

@@ -568,3 +568,9 @@ table. Lessons: a fuller bucket table is bad at misses; check that a setting tha
 The six mark joins of TPC-H are in q16, q20 and q22; the two largest of q22 compare a 2-byte string, which our joins cannot take. With integer keys only, a free
 join would save about 8 % of q22 with one thread (the rule asked for 10) and about 6 % of q20 and q22 together (5, which would need more than 80 % of DuckDB's
 join cycles gone). Not built. New open idea 67: short string keys as integers. `experiments/105-mark-joins-count/`.
+
+## E104 Cheaper unpacking over five code layouts (2026-12-27): kept
+
+E100's change, both sources built in five placements of the code (unused padding in front of each file of the extension): `dense_orders_three_columns` -17.5 % with
+1 thread and -10.4 % with 16, faster in every layout; no other shape more than 0.32 % slower. `sparse_text`, over the limit in E100 by 0.02 points, is -0.20 % with
+1 thread: that loss came from the placement of one binary. `experiments/104-unpacking-code-layouts/`.

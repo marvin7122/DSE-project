@@ -1,0 +1,50 @@
+e104-old1|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ccd40|0|3392|b86e6d0f358e
+e104-old1|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d08c0|0|2240|52da66dbccb1
+e104-old1|dse::read_packed_values(|00000000028e5150|16|336|f447b4748ab0
+e104-old1|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-old1|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-old2|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ce9c0|0|2496|b86e6d0f358e
+e104-old2|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d2540|0|1344|52da66dbccb1
+e104-old2|dse::read_packed_values(|00000000028e7310|16|784|f447b4748ab0
+e104-old2|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-old2|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-old3|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ce300|0|768|b86e6d0f358e
+e104-old3|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d1e80|0|3712|52da66dbccb1
+e104-old3|dse::read_packed_values(|00000000028e6b90|16|2960|f447b4748ab0
+e104-old3|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-old3|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-old4|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ce440|0|1088|b86e6d0f358e
+e104-old4|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d1fc0|0|4032|52da66dbccb1
+e104-old4|dse::read_packed_values(|00000000028e7010|16|16|f447b4748ab0
+e104-old4|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-old4|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-old5|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ce580|0|1408|b86e6d0f358e
+e104-old5|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d2100|0|256|52da66dbccb1
+e104-old5|dse::read_packed_values(|00000000028e7090|16|144|f447b4748ab0
+e104-old5|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-old5|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-new1|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028cce40|0|3648|f3010dc93c51
+e104-new1|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d0a40|0|2624|3b093b1921bb
+e104-new1|dse::read_packed_values(|00000000028e79c0|0|2496|df620ca9341d
+e104-new1|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-new1|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-new2|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ceac0|0|2752|f3010dc93c51
+e104-new2|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d26c0|0|1728|3b093b1921bb
+e104-new2|dse::read_packed_values(|00000000028e9bc0|0|3008|df620ca9341d
+e104-new2|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-new2|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-new3|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ce400|0|1024|f3010dc93c51
+e104-new3|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d2000|0|0|3b093b1921bb
+e104-new3|dse::read_packed_values(|00000000028e9440|0|1088|df620ca9341d
+e104-new3|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-new3|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-new4|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ce540|0|1344|f3010dc93c51
+e104-new4|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d2140|0|320|3b093b1921bb
+e104-new4|dse::read_packed_values(|00000000028e98c0|0|2240|df620ca9341d
+e104-new4|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-new4|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
+e104-new5|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal|00000000028ce680|0|1664|f3010dc93c51
+e104-new5|PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink|00000000028d2280|0|640|3b093b1921bb
+e104-new5|dse::read_packed_values(|00000000028e9940|0|2368|df620ca9341d
+e104-new5|duckdb::LengthFun::GetFunctions|0000000000e97900|0|2304|421fa46398d6
+e104-new5|duckdb::TupleDataCollection::Gather(|000000000236b280|0|640|a6383b65df4a
