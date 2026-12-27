@@ -31,6 +31,9 @@ LINT_FILES := $(filter-out bench/micro/%,$(filter %.cpp,$(CPP_FILES)))
 
 override BUILD_HOST := $(shell git config --get dse.buildHost 2>/dev/null)
 REMOTE_TARGETS := daily weekly debug release profile perf-report micro tsan coverage test lint
+# The test targets run this many tests at the same time: one per physical core, because several tests start threads of
+# their own.
+TEST_JOBS := $(or $(filter-out 0,$(shell lscpu -p=core,socket 2>/dev/null | grep '^[0-9]' | sort -u | wc -l)),1)
 
 all: daily
 
@@ -74,7 +77,7 @@ micro:
 tsan:
 	cmake --preset tsan
 	cmake --build --preset tsan
-	ctest --preset tsan
+	ctest --preset tsan -j $(TEST_JOBS)
 
 # The gcovr flag below works around a known gcov bug (GCC 68080: negative hit counts for some lambdas).
 # Line-coverage floor: the first measured baseline (2026-12-21) was 74.5 % over src/; the floor is 70 %
@@ -82,7 +85,7 @@ tsan:
 coverage:
 	cmake --preset coverage
 	cmake --build --preset coverage
-	ctest --preset coverage
+	ctest --preset coverage -j $(TEST_JOBS)
 	@command -v gcovr >/dev/null 2>&1 || { echo "gcovr not found: install it with 'pipx install gcovr' (CI does this)"; exit 1; }
 	gcovr --root . build/coverage --filter 'src/.*' --print-summary --fail-under-line 70 \
 	  --gcov-ignore-parse-errors=negative_hits.warn_once_per_file \
@@ -90,7 +93,8 @@ coverage:
 	@echo "coverage report: build/coverage/coverage.html"
 
 test: debug
-	@if [ -f build/debug/tests/dse_tests ]; then ctest --preset debug; else echo "no tests/*_test.cpp yet"; fi
+	@if [ -f build/debug/tests/dse_tests ]; then ctest --preset debug -j $(TEST_JOBS); \
+	  else echo "no tests/*_test.cpp yet"; fi
 
 lint: debug
 	@if [ -n "$(LINT_FILES)" ]; then \
