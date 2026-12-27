@@ -575,22 +575,16 @@ The six mark joins of TPC-H are in q16, q20 and q22; the two largest of q22 comp
 join would save about 8 % of q22 with one thread (the rule asked for 10) and about 6 % of q20 and q22 together (5, which would need more than 80 % of DuckDB's
 join cycles gone). Not built. New open idea 67: short string keys as integers. `experiments/105-mark-joins-count/`.
 
-## E107 Absent keys in the bucket table, count and bound (2026-12-27): go on to a design
-
-<<<<<<< HEAD
-E100's change, both sources built in five placements of the code (unused padding in front of each file of the extension): `dense_orders_three_columns` -17.5 % with
-1 thread and -10.4 % with 16, faster in every layout; no other shape more than 0.32 % slower. `sparse_text`, over the limit in E100 by 0.02 points, is -0.20 % with
-1 thread: that loss came from the placement of one binary. `experiments/104-unpacking-code-layouts/`.
-
 ## E106 Grouped dense build without shared counters, bound first (2026-12-27): stopped after the bound
 
 A throwaway that counts with plain additions: `dense_duplicates` -1.6 % with 16 threads (control -2.8 %), `dense_skewed` -0.4 %; the rule asked for 8 %. The counting
 loop has 6.8 % of the samples and still 5.6 % with plain additions: the cost is the access to the counters, not the lock prefix.
 `experiments/106-grouped-build-bound/`.
-=======
+
+## E107 Absent keys in the bucket table, count and bound (2026-12-27): go on to a design
+
 Normal plans do send absent keys to the bucket table: DuckDB sends only key ranges to the probe scan for two key columns, computed keys, large
 unfiltered build sides and RIGHT_ANTI joins. TPC-H Q20 probes 9.1 M times with 99 % misses and 1.76 buckets per miss. The unchained table is at least
 5 % faster in 26 of 32 such cases that the baseline accepts (geometric mean 0.77, but up to 1.20 for large narrow builds with half matching). It is
 faster even where a miss reads 1.20 buckets, so a byte per bucket for passed keys (outlook, simulated, not built) saves only part of this. Also found:
 large builds are refused at fill 0.55 (wide) and 0.65 (narrow). Source unchanged. `experiments/107-bucket-table-misses/`.
->>>>>>> origin/main

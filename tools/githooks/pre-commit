@@ -12,6 +12,13 @@ set -eu
 # The staged paths, one per line. File names in this repository contain no spaces.
 staged_paths=$(git diff --cached --name-only --diff-filter=ACMR)
 
+# A merge conflict that was staged without being resolved. No compiler reads the documents, so nothing else finds it.
+files_with_conflicts=$(git grep --cached -l -E '^(<{7}|>{7}) ' || true)
+if [ -n "$files_with_conflicts" ]; then
+  printf 'pre-commit: unresolved merge conflict in:\n%s\n' "$files_with_conflicts" >&2
+  exit 1
+fi
+
 if [ -z "$(git config --get dse.buildHost || true)" ]; then
   # shellcheck disable=SC2086: the paths are word-split on purpose; see the file-name note above.
   exec tools/githooks/check-staged.sh $staged_paths
