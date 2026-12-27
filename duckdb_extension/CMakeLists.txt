@@ -1,6 +1,8 @@
 # The DuckDB extension `unchained`. DuckDB's build includes this directory through `extension_config.cmake`, so it cannot
 # be built alone; see README.md.
 cmake_minimum_required(VERSION 3.25)
+# Optional, because the copies that are built for measurements hold only `duckdb_extension/` and `src/`.
+include("${CMAKE_CURRENT_LIST_DIR}/../tools/refuse_local_build.cmake" OPTIONAL)
 project(UnchainedExtension LANGUAGES CXX)
 
 set(DSE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src")

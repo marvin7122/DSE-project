@@ -11,6 +11,8 @@
 #   Release         -O3, assertions off: for measurements
 #   RelWithDebInfo  -O2 with debug info and frame pointers: for `perf record --call-graph` and flame graphs
 cmake_minimum_required(VERSION 3.28)
+# Before `project()`, which already compiles test programs.
+include("${CMAKE_CURRENT_SOURCE_DIR}/tools/refuse_local_build.cmake")
 project(dse_unchained_hash LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)

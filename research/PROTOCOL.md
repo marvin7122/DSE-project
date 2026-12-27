@@ -10,7 +10,7 @@ techniques, one documented and measured step at a time, without breaking correct
 1. Hypothesis. Write `experiments/NNN-<slug>/README.md` before touching code: what changes, which KPI should move
    and by roughly how much, why (mechanism), and the source of the technique (paper, vendor manual, article).
 2. Change. One idea per experiment, smallest diff that tests it.
-3. Correctness gate. `make` (Debug + ASan/UBSan + all tests) locally; the experiment stops if anything fails.
+3. Correctness gate. `make` (Debug + ASan/UBSan + all tests), on the build machine (section "Build machine"); the experiment stops if anything fails.
    `kpi_bench` additionally exits 1 on a wrong match count, so a broken candidate cannot report a time.
 4. Measure. On the server (`bench-server`, SSH host `bench-server`, reserved slot only), with `research/run_ab.sh`:
    baseline binary A and candidate binary B run alternately, A B A B ..., 9 rounds each (5 up to E017), pinned to
@@ -69,6 +69,26 @@ for the baseline and again at the end, not per experiment.
 - Negative results are logged like positive ones.
 - A change of a shape without a reason in the changed code is compared against a build with an unrelated change (E092).
 - Server time only inside a reserved slot (reservation sheet, see the login banner).
+
+## Build machine
+
+Builds, tests, lint runs and benchmarks of this project run on a server, not on the developer's laptop. A clone that
+names the server is set up once (local git config, shared by all worktrees; nothing of it is committed):
+
+    git config dse.buildHost <ssh destination>
+    git config dse.buildSshOptions '<more ssh options>'            # optional
+    git config dse.buildDirectory <directory on the server>        # optional, default autoresearch/dse-build
+    git config dse.buildDuckdbDirectory <DuckDB checkout there>    # to lint the extension
+
+Then `make <target>` and the hooks copy the tree to the server and run there (`tools/run_on_build_host.sh`; the commit
+gate checks the index, the push gate the pushed commit), and CMake refuses to configure this clone. A server without
+clang-tidy gets it from the PyPI wheel `clang-tidy` in the virtual environment `<directory>/tools-venv`. Without the
+key (CI, other people) everything runs where it is called.
+
+Every script that measures holds the build lock for its whole run, so that no gate compiles meanwhile. Put this line
+at its start (with the configured directory, if it is not the default):
+
+    exec 9>> "$HOME/autoresearch/dse-build/build.lock"; flock 9
 
 ## Evidence rule (enforced by `tools/githooks/commit-msg`)
 

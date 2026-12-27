@@ -1,4 +1,19 @@
 #!/bin/sh
 # Full fast gate: Debug build with sanitizers plus all tests. The slow weekly gate (lint,
 # Release and Profile builds) runs in scheduled CI and before milestones: `make weekly`.
-exec make daily
+#
+# With `git config dse.buildHost`, every pushed commit (not the working tree) is checked on the build machine.
+set -eu
+
+[ -n "$(git config --get dse.buildHost || true)" ] || exec make daily
+
+# Git writes one line per pushed ref: <local ref> <local sha> <remote ref> <remote sha>.
+checked=" "
+while read -r _ local_sha _ _; do
+  # A deleted ref has the all-zero object id and nothing to check.
+  [ -n "$(printf %s "$local_sha" | tr -d 0)" ] || continue
+  commit=$(git rev-parse --verify "$local_sha^{commit}")
+  case $checked in *" $commit "*) continue ;; esac
+  checked="$checked$commit "
+  tools/run_on_build_host.sh --commit "$commit" make daily < /dev/null
+done

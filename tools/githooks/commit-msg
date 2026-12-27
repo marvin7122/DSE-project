@@ -46,13 +46,20 @@ recorded_reference=$(git show ":$evidence_dir/fingerprints.txt" | sed -n 's/^ref
   fail "the measured reference ($recorded_reference) is not the parent commit ($parent_fingerprint)"
 
 # 2. Improvement, recomputed from the raw runs with the committed comparison tool.
-compare_tool="$repo_root/build/debug/bench/ab_compare"
-[ -x "$compare_tool" ] || fail "build ab_compare first (make debug)"
 scratch_dir=$(mktemp -d)
 trap 'rm -rf "$scratch_dir"' EXIT
 git show ":$evidence_dir/kpis_a.csv" > "$scratch_dir/a.csv"
 git show ":$evidence_dir/kpis_b.csv" > "$scratch_dir/b.csv"
-"$compare_tool" "$scratch_dir/a.csv" "$scratch_dir/b.csv" > "$scratch_dir/ab.csv"
+if [ -n "$(git config --get dse.buildHost || true)" ]; then
+  # The copy of the index on the build machine holds the staged raw runs, which are the ones above.
+  "$repo_root/tools/run_on_build_host.sh" --index sh -c \
+    'make debug >&2 && build/debug/bench/ab_compare "$1/kpis_a.csv" "$1/kpis_b.csv"' sh "$evidence_dir" \
+    > "$scratch_dir/ab.csv" || fail "ab_compare failed on the build machine"
+else
+  compare_tool="$repo_root/build/debug/bench/ab_compare"
+  [ -x "$compare_tool" ] || fail "build ab_compare first (make debug)"
+  "$compare_tool" "$scratch_dir/a.csv" "$scratch_dir/b.csv" > "$scratch_dir/ab.csv"
+fi
 git show ":$evidence_dir/ab.csv" | diff -q - "$scratch_dir/ab.csv" > /dev/null ||
   fail "ab.csv does not match ab_compare re-run on the raw runs"
 grep -q ',better$' "$scratch_dir/ab.csv" || fail "no KPI is better: no measured improvement"
@@ -61,7 +68,8 @@ grep -q ',better$' "$scratch_dir/ab.csv" || fail "no KPI is better: no measured 
 # 3. The measurement harness is not part of a perf commit; tests may grow but not shrink.
 harness_paths=(bench/kpi_bench.cpp bench/ab_compare.cpp src/workload.h src/workload.cpp src/probe_measurement.h
   src/probe_measurement.cpp src/benchmark_options.h src/benchmark_options.cpp research/run_ab.sh
-  research/run_experiment.sh research/fingerprint.sh tools/githooks)
+  research/run_experiment.sh research/fingerprint.sh tools/githooks
+  tools/run_on_build_host.sh)
 changed_harness=$(git diff --cached --name-only HEAD -- "${harness_paths[@]}")
 [ -z "$changed_harness" ] || fail "a perf commit must not change the measurement harness: $changed_harness"
 deleted_test_lines=$(git diff --cached HEAD -- tests | grep -c '^-[^-]' || true)

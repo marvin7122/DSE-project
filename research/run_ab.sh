@@ -17,6 +17,11 @@ shift $(( $# >= 4 ? 4 : 3 ))
 kpi_options=("$@")
 core=2  # One physical core, away from core 0 (interrupt handling).
 
+# The lock of tools/run_on_build_host.sh, held until this script ends: nothing is compiled while it measures.
+mkdir -p "$HOME/autoresearch/dse-build"
+exec 9>> "$HOME/autoresearch/dse-build/build.lock"
+flock -n 9 || { echo "run_ab: waiting for the build lock" >&2; flock 9; }
+
 mkdir -p "$experiment_dir"
 {
   echo "date: $(date --iso-8601=seconds)"

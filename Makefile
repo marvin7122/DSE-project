@@ -22,9 +22,15 @@
 #   make lint       clang-tidy over src/, tests/ and bench/
 #   make setup-hooks    use tools/githooks/ as the repo's hooks (pre-commit, pre-push)
 #   make clean      delete build/
+#
+# With `git config dse.buildHost <ssh destination>`, every target that compiles, tests, lints or measures runs on that
+# machine instead (tools/run_on_build_host.sh); format, format-check and check-includes stay local.
 CPP_FILES := $(wildcard src/*.cpp src/*.h tests/*.cpp tests/*.h bench/*.cpp bench/*.h bench/micro/*.cpp)
 # clang-tidy reads the Debug build, which lacks bench/micro/ (it needs Google Benchmark), so lint skips it.
 LINT_FILES := $(filter-out bench/micro/%,$(filter %.cpp,$(CPP_FILES)))
+
+override BUILD_HOST := $(shell git config --get dse.buildHost 2>/dev/null)
+REMOTE_TARGETS := daily weekly debug release profile perf-report micro tsan coverage test lint
 
 all: daily
 
@@ -32,6 +38,10 @@ all: daily
 # It is now this alias; use `make format` when files really need reformatting.
 check: daily
 
+ifneq ($(BUILD_HOST),)
+$(REMOTE_TARGETS):
+	@tools/run_on_build_host.sh make $@
+else
 daily: check-includes format-check test
 	@echo "daily passed: includes, format-check, debug build, tests"
 
@@ -82,6 +92,16 @@ coverage:
 test: debug
 	@if [ -f build/debug/tests/dse_tests ]; then ctest --preset debug; else echo "no tests/*_test.cpp yet"; fi
 
+lint: debug
+	@if [ -n "$(LINT_FILES)" ]; then \
+	  if command -v run-clang-tidy >/dev/null 2>&1; then \
+	    run-clang-tidy -p build/debug -quiet -j "$$(nproc)" $(LINT_FILES); \
+	  else \
+	    clang-tidy -p build/debug --quiet $(LINT_FILES); \
+	  fi; \
+	fi
+endif
+
 check-includes:
 	@bad=0; \
 	for f in $(CPP_FILES); do \
@@ -96,15 +116,6 @@ format:
 format-check:
 	@if [ -n "$(CPP_FILES)" ]; then clang-format --dry-run --Werror $(CPP_FILES); fi
 	@awk 'length > 120 {print FILENAME ":" FNR ": line is " length " columns, over the 120-column limit"; bad=1} END {exit bad}' $(CPP_FILES)
-
-lint: debug
-	@if [ -n "$(LINT_FILES)" ]; then \
-	  if command -v run-clang-tidy >/dev/null 2>&1; then \
-	    run-clang-tidy -p build/debug -quiet -j "$$(nproc)" $(LINT_FILES); \
-	  else \
-	    clang-tidy -p build/debug --quiet $(LINT_FILES); \
-	  fi; \
-	fi
 
 clean:
 	rm -rf build

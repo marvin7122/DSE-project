@@ -11,6 +11,11 @@ Topic: implement and evaluate the unchained hash table from Birler et al.,
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://codspeed.io/marvin7122/DSE-project)
 
 
+## Build machine
+
+With `git config dse.buildHost <ssh destination>`, everything that compiles, tests, lints or measures runs on that
+machine, and local CMake configure runs are refused. See `research/PROTOCOL.md`, section "Build machine".
+
 ## Layout
 
 | Path            | Content                                                   |
