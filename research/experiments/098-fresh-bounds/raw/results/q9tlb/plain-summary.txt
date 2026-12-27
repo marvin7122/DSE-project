@@ -1,0 +1,6 @@
+# Samples: 8K of event 'cycles'
+# Event count (approx.): 39606668486
+   10316163107  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChun
+# Samples: 7K of event 'ls_l1_d_tlb_miss.all_l2_miss'
+# Event count (approx.): 53096429
+      29412967  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChun

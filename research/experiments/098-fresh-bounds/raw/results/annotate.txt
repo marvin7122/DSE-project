@@ -1,0 +1,564 @@
+== sparse_one_column-16, event cycles: std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::collect_ranges_in_parallel(std::sp
+-- 12.5 %
+    0.19 :   28f201a:        vmovdqu %xmm0,(%rax)
+    5.31 :   28f201e:        add    $0x10,%rax
+    0.18 :   28f2022:        subq   $0x1,0x8(%rbp)
+   12.53 :   28f2027:        mov    %rax,0x0(%rbp)
+-- 11.2 %
+    0.03 :   28f204d:        vmovntdq %xmm0,(%rax)
+   11.04 :   28f2051:        addq   $0x10,0x0(%rbp)
+    7.01 :   28f2056:        subq   $0x1,0x8(%rbp)
+   11.25 :   28f205b:        cmp    %r13,%r15
+-- 11.0 %
+    0.87 :   28f2046:        mov    (%r8),%rax
+    0.93 :   28f2049:        add    $0x10,%r13
+    0.03 :   28f204d:        vmovntdq %xmm0,(%rax)
+   11.04 :   28f2051:        addq   $0x10,0x0(%rbp)
+-- 9.4 %
+    0.66 :   28f1fd2:        mov    %r12d,%eax
+    0.13 :   28f1fd5:        sub    (%r14),%eax
+    2.21 :   28f1fd8:        crc32q 0x0(%r13),%rbx
+    9.42 :   28f1fdf:        imul   %rcx,%rbx
+-- 7.5 %
+    5.31 :   28f201e:        add    $0x10,%rax
+    0.18 :   28f2022:        subq   $0x1,0x8(%rbp)
+   12.53 :   28f2027:        mov    %rax,0x0(%rbp)
+    7.49 :   28f202b:        cmp    %r13,%r15
+-- 7.0 %
+    0.93 :   28f2049:        add    $0x10,%r13
+    0.03 :   28f204d:        vmovntdq %xmm0,(%rax)
+   11.04 :   28f2051:        addq   $0x10,0x0(%rbp)
+    7.01 :   28f2056:        subq   $0x1,0x8(%rbp)
+-- 6.1 %
+    1.79 :   28f1fee:        shl    $0x4,%r8
+    0.99 :   28f1ff2:        lea    (%rdi,%r8,1),%rbp
+    0.61 :   28f1ff6:        cmpq   $0x0,0x8(%rbp)
+    6.13 :   28f1ffb:        je     28f2070 <std::_Function_handler<void (unsigned long, unsigned long), dse::
+-- 6.0 %
+    0.13 :   28f1fd5:        sub    (%r14),%eax
+    2.21 :   28f1fd8:        crc32q 0x0(%r13),%rbx
+    9.42 :   28f1fdf:        imul   %rcx,%rbx
+    6.03 :   28f1fe3:        shr    $1,%rbx
+-- 5.3 %
+    2.32 :   28f2012:        mov    0x0(%rbp),%rax
+    0.38 :   28f2016:        add    $0x10,%r13
+    0.19 :   28f201a:        vmovdqu %xmm0,(%rax)
+    5.31 :   28f201e:        add    $0x10,%rax
+-- 3.5 %
+    0.61 :   28f1ff6:        cmpq   $0x0,0x8(%rbp)
+    6.13 :   28f1ffb:        je     28f2070 <std::_Function_handler<void (unsigned long, unsigned long), dse::
+    1.78 :   28f1ffd:        mov    0x48(%r14),%rax
+    3.47 :   28f2001:        mov    %rbp,%r8
+== sparse_one_column-16, event cycles: dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy> const&, unsig
+-- 41.7 %
+    0.74 :   28ef3e0:        shl    $0x6,%r10
+    1.25 :   28ef3e4:        add    %r8,%r10
+    0.00 :   28ef3e7:        vmovdqu (%r10),%ymm1
+   41.71 :   28ef3ec:        vmovdqa %ymm1,%ymm0
+-- 9.8 %
+    0.10 :   28ef500:        shl    $0x6,%rbx
+    0.14 :   28ef504:        add    %r8,%rbx
+    0.00 :   28ef507:        vmovdqu (%rbx),%ymm1
+    9.84 :   28ef50b:        vmovdqa %ymm1,%ymm0
+-- 5.2 %
+    0.00 :   28ef377:        mov    %r14d,%edx
+    0.00 :   28ef37a:        mov    %r12d,%eax
+    0.02 :   28ef37d:        vpbroadcastq (%rbx),%ymm3
+    5.15 :   28ef382:        mov    $0x20,%r11d
+-- 3.6 %
+    0.00 :   28ef290:        add    %r8,%rax
+    0.00 :   28ef293:        add    %rax,%rdx
+    0.07 :   28ef296:        vmovdqu %ymm1,(%rax)
+    3.65 :   28ef29a:        add    $0x40,%rax
+-- 3.2 %
+    1.31 :   28ef5a9:        add    $0x10,%rbx
+    0.00 :   28ef5ad:        shl    $0x4,%r14
+    0.79 :   28ef5b1:        vmovdqu %xmm0,(%r10,%r14,1)
+    3.25 :   28ef5b7:        cmp    %rcx,%rbx
+-- 3.1 %
+    0.07 :   28ef296:        vmovdqu %ymm1,(%rax)
+    3.65 :   28ef29a:        add    $0x40,%rax
+    0.00 :   28ef29e:        vmovdqu %ymm0,-0x20(%rax)
+    3.06 :   28ef2a3:        cmp    %rdx,%rax
+-- 2.9 %
+    2.34 :   28ef3f6:        vmovdqu 0x20(%r10),%ymm1
+    0.12 :   28ef3fc:        vmovdqa %ymm1,%ymm2
+    0.07 :   28ef400:        vmovdqa %ymm1,0x60(%rsp)
+    2.88 :   28ef406:        vpcmpeqq %ymm3,%ymm0,%ymm1
+-- 2.3 %
+    0.00 :   28ef3e7:        vmovdqu (%r10),%ymm1
+   41.71 :   28ef3ec:        vmovdqa %ymm1,%ymm0
+    0.04 :   28ef3f0:        vmovdqa %ymm1,0x40(%rsp)
+    2.34 :   28ef3f6:        vmovdqu 0x20(%r10),%ymm1
+-- 2.3 %
+    1.05 :   28ef40b:        vpcmpeqq %ymm3,%ymm2,%ymm4
+    0.24 :   28ef410:        vpunpcklqdq %ymm4,%ymm1,%ymm1
+    1.96 :   28ef414:        vpermq $0xd8,%ymm1,%ymm1
+    2.28 :   28ef41a:        vmovmskpd %ymm1,%r14d
+== sparse_one_column-1, event cycles: unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::Basic
+-- 51.9 %
+    0.00 :   28b4ee4:        vpbroadcastq %xmm3,%ymm2
+    0.40 :   28b4ee9:        add    %rdi,%rax
+    0.02 :   28b4eec:        vmovdqu (%rax),%ymm0
+   51.85 :   28b4ef0:        vmovdqu 0x20(%rax),%ymm1
+-- 13.6 %
+    0.24 :   28b4f45:        shl    $0x6,%rax
+    0.00 :   28b4f49:        add    %rdi,%rax
+    0.00 :   28b4f4c:        vmovdqu (%rax),%ymm0
+   13.62 :   28b4f50:        vmovdqu 0x20(%rax),%ymm1
+-- 12.1 %
+    0.09 :   28b4ea4:        shl    $0x6,%r9
+    1.80 :   28b4ea8:        add    $0x8,%rdx
+    0.00 :   28b4eac:        prefetcht0 (%rdi,%r9,1)
+   12.09 :   28b4eb1:        cmp    %rcx,%rdx
+-- 2.9 %
+    0.00 :   28b4f90:        shl    $0x4,%rdx
+    0.33 :   28b4f94:        mov    0x18(%rsp),%r11
+    0.26 :   28b4f99:        mov    0x8(%rax,%rdx,1),%rax
+    2.93 :   28b4f9e:        lea    (%r14,%rsi,1),%edx
+== sparse_duplicates-16, event cycles: void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot_range<dse::BasicUnchainedHashTable<dse::SizedBuildTup
+-- 18.1 %
+    0.55 :   2904997:        lea    0x8(%r11,%rdi,8),%r13
+    0.37 :   290499c:        shr    $0x15,%esi
+    1.04 :   290499f:        mov    0x0(%r13),%rdi
+   18.05 :   29049a3:        movzwl (%rbx,%rsi,2),%esi
+-- 14.9 %
+    0.27 :   2904b96:        shrx   %rbx,%rdi,%rdi
+    0.08 :   2904b9b:        lea    0x8(%r11,%rdi,8),%rbp
+    2.96 :   2904ba0:        mov    0x0(%rbp),%rdi
+   14.94 :   2904ba4:        mov    %rdi,%r13
+-- 14.9 %
+    0.00 :   2904ba7:        add    $0x100000,%rdi
+    0.12 :   2904bae:        shr    $0x10,%r13
+    0.06 :   2904bb2:        vmovdqu %xmm0,0x0(%r13)
+   14.87 :   2904bb8:        mov    %rdi,0x0(%rbp)
+-- 8.7 %
+    0.00 :   2904980:        mov    %r10d,%esi
+    0.08 :   2904983:        add    $0x10,%rbp
+    0.39 :   2904987:        crc32q -0x10(%rbp),%rsi
+    8.74 :   290498e:        imul   %r9,%rsi
+-- 6.7 %
+    0.12 :   2904bae:        shr    $0x10,%r13
+    0.06 :   2904bb2:        vmovdqu %xmm0,0x0(%r13)
+   14.87 :   2904bb8:        mov    %rdi,0x0(%rbp)
+    6.72 :   2904bbc:        cmp    %r15,%rdx
+-- 4.2 %
+    0.00 :   2904b75:        data16 cs nopw 0x0(%rax,%rax,1)
+    0.00 :   2904b80:        mov    %r10d,%edi
+    0.14 :   2904b83:        vmovdqu (%rdx),%xmm0
+    4.24 :   2904b87:        add    $0x10,%rdx
+-- 3.1 %
+    0.11 :   2904a18:        lea    0x8(%r11,%r13,8),%r14
+    0.05 :   2904a1d:        shr    $0x15,%edi
+    0.31 :   2904a20:        mov    (%r14),%r13
+    3.12 :   2904a23:        movzwl (%rbx,%rdi,2),%edi
+-- 3.0 %
+    0.04 :   2904b92:        imul   %r9,%rdi
+    0.27 :   2904b96:        shrx   %rbx,%rdi,%rdi
+    0.08 :   2904b9b:        lea    0x8(%r11,%rdi,8),%rbp
+    2.96 :   2904ba0:        mov    0x0(%rbp),%rdi
+-- 2.6 %
+    0.00 :   2904c28:        add    $0x100000,%rdx
+    0.08 :   2904c2f:        shr    $0x10,%r12
+    0.00 :   2904c33:        vmovdqu %xmm0,(%r12)
+    2.61 :   2904c39:        mov    %rdx,0x0(%rbp)
+-- 2.6 %
+    0.47 :   29049a7:        add    $0x100000,%rdi
+    0.70 :   29049ae:        or     %rsi,%rdi
+    0.06 :   29049b1:        mov    %rdi,0x0(%r13)
+    2.57 :   29049b5:        cmp    %r15,%rbp
+== dense_duplicates-16, event cycles: std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::span<dse::SizedBuildTuple<16ul, dse:
+-- 59.8 %
+    0.00 :   28ec26b:        jmp    28ec153 <std::_Function_handler<void (unsigned long, unsigned long), dse::
+    0.00 :   28ec270:        mov    %r9d,%esi
+    0.00 :   28ec273:        lock xadd %esi,(%rcx)
+   59.80 :   28ec277:        jmp    28ebfed <std::_Function_handler<void (unsigned long, unsigned long), dse::
+-- 14.4 %
+    0.00 :   28ec2f6:        cs nopw 0x0(%rax,%rax,1)
+    3.17 :   28ec300:        mov    0x8(%rdx,%rcx,2),%r9
+    0.10 :   28ec305:        mov    %r9,(%rsi,%rcx,1)
+   14.39 :   28ec309:        add    $0x8,%rcx
+-- 3.4 %
+    0.06 :   28ebff0:        mov    -0x8(%rsp),%rsi
+    0.00 :   28ebff5:        mov    (%rsi),%r10
+    0.00 :   28ebff8:        lea    (%r10,%r12,8),%rsi
+    3.44 :   28ebffc:        cmp    %rax,%rdx
+-- 3.2 %
+    0.00 :   28ec2ec:        xor    %ecx,%ecx
+    0.00 :   28ec2ee:        lea    0x8(,%r9,8),%r12
+    0.00 :   28ec2f6:        cs nopw 0x0(%rax,%rax,1)
+    3.17 :   28ec300:        mov    0x8(%rdx,%rcx,2),%r9
+-- 2.4 %
+    0.00 :   28ebfd3:        mov    (%rbx),%rcx
+    2.41 :   28ebfd6:        mov    %esi,%esi
+    0.22 :   28ebfd8:        lea    (%rcx,%rsi,4),%rcx
+    2.42 :   28ebfdc:        test   %r11b,%r11b
+-- 2.4 %
+    0.06 :   28ebfcd:        popcnt %ecx,%ecx
+    0.00 :   28ebfd1:        add    %ecx,%esi
+    0.00 :   28ebfd3:        mov    (%rbx),%rcx
+    2.41 :   28ebfd6:        mov    %esi,%esi
+-- 2.0 %
+    0.00 :   28ebfb1:        shr    $0x5,%r10
+    2.02 :   28ebfb5:        mov    (%rsi,%r10,8),%rsi
+    0.58 :   28ebfb9:        mov    $0xffffffff,%r10d
+    2.03 :   28ebfbf:        shlx   %ecx,%r10d,%ecx
+-- 2.0 %
+    0.06 :   28ebfa9:        mov    0x28(%r15),%rsi
+    0.08 :   28ebfad:        movzbl (%r14),%r11d
+    0.00 :   28ebfb1:        shr    $0x5,%r10
+    2.02 :   28ebfb5:        mov    (%rsi,%r10,8),%rsi
+== dense_duplicates-1, event cycles: void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::mon
+-- 34.7 %
+    0.94 :   28be1d4:        mov    %rbx,%r8
+    0.83 :   28be1d7:        nopw   0x0(%rax,%rax,1)
+    0.00 :   28be1e0:        mov    (%rax),%r10
+   34.72 :   28be1e3:        mov    (%rdx),%rdi
+-- 17.3 %
+    0.29 :   28be1e6:        add    $0x8,%rax
+    0.94 :   28be1ea:        add    $0x10,%rdx
+    0.00 :   28be1ee:        mov    %r10,(%rdi,%rsi,8)
+   17.27 :   28be1f2:        mov    0x0(%rbp),%rsi
+-- 10.5 %
+    0.47 :   28be1be:        je     28be2ce <void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::Join
+    0.25 :   28be1c4:        mov    0x0(%r13),%r14
+    0.25 :   28be1c8:        mov    %r15d,(%r14,%rsi,4)
+   10.49 :   28be1cc:        lea    0x10(%r13),%rdx
+-- 2.9 %
+    0.07 :   28bdf6c:        mov    %rcx,%rdx
+    0.04 :   28bdf6f:        shr    $0x5,%rdx
+    0.04 :   28bdf73:        mov    (%r14,%rdx,8),%r12
+    2.93 :   28bdf77:        shlx   %ecx,%ebx,%edx
+-- 2.5 %
+    0.04 :   28be159:        mov    0x20(%rsp),%rax
+    0.94 :   28be15e:        mov    %rcx,%rdx
+    0.00 :   28be161:        mov    (%r14,%rcx,4),%ecx
+    2.50 :   28be165:        add    $0x1,%edx
+== dense_orders_three_columns-1, event cycles: dse::read_packed_values(std::span<unsigned long const, 18446744073709551615ul>, dse::PackedColumn const&, duckdb::Vector&)
+-- 29.4 %
+    0.00 :   28e5a73:        je     28e5ca0 <dse::read_packed_values(std::span<unsigned long const, 1844674407
+    0.00 :   28e5a79:        add    $0x8,%r15
+    0.06 :   28e5a7d:        mov    %r14,(%r12)
+   29.35 :   28e5a81:        add    $0x1,%r13
+-- 17.6 %
+    0.54 :   28e5a55:        xor    %ecx,%ecx
+    0.12 :   28e5a57:        and    0x10(%rbp),%rax
+    0.18 :   28e5a5b:        cmp    0x8(%rbp),%rax
+   17.58 :   28e5a5f:        je     28e5a6d <dse::read_packed_values(std::span<unsigned long const, 1844674407
+-- 13.6 %
+    0.12 :   28e57b6:        add    $0x1,%r14
+    0.00 :   28e57ba:        add    $0x8,%r15
+    0.06 :   28e57be:        mov    %eax,-0x4(%r13)
+   13.59 :   28e57c2:        cmp    %r13,%r12
+-- 12.7 %
+    0.18 :   28e5a5b:        cmp    0x8(%rbp),%rax
+   17.58 :   28e5a5f:        je     28e5a6d <dse::read_packed_values(std::span<unsigned long const, 1844674407
+    0.00 :   28e5a61:        add    0x0(%rbp),%rax
+   12.71 :   28e5a65:        mov    $0x1,%ecx
+-- 11.3 %
+    0.12 :   28e578e:        cmp    0x8(%rbp),%rax
+    0.36 :   28e5792:        je     28e57a2 <dse::read_packed_values(std::span<unsigned long const, 1844674407
+    0.00 :   28e5794:        add    0x0(%rbp),%rax
+   11.32 :   28e5798:        mov    $0x1,%edx
+-- 9.7 %
+   11.32 :   28e5798:        mov    $0x1,%edx
+    0.06 :   28e579d:        mov    %rax,0x30(%rsp)
+    0.06 :   28e57a2:        mov    %dl,0x48(%rsp)
+    9.66 :   28e57a6:        test   %dl,%dl
+== dense_orders_three_columns-16, event cycles: std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_unique_values(std::span<std::span<dse::SizedBuildTuple<16ul, dse::
+-- 32.5 %
+    0.00 :   28ebdfc:        mov    (%rax),%r9
+    0.00 :   28ebdff:        nop
+    0.00 :   28ebe00:        mov    (%rdx),%rax
+   32.49 :   28ebe03:        mov    0x8(%rdx),%rsi
+-- 20.9 %
+    0.00 :   28ebe2b:        add    %ecx,%eax
+    0.45 :   28ebe2d:        mov    %eax,%eax
+    0.14 :   28ebe2f:        mov    %rsi,(%r9,%rax,8)
+   20.93 :   28ebe33:        cmp    %rdx,%rdi
+-- 11.8 %
+    6.14 :   28ebe1a:        mov    (%r10,%rcx,8),%rcx
+    8.97 :   28ebe1e:        andn   %ecx,%eax,%eax
+    1.76 :   28ebe23:        shr    $0x20,%rcx
+   11.80 :   28ebe27:        popcnt %eax,%eax
+-- 11.6 %
+    0.00 :   28ebe00:        mov    (%rdx),%rax
+   32.49 :   28ebe03:        mov    0x8(%rdx),%rsi
+    1.84 :   28ebe07:        add    $0x10,%rdx
+   11.62 :   28ebe0b:        sub    %r11,%rax
+-- 9.0 %
+    0.00 :   28ebe11:        shlx   %eax,%r8d,%eax
+    0.36 :   28ebe16:        shr    $0x5,%rcx
+    6.14 :   28ebe1a:        mov    (%r10,%rcx,8),%rcx
+    8.97 :   28ebe1e:        andn   %ecx,%eax,%eax
+-- 6.1 %
+    0.00 :   28ebe0e:        mov    %rax,%rcx
+    0.00 :   28ebe11:        shlx   %eax,%r8d,%eax
+    0.36 :   28ebe16:        shr    $0x5,%rcx
+    6.14 :   28ebe1a:        mov    (%r10,%rcx,8),%rcx
+-- 2.7 %
+    0.45 :   28ebe2d:        mov    %eax,%eax
+    0.14 :   28ebe2f:        mov    %rsi,(%r9,%rax,8)
+   20.93 :   28ebe33:        cmp    %rdx,%rdi
+    2.73 :   28ebe36:        jne    28ebe00 <std::_Function_handler<void (unsigned long, unsigned long), dse::
+== tpch18-16, event cycles: dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+-- 40.2 %
+    0.08 :   2898ea2:        mov    %rax,%r10
+    0.16 :   2898ea5:        lea    0x0(,%rcx,8),%rdx
+    0.08 :   2898ead:        lock xadd %r10,(%r9,%rdx,1)
+   40.23 :   2898eb3:        xor    %edx,%edx
+-- 19.5 %
+    0.00 :   289943f:        call   2896b40 <void dse::(anonymous namespace)::call_with_row_access<dse::(anony
+    0.00 :   2899444:        jmp    2898326 <dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duck
+    0.00 :   2899449:        lock or %rax,(%rdx)
+   19.50 :   289944d:        jmp    2898efa <dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duck
+-- 6.8 %
+    0.46 :   2898e96:        cmp    %rcx,%r9
+    3.43 :   2898e99:        jne    2898e80 <dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duck
+    0.00 :   2898e9b:        mov    (%rsi),%rcx
+    6.82 :   2898e9e:        mov    -0x40(%rbx),%r9
+-- 6.7 %
+    0.00 :   2898e76:        cs nopw 0x0(%rax,%rax,1)
+    0.53 :   2898e80:        mov    (%rcx),%rdx
+    0.62 :   2898e83:        mov    %rax,%r10
+    6.73 :   2898e86:        add    %rdx,%r10
+-- 5.4 %
+    0.82 :   2898423:        test   %rsi,%rax
+    0.00 :   2898426:        jne    2898400 <dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duck
+    0.09 :   2898428:        lock or %rax,(%rcx)
+    5.43 :   289842c:        add    $0x18,%rdx
+-- 3.7 %
+    6.73 :   2898e86:        add    %rdx,%r10
+    0.10 :   2898e89:        jo     289a929 <dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duck
+    0.00 :   2898e8f:        mov    %r10,%rax
+    3.69 :   2898e92:        add    $0x8,%rcx
+-- 3.4 %
+    0.00 :   2898e8f:        mov    %r10,%rax
+    3.69 :   2898e92:        add    $0x8,%rcx
+    0.46 :   2898e96:        cmp    %rcx,%r9
+    3.43 :   2898e99:        jne    2898e80 <dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duck
+-- 3.0 %
+    0.00 :   2898e61:        lea    (%rdi,%rax,8),%r9
+    0.00 :   2898e65:        lea    (%rdi,%rdx,8),%rcx
+    0.00 :   2898e69:        xor    %eax,%eax
+    3.05 :   2898e6b:        data16 cs nopw 0x0(%rax,%rax,1)
+-- 2.6 %
+    0.87 :   2898eb5:        add    %rax,%r10
+    0.00 :   2898eb8:        setb   %dl
+    0.54 :   2898ebb:        shr    $0x3f,%rax
+    2.61 :   2898ebf:        sub    %rax,%rdx
+== tpch18-16, event cycles: void dse::(anonymous namespace)::call_with_row_access<dse::(anonymous namespace)::find_runs(duckdb::DataChunk&, dse::DenseGroupKey const&, std::vector<dse::(anonymous namespace)::GroupRun, std::alloca
+-- 25.7 %
+    0.00 :   28965f6:        mov    %r15,(%rbx)
+   13.04 :   28965f9:        add    $0x18,%rbx
+    0.00 :   28965fd:        mov    %r9,-0x10(%rbx)
+   25.71 :   2896601:        mov    %r12,-0x8(%rbx)
+-- 20.6 %
+    0.00 :   28965e3:        cmp    %rbp,%r15
+    4.37 :   28965e6:        je     289660c <void dse::(anonymous namespace)::call_with_row_access<dse::(anony
+    0.00 :   28965e8:        mov    0x8(%r13),%rbx
+   20.59 :   28965ec:        cmp    0x10(%r13),%rbx
+-- 13.0 %
+   20.59 :   28965ec:        cmp    0x10(%r13),%rbx
+    8.21 :   28965f0:        je     2896720 <void dse::(anonymous namespace)::call_with_row_access<dse::(anony
+    0.00 :   28965f6:        mov    %r15,(%rbx)
+   13.04 :   28965f9:        add    $0x18,%rbx
+-- 10.8 %
+   13.04 :   28965f9:        add    $0x18,%rbx
+    0.00 :   28965fd:        mov    %r9,-0x10(%rbx)
+   25.71 :   2896601:        mov    %r12,-0x8(%rbx)
+   10.82 :   2896605:        mov    %rbx,0x8(%r13)
+-- 8.2 %
+    4.37 :   28965e6:        je     289660c <void dse::(anonymous namespace)::call_with_row_access<dse::(anony
+    0.00 :   28965e8:        mov    0x8(%r13),%rbx
+   20.59 :   28965ec:        cmp    0x10(%r13),%rbx
+    8.21 :   28965f0:        je     2896720 <void dse::(anonymous namespace)::call_with_row_access<dse::(anony
+-- 4.5 %
+    2.53 :   28965d3:        movslq (%rcx,%r12,4),%rbp
+    1.77 :   28965d7:        sub    %r8,%rbp
+    3.47 :   28965da:        cmp    %rbp,%rdx
+    4.55 :   28965dd:        jb     55e427 <void dse::(anonymous namespace)::call_with_row_access<dse::(anonym
+-- 4.4 %
+   10.82 :   2896605:        mov    %rbx,0x8(%r13)
+    0.00 :   2896609:        mov    %r12,%r9
+    0.26 :   289660c:        add    $0x1,%r12
+    4.42 :   2896610:        cmp    %r10,%r12
+-- 4.4 %
+    3.47 :   28965da:        cmp    %rbp,%rdx
+    4.55 :   28965dd:        jb     55e427 <void dse::(anonymous namespace)::call_with_row_access<dse::(anonym
+    0.00 :   28965e3:        cmp    %rbp,%r15
+    4.37 :   28965e6:        je     289660c <void dse::(anonymous namespace)::call_with_row_access<dse::(anony
+-- 3.5 %
+    0.00 :   28965d0:        mov    %rbp,%r15
+    2.53 :   28965d3:        movslq (%rcx,%r12,4),%rbp
+    1.77 :   28965d7:        sub    %r8,%rbp
+    3.47 :   28965da:        cmp    %rbp,%rdx
+-- 2.5 %
+    0.00 :   28965c5:        mov    %r14,%r10
+    0.00 :   28965c8:        nopl   0x0(%rax,%rax,1)
+    0.00 :   28965d0:        mov    %rbp,%r15
+    2.53 :   28965d3:        movslq (%rcx,%r12,4),%rbp
+== tpch9-1, event cycles: dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+-- 15.8 %
+    0.00 :   28cefd2:        shl    $0x6,%rax
+    1.34 :   28cefd6:        add    %r8,%rax
+    0.00 :   28cefd9:        vmovdqu (%rax),%ymm0
+   15.77 :   28cefdd:        vmovdqu 0x20(%rax),%ymm1
+-- 15.1 %
+    0.00 :   28cef05:        shl    $0x6,%rdx
+    0.93 :   28cef09:        add    $0x8,%rax
+    0.00 :   28cef0d:        prefetcht0 (%r8,%rdx,1)
+   15.12 :   28cef12:        cmp    %rax,%rcx
+-- 9.1 %
+    0.82 :   28cef95:        vpermq $0xd8,%ymm0,%ymm0
+    1.97 :   28cef9b:        vmovmskpd %ymm0,%ecx
+    1.44 :   28cef9f:        test   %ecx,%ecx
+    9.05 :   28cefa1:        jne    28cf00e <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKe
+-- 4.9 %
+    0.00 :   28cef67:        shl    $0x6,%rax
+    0.62 :   28cef6b:        add    %r8,%rax
+    0.00 :   28cef6e:        vmovdqu (%rax),%ymm0
+    4.94 :   28cef72:        vmovdqu 0x20(%rax),%ymm1
+-- 3.5 %
+    0.21 :   28ceeee:        movabs $0x8648dbdb00000001,%rsi
+    0.00 :   28ceef8:        imul   %rsi,%rdx
+    0.51 :   28ceefc:        shrx   %r11,%rdx,%rdx
+    3.52 :   28cef01:        mov    %rdx,(%r15,%rax,1)
+-- 3.2 %
+    1.44 :   28cf000:        vpermq $0xd8,%ymm0,%ymm0
+    1.96 :   28cf006:        vmovmskpd %ymm0,%ecx
+    0.41 :   28cf00a:        test   %ecx,%ecx
+    3.20 :   28cf00c:        je     28cefaa <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKe
+-- 3.0 %
+    0.00 :   28cef4e:        mov    0x50(%r14),%rax
+    0.00 :   28cef52:        mov    (%rax,%rdi,1),%r11
+    0.62 :   28cef56:        mov    (%r15,%rdi,1),%rdx
+    2.97 :   28cef5a:        vmovq  %r11,%xmm3
+-- 2.5 %
+    0.00 :   28cf01e:        xchg   %ax,%ax
+    0.72 :   28cf020:        shl    $0x4,%rdx
+    0.31 :   28cf024:        mov    0x8(%rax,%rdx,1),%rax
+    2.47 :   28cf029:        mov    -0x608(%rbp),%rdx
+-- 2.0 %
+    0.41 :   28cf00a:        test   %ecx,%ecx
+    3.20 :   28cf00c:        je     28cefaa <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKe
+    0.00 :   28cf00e:        mov    %ecx,%edx
+    2.00 :   28cf010:        movzbl -0x649(%rbp),%ecx
+== tpch9-1, event ls_l1_d_tlb_miss.all_l2_miss: dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+-- 30.0 %
+    0.00 :   28cef05:        shl    $0x6,%rdx
+    2.89 :   28cef09:        add    $0x8,%rax
+    0.00 :   28cef0d:        prefetcht0 (%r8,%rdx,1)
+   30.01 :   28cef12:        cmp    %rax,%rcx
+-- 7.9 %
+    0.00 :   28cefd2:        shl    $0x6,%rax
+    0.37 :   28cefd6:        add    %r8,%rax
+    0.00 :   28cefd9:        vmovdqu (%rax),%ymm0
+    7.92 :   28cefdd:        vmovdqu 0x20(%rax),%ymm1
+-- 7.4 %
+    1.29 :   28cef95:        vpermq $0xd8,%ymm0,%ymm0
+    2.18 :   28cef9b:        vmovmskpd %ymm0,%ecx
+    1.08 :   28cef9f:        test   %ecx,%ecx
+    7.39 :   28cefa1:        jne    28cf00e <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKe
+-- 3.2 %
+    2.53 :   28ceeee:        movabs $0x8648dbdb00000001,%rsi
+    0.00 :   28ceef8:        imul   %rsi,%rdx
+    1.82 :   28ceefc:        shrx   %r11,%rdx,%rdx
+    3.24 :   28cef01:        mov    %rdx,(%r15,%rax,1)
+-- 2.9 %
+    0.00 :   28cef67:        shl    $0x6,%rax
+    0.84 :   28cef6b:        add    %r8,%rax
+    0.00 :   28cef6e:        vmovdqu (%rax),%ymm0
+    2.92 :   28cef72:        vmovdqu 0x20(%rax),%ymm1
+-- 2.9 %
+    1.82 :   28ceefc:        shrx   %r11,%rdx,%rdx
+    3.24 :   28cef01:        mov    %rdx,(%r15,%rax,1)
+    0.00 :   28cef05:        shl    $0x6,%rdx
+    2.89 :   28cef09:        add    $0x8,%rax
+-- 2.5 %
+    2.21 :   28ceedf:        mov    $0x243f6a88,%esi
+    2.06 :   28ceee4:        crc32q (%rdx,%rax,1),%rsi
+    0.61 :   28ceeeb:        mov    %rsi,%rdx
+    2.53 :   28ceeee:        movabs $0x8648dbdb00000001,%rsi
+-- 2.3 %
+    0.00 :   28cf01e:        xchg   %ax,%ax
+    0.44 :   28cf020:        shl    $0x4,%rdx
+    0.65 :   28cf024:        mov    0x8(%rax,%rdx,1),%rax
+    2.29 :   28cf029:        mov    -0x608(%rbp),%rdx
+-- 2.2 %
+    0.00 :   28ceed0:        cmpq   $0x0,(%r9,%rax,1)
+    0.17 :   28ceed5:        je     28cf098 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKe
+    0.00 :   28ceedb:        mov    0x50(%r14),%rdx
+    2.21 :   28ceedf:        mov    $0x243f6a88,%esi
+-- 2.2 %
+    0.47 :   28cef8c:        vpcmpeqq %ymm1,%ymm2,%ymm1
+    0.82 :   28cef91:        vpunpcklqdq %ymm1,%ymm0,%ymm0
+    1.29 :   28cef95:        vpermq $0xd8,%ymm0,%ymm0
+    2.18 :   28cef9b:        vmovmskpd %ymm0,%ecx
+== tpch21-16, event cycles: void dse::(anonymous namespace)::visit_matches<dse::PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+-- 24.5 %
+    0.00 :   289db60:        mov    %r8,%rdx
+    0.00 :   289db63:        mov    $0xffffffff,%ebx
+    0.48 :   289db68:        mov    %r8d,0x22b0(%rsp,%r9,8)
+   24.51 :   289db70:        shl    $0x4,%rdx
+-- 7.1 %
+    0.24 :   289dbac:        xor    %edx,%edx
+    0.00 :   289dbae:        bt     %esi,%r10d
+    0.00 :   289dbb2:        setb   %dl
+    7.14 :   289dbb5:        add    $0x1,%r8
+-- 7.0 %
+    0.72 :   289dde5:        cmp    $0xffffffffffffffff,%rsi
+    0.00 :   289dde9:        cmove  %r8,%rsi
+    0.24 :   289dded:        lea    (%rdi,%rsi,8),%r15
+    7.04 :   289ddf1:        cmp    %r15,%rdi
+-- 6.4 %
+    4.21 :   289db95:        andn   %r10d,%edx,%edx
+    2.76 :   289db9a:        popcnt %edx,%edx
+    0.00 :   289db9e:        shr    $0x20,%rbx
+    6.41 :   289dba2:        add    %ebx,%edx
+-- 4.5 %
+    0.00 :   289de5c:        mov    %r8,%rax
+    0.00 :   289de5f:        shr    $0xc,%rax
+    0.00 :   289de63:        lea    (%rax,%rax,2),%rdx
+    4.54 :   289de67:        mov    0x80(%r9),%rax
+-- 4.5 %
+    0.00 :   289dd84:        add    $0x8,%rsi
+    0.00 :   289dd88:        mov    (%r9,%r8,4),%r8d
+    0.24 :   289dd8c:        prefetcht0 (%rdx,%r8,8)
+    4.53 :   289dd91:        cmp    %r10,%rsi
+-- 4.5 %
+    0.00 :   289de9b:        cmp    $0x2,%rsi
+    0.00 :   289de9f:        ja     55fd35 <void dse::(anonymous namespace)::visit_matches<dse::PhysicalRightJ
+    0.00 :   289dea5:        mov    0x2b0(%rsp,%rsi,8),%rdx
+    4.51 :   289dead:        shl    $0x4,%rsi
+-- 4.5 %
+    0.00 :   289d8c5:        add    $0x10,%r9
+    0.00 :   289d8c9:        add    $0x1,%r10d
+    0.00 :   289d8cd:        and    %rdx,%rax
+    4.45 :   289d8d0:        add    %rax,%r8
+-- 4.2 %
+    0.00 :   289db89:        mov    (%r11,%rdx,8),%r10
+    2.98 :   289db8d:        shlx   %esi,%ebx,%edx
+    0.00 :   289db92:        mov    %r10,%rbx
+    4.21 :   289db95:        andn   %r10d,%edx,%edx
+-- 3.8 %
+    0.00 :   289ddc8:        mov    0x50(%rsp),%rax
+    0.00 :   289ddcd:        mov    %rdi,%rsi
+    0.00 :   289ddd0:        mov    (%r9,%rdi,4),%edi
+    3.80 :   289ddd4:        add    $0x1,%esi
+== tpch21-16, event cycles: dse::PackedKeys::add_column(duckdb::Vector&, dse::KeyPart const&)
+-- 56.1 %
+    3.85 :   2887448:        sub    %r12,%rsi
+   35.03 :   288744b:        shlx   %r11,%rsi,%rdi
+    0.00 :   2887450:        or     %rdi,(%rdx,%rax,8)
+   56.09 :   2887454:        cmp    %rsi,%r14
+-- 35.0 %
+    0.00 :   2887440:        mov    (%r10,%rax,4),%esi
+    0.53 :   2887444:        mov    (%r9,%rsi,8),%rsi
+    3.85 :   2887448:        sub    %r12,%rsi
+   35.03 :   288744b:        shlx   %r11,%rsi,%rdi
+-- 3.9 %
+    0.00 :   288743a:        nopw   0x0(%rax,%rax,1)
+    0.00 :   2887440:        mov    (%r10,%rax,4),%esi
+    0.53 :   2887444:        mov    (%r9,%rsi,8),%rsi
+    3.85 :   2887448:        sub    %r12,%rsi
