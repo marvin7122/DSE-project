@@ -1,13 +1,24 @@
 #!/bin/sh
-# Full fast gate: Debug build with sanitizers plus all tests. The slow weekly gate (lint,
+# `main` is published through pull requests only, so that CodSpeed reports the effect of every change before the merge
+# (research/PROTOCOL.md, "Publishing"): a push to `main` is refused before anything is checked.
+#
+# Every other push runs the full fast gate: Debug build with sanitizers plus all tests. The slow weekly gate (lint,
 # Release and Profile builds) runs in scheduled CI and before milestones: `make weekly`.
 #
 # With `git config dse.buildHost`, every pushed commit (not the working tree) is checked on the build machine.
 set -eu
 
+# Git writes one line per pushed ref: <local ref> <local sha> <remote ref> <remote sha>.
+pushed_refs=$(cat)
+
+if printf '%s\n' "$pushed_refs" | awk '$3 == "refs/heads/main" { is_main = 1 } END { exit !is_main }'; then
+  echo "pre-push: refused: main is published through pull requests only. Push a branch and open a pull request with" \
+    "'gh pr create'; CodSpeed reports there." >&2
+  exit 1
+fi
+
 [ -n "$(git config --get dse.buildHost || true)" ] || exec make daily
 
-# Git writes one line per pushed ref: <local ref> <local sha> <remote ref> <remote sha>.
 checked=" "
 while read -r _ local_sha _ _; do
   # A deleted ref has the all-zero object id and nothing to check.
@@ -16,4 +27,6 @@ while read -r _ local_sha _ _; do
   case $checked in *" $commit "*) continue ;; esac
   checked="$checked$commit "
   tools/run_on_build_host.sh --commit "$commit" make daily < /dev/null
-done
+done <<EOF
+$pushed_refs
+EOF

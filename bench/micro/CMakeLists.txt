@@ -1,5 +1,5 @@
-# Google Benchmark suite `dse_micro_bench` (`micro_bench.cpp`), for local runs and for CodSpeed's continuous
-# performance tracking (`.github/workflows/codspeed.yml`). Only configured with `-DDSE_MICRO_BENCH=ON` (preset `micro`),
+# Google Benchmark suite `dse_micro_bench` (`micro_bench.cpp`, `extension_bench.cpp`), for local runs and for CodSpeed's
+# continuous performance tracking (`.github/workflows/codspeed.yml`). Only configured with `-DDSE_MICRO_BENCH=ON` (preset `micro`),
 # because it downloads Google Benchmark, and the gates must configure without network access.
 #
 # Google Benchmark comes from CodSpeed's compatibility layer (codspeed-cpp, MIT license). While `CODSPEED_MODE` is
@@ -21,5 +21,5 @@ FetchContent_Declare(google_benchmark
   SYSTEM)
 FetchContent_MakeAvailable(google_benchmark)
 
-add_executable(dse_micro_bench micro_bench.cpp)
+add_executable(dse_micro_bench micro_bench.cpp extension_bench.cpp)
 target_link_libraries(dse_micro_bench PRIVATE dse_hash dse_compile_options benchmark::benchmark)
