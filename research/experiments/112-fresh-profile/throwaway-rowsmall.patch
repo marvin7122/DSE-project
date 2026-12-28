@@ -1,0 +1,17 @@
+diff -ru v-base/src/dense_key_table.h v-rowsmall/src/dense_key_table.h
+--- v-base/src/dense_key_table.h
++++ v-rowsmall/src/dense_key_table.h
+@@ -225,8 +225,12 @@
+     const std::span<std::uint64_t> matched_ranks = matched_values.front();  // The loop below replaces the ranks.
+     const std::size_t match_count = find_present_keys(probe_count, get_key, matched_indices, matched_ranks);
+     const std::span<const Values> values = values_.get_elements();
++    // E112 THROWAWAY, never committed: the value of every match is read, but the result takes the value of one of the first
++    // ranks, so that the rows behind the values stay in the cache. The results are wrong.
++    const std::size_t value_mask = std::min<std::size_t>(std::bit_floor(values.size()), 4096) - 1;
+     for (const std::size_t match_index : std::views::iota(std::size_t{0}, match_count)) {
+-      const Values& match_values = values[matched_ranks[match_index]];
++      asm volatile("" ::"r"(values[matched_ranks[match_index]].front()));  // NOLINT(hicpp-no-assembler)
++      const Values& match_values = values[matched_ranks[match_index] & value_mask];
+       for (const auto& [value_list, value] : std::views::zip(matched_values, match_values)) {
+         value_list[match_index] = value;
+       }

@@ -1,0 +1,8 @@
+e112-nofilter fcf86ba62fc254f4 17:08:49
+results compared
+start threads=1 round=1 17:11:47 order: packed6 packed6-control e112-nofilter
+start threads=1 round=2 17:23:27 order: e112-nofilter packed6-control packed6
+start threads=1 round=3 17:31:34 order: packed6-control e112-nofilter packed6
+start threads=16 round=1 17:39:52 order: packed6 packed6-control e112-nofilter
+start threads=16 round=2 17:43:10 order: e112-nofilter packed6-control packed6
+start threads=16 round=3 17:46:28 order: packed6-control e112-nofilter packed6

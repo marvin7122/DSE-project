@@ -615,3 +615,10 @@ reference, about 17 more instructions per probe key; by value again, instruction
 run no changed code: `emplace_back` is no longer inlined in the join operator. Code layout, cache and TLB misses and the choice of the path explain
 nothing; writing the filters in the build costs about 4 ms per 8 million tuples, so building them late would not help. Lesson: compare instruction counts
 per case before timing a change of a hot loop or of its translation unit. `experiments/111-filter-cost-diagnosis/`.
+
+## E112 Fresh profile after E109 (2026-12-28): three ideas proposed, none started
+
+Against DuckDB's join: TPC-H 0.712 with 1 thread and 0.722 with 16, shapes 0.422 and 0.596. Proposed: a one-column
+bitmap for joins with several key columns (query 9 -6.8 %, query 20 -14 %), the `HAVING` inside the dense aggregation
+(query 18 -11.6 %), integers in the tuple beside the row for text (`dense_three_columns` about -28 %). Its two thirds
+from E109 are misses on stored rows, not on values. `experiments/112-fresh-profile/`.

@@ -1,0 +1,48 @@
+1 threads: query, DuckDB ms, packed6 ms, then every other binary / packed6
+tpch1      608.0    609.0 e112-nofilter 0.997 packed6-control 0.995
+tpch2       38.0     34.0 e112-nofilter 1.559 packed6-control 1.000
+tpch3      339.0    256.0 e112-nofilter 1.121 packed6-control 1.004
+tpch4      292.0    270.0 e112-nofilter 1.044 packed6-control 1.004
+tpch5      336.0    275.0 e112-nofilter 1.364 packed6-control 0.989
+tpch6      168.0    168.0 e112-nofilter 1.006 packed6-control 1.000
+tpch7      366.0    323.0 e112-nofilter 1.074 packed6-control 1.003
+tpch8      316.0    277.0 e112-nofilter 1.516 packed6-control 1.007
+tpch9     1618.0    823.0 e112-nofilter 1.004 packed6-control 0.995
+tpch10     692.0    617.0 e112-nofilter 1.164 packed6-control 0.997
+tpch11      52.0     51.0 e112-nofilter 1.059 packed6-control 1.000
+tpch12     365.0    356.0 e112-nofilter 1.059 packed6-control 0.992
+tpch13    1128.0    809.0 e112-nofilter 1.000 packed6-control 0.999
+tpch14     324.0    267.0 e112-nofilter 0.921 packed6-control 0.981
+tpch15     191.0    178.0 e112-nofilter 1.000 packed6-control 1.006
+tpch16     216.0    181.0 e112-nofilter 0.978 packed6-control 0.989
+tpch17     314.0    303.0 e112-nofilter 1.614 packed6-control 0.990
+tpch18    1884.0    489.0 e112-nofilter 1.182 packed6-control 0.998
+tpch19     264.0    262.0 e112-nofilter 1.004 packed6-control 0.996
+tpch20     357.0    365.0 e112-nofilter 1.000 packed6-control 0.997
+tpch21     913.0    722.0 e112-nofilter 1.452 packed6-control 0.992
+tpch22     225.0    202.0 e112-nofilter 1.015 packed6-control 0.980
+total {'e112-nofilter': 8873.0, 'packed6': 7837.0, 'packed6-control': 7804.0, 'duckdb': 11006.0, 'best': 7810.0}
+16 threads: query, DuckDB ms, packed6 ms, then every other binary / packed6
+tpch1       44.0     44.0 e112-nofilter 1.045 packed6-control 1.023
+tpch2       11.0     11.0 e112-nofilter 1.364 packed6-control 0.909
+tpch3       46.0     32.0 e112-nofilter 1.062 packed6-control 1.125
+tpch4       45.0     27.0 e112-nofilter 1.037 packed6-control 1.222
+tpch5       43.0     30.0 e112-nofilter 1.300 packed6-control 1.100
+tpch6       12.0     13.0 e112-nofilter 1.000 packed6-control 1.154
+tpch7       44.0     37.0 e112-nofilter 1.027 packed6-control 1.162
+tpch8       42.0     32.0 e112-nofilter 1.312 packed6-control 1.188
+tpch9      173.0     97.0 e112-nofilter 1.000 packed6-control 0.990
+tpch10      99.0     73.0 e112-nofilter 1.123 packed6-control 1.027
+tpch11       8.0      8.0 e112-nofilter 1.000 packed6-control 0.875
+tpch12      35.0     32.0 e112-nofilter 1.094 packed6-control 0.969
+tpch13     126.0     90.0 e112-nofilter 0.956 packed6-control 0.978
+tpch14      37.0     28.0 e112-nofilter 1.000 packed6-control 1.000
+tpch15      24.0     19.0 e112-nofilter 1.000 packed6-control 0.947
+tpch16      50.0     43.0 e112-nofilter 1.070 packed6-control 1.070
+tpch17      34.0     34.0 e112-nofilter 1.235 packed6-control 0.912
+tpch18     162.0     63.0 e112-nofilter 1.095 packed6-control 1.032
+tpch19      27.0     27.0 e112-nofilter 1.000 packed6-control 1.037
+tpch20      36.0     35.0 e112-nofilter 1.000 packed6-control 1.000
+tpch21      90.0     80.0 e112-nofilter 1.275 packed6-control 0.988
+tpch22      30.0     27.0 e112-nofilter 1.111 packed6-control 1.111
+total {'e112-nofilter': 961.0, 'packed6': 882.0, 'packed6-control': 910.0, 'duckdb': 1218.0, 'best': 878.0}

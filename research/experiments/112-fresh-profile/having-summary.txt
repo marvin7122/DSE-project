@@ -1,0 +1,6 @@
+1 threads: query, DuckDB ms, packed6 ms, then every other binary / packed6
+tpch18    1858.5    489.5 e112-having 0.884 packed6-control 0.999
+total {'e112-having': 432.5, 'packed6': 489.5, 'packed6-control': 489.0, 'duckdb': 1858.5, 'best': 432.5}
+16 threads: query, DuckDB ms, packed6 ms, then every other binary / packed6
+tpch18     156.5     63.0 e112-having 0.984 packed6-control 1.016
+total {'e112-having': 62.0, 'packed6': 63.0, 'packed6-control': 64.0, 'duckdb': 156.5, 'best': 62.0}

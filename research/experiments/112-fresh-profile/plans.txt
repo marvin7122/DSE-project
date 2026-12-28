@@ -1,0 +1,52 @@
+=== q5
+RESULT_COLLECTOR rows=0 {}
+  EXPLAIN_ANALYZE rows=0 {}
+      ORDER_BY rows=5 {}
+            HASH_GROUP_BY rows=5 {"Groups": "#0"}
+                  UNCHAINED_JOIN rows=72985 {"Join Type": "INNER", "Conditions": ["c_nationkey = s_nationkey", "l_suppkey = s_suppkey"]}
+                    UNCHAINED_JOIN rows=1825856 {"Join Type": "INNER", "Conditions": "l_orderkey = o_orderkey"}
+                      SEQ_SCAN rows=1825856 {"Table": "tpch.main.lineitem", "Dynamic Filters": ["((optional: (l_orderkey >= 99) AND optional: (l_orderkey <= 59999811)) AND optional: l_orderkey IN PRF(o_orderkey))", "(optional: (l_suppkey >= 1) AND optional: (l_suppkey <= 100000))"]}
+                      UNCHAINED_JOIN rows=456771 {"Join Type": "INNER", "Conditions": "o_custkey = c_custkey"}
+                        SEQ_SCAN rows=456771 {"Table": "tpch.main.orders", "Dynamic Filters": "((optional: (o_custkey >= 7) AND optional: (o_custkey <= 1499995)) AND optional: o_custkey IN PRF(c_custkey))", "Filters": "((o_orderdate >= '1994-01-01'::DATE) AND (o_orderdate < '1995-01-01'::DATE))"}
+                        UNCHAINED_JOIN rows=300270 {"Join Type": "INNER", "Conditions": "c_nationkey = n_nationkey"}
+                          SEQ_SCAN rows=300270 {"Table": "tpch.main.customer", "Dynamic Filters": "((optional: (c_nationkey >= 8) AND optional: (c_nationkey <= 21)) AND optional: c_nationkey IN PRF(n_nationkey))", "Filters": "(c_custkey <= 1499999)"}
+                          UNCHAINED_JOIN rows=5 {"Join Type": "INNER", "Conditions": "n_regionkey = r_regionkey"}
+                            SEQ_SCAN rows=5 {"Table": "tpch.main.nation", "Dynamic Filters": "(n_regionkey = 2)"}
+                            SEQ_SCAN rows=1 {"Table": "tpch.main.region", "Filters": "(r_name = 'ASIA')"}
+                    SEQ_SCAN rows=100000 {"Table": "tpch.main.supplier"}
+=== q9
+RESULT_COLLECTOR rows=0 {}
+  EXPLAIN_ANALYZE rows=0 {}
+      ORDER_BY rows=175 {}
+            HASH_GROUP_BY rows=175 {"Groups": ["#0", "#1"]}
+                    UNCHAINED_JOIN rows=3261613 {"Join Type": "INNER", "Conditions": "l_orderkey = o_orderkey"}
+                          UNCHAINED_JOIN rows=3261613 {"Join Type": "INNER", "Conditions": ["l_partkey = p_partkey", "l_suppkey = s_suppkey"]}
+                            SEQ_SCAN rows=59986052 {"Table": "tpch.main.lineitem", "Dynamic Filters": ["(optional: (l_suppkey >= 1) AND optional: (l_suppkey <= 100000))", "(optional: (l_partkey >= 3) AND optional: (l_partkey <= 1999988))", "(optional: ((TRY_CAST(l_orderkey AS INTEGER) IS NULL) OR (TRY_CAST(l_orderkey AS INTEGER) >= 1)) AND optional: ((TRY_CAST(l_orderkey AS INTEGER) IS NULL) OR (TRY_CAST(l_orderkey AS INTEGER) <= 60000000)))"]}
+                              UNCHAINED_JOIN rows=435128 {"Join Type": "INNER", "Conditions": "ps_suppkey = s_suppkey"}
+                                UNCHAINED_JOIN rows=435128 {"Join Type": "INNER", "Conditions": "ps_partkey = p_partkey"}
+                                  SEQ_SCAN rows=435128 {"Table": "tpch.main.partsupp", "Dynamic Filters": ["((optional: (ps_suppkey >= 1) AND optional: (ps_suppkey <= 100000)) AND optional: ps_suppkey IN PRF(s_suppkey))", "((optional: (ps_partkey >= 3) AND optional: (ps_partkey <= 1999988)) AND optional: ps_partkey IN PRF(p_partkey))"]}
+                                  SEQ_SCAN rows=108782 {"Table": "tpch.main.part", "Filters": "contains(p_name, 'green')"}
+                                UNCHAINED_JOIN rows=100000 {"Join Type": "INNER", "Conditions": "s_nationkey = n_nationkey"}
+                                  SEQ_SCAN rows=100000 {"Table": "tpch.main.supplier", "Dynamic Filters": "((optional: (s_nationkey >= 0) AND optional: (s_nationkey <= 24)) AND optional: s_nationkey IN PRF(n_nationkey))"}
+                                  SEQ_SCAN rows=25 {"Table": "tpch.main.nation"}
+                        SEQ_SCAN rows=15000000 {"Table": "tpch.main.orders"}
+=== q20
+RESULT_COLLECTOR rows=0 {}
+  EXPLAIN_ANALYZE rows=0 {}
+    ORDER_BY rows=1804 {}
+      UNCHAINED_JOIN rows=1804 {"Join Type": "RIGHT_SEMI", "Conditions": "#0 = s_suppkey"}
+        CTE rows=0 {}
+            FILTER rows=86204 {}
+              HASH_JOIN rows=8000000 {"Join Type": "MARK", "Conditions": "ps_partkey = #0"}
+                SEQ_SCAN rows=8000000 {"Table": "tpch.main.partsupp"}
+                SEQ_SCAN rows=21551 {"Table": "tpch.main.part", "Filters": "((p_name >= 'forest') AND (p_name < 'foresu'))"}
+            HASH_JOIN rows=58655 {"Join Type": "INNER", "Conditions": ["ps_suppkey IS NOT DISTINCT FROM ps_suppkey", "ps_partkey IS NOT DISTINCT FROM ps_partkey", "CAST(ps_availqty AS DECIMAL(38,3)) > SUBQUERY"]}
+              CTE_SCAN rows=86204 {}
+                  HASH_GROUP_BY rows=58782 {"Groups": ["#0", "#1"]}
+                        UNCHAINED_JOIN rows=98107 {"Join Type": "SEMI", "Conditions": ["l_partkey = ps_partkey", "l_suppkey = ps_suppkey"]}
+                          SEQ_SCAN rows=9099165 {"Table": "tpch.main.lineitem", "Dynamic Filters": ["(optional: (l_partkey >= 5) AND optional: (l_partkey <= 1999994))", "(optional: (l_suppkey >= 2) AND optional: (l_suppkey <= 100000))"], "Filters": "((l_shipdate >= '1994-01-01'::DATE) AND (l_shipdate < '1995-01-01'::DATE))"}
+                            HASH_GROUP_BY rows=86204 {"Groups": ["#0", "#1"]}
+                                  CTE_SCAN rows=86204 {}
+        UNCHAINED_JOIN rows=4054 {"Join Type": "INNER", "Conditions": "s_nationkey = n_nationkey"}
+          SEQ_SCAN rows=4054 {"Table": "tpch.main.supplier", "Dynamic Filters": "(s_nationkey = 3)"}
+          SEQ_SCAN rows=1 {"Table": "tpch.main.nation", "Filters": "(n_name = 'CANADA')"}

@@ -1,0 +1,75 @@
+q9: results equal: True
+  original UNCHAINED_JOIN rows=3261613 l_orderkey = o_orderkey
+  original UNCHAINED_JOIN rows=3261613 ['l_partkey = p_partkey', 'l_suppkey = s_suppkey']
+  original SEQ_SCAN rows=59986052 
+  original UNCHAINED_JOIN rows=435128 ps_suppkey = s_suppkey
+  original UNCHAINED_JOIN rows=435128 ps_partkey = p_partkey
+  original UNCHAINED_JOIN rows=100000 s_nationkey = n_nationkey
+  filtered UNCHAINED_JOIN rows=3261613 o_orderkey = l_orderkey
+  filtered UNCHAINED_JOIN rows=3261613 ['l_partkey = p_partkey', 'l_suppkey = s_suppkey']
+  filtered UNCHAINED_JOIN rows=3261613 l_partkey = #0
+  filtered SEQ_SCAN rows=3261613 
+  filtered UNCHAINED_JOIN rows=435128 ps_suppkey = s_suppkey
+  filtered UNCHAINED_JOIN rows=435128 ps_partkey = p_partkey
+  filtered UNCHAINED_JOIN rows=100000 s_nationkey = n_nationkey
+q20: results equal: True
+  original UNCHAINED_JOIN rows=1804 #0 = s_suppkey
+  original HASH_JOIN rows=8000000 ps_partkey = #0
+  original HASH_JOIN rows=58655 ['ps_suppkey IS NOT DISTINCT FROM ps_suppkey', 'ps_partkey IS NOT DISTINCT FROM ps_partkey', 'CAST(ps_availqty AS DECIMAL(38,3)) > SUBQUERY']
+  original UNCHAINED_JOIN rows=98107 ['l_partkey = ps_partkey', 'l_suppkey = ps_suppkey']
+  original SEQ_SCAN rows=9099165 
+  original UNCHAINED_JOIN rows=4054 s_nationkey = n_nationkey
+  filtered UNCHAINED_JOIN rows=1804 #0 = s_suppkey
+  filtered HASH_JOIN rows=8000000 ps_partkey = #0
+  filtered HASH_JOIN rows=58655 ['ps_suppkey IS NOT DISTINCT FROM ps_suppkey', 'ps_partkey IS NOT DISTINCT FROM ps_partkey', 'CAST(ps_availqty AS DECIMAL(38,3)) > SUBQUERY']
+  filtered UNCHAINED_JOIN rows=98107 ['l_partkey = ps_partkey', 'l_suppkey = ps_suppkey']
+  filtered UNCHAINED_JOIN rows=98107 l_partkey = #0
+  filtered SEQ_SCAN rows=98107 
+  filtered UNCHAINED_JOIN rows=4054 s_nationkey = n_nationkey
+q5: results equal: True
+  original UNCHAINED_JOIN rows=72985 ['c_nationkey = s_nationkey', 'l_suppkey = s_suppkey']
+  original UNCHAINED_JOIN rows=1825856 l_orderkey = o_orderkey
+  original SEQ_SCAN rows=1825856 
+  original UNCHAINED_JOIN rows=456771 o_custkey = c_custkey
+  original UNCHAINED_JOIN rows=300270 c_nationkey = n_nationkey
+  original UNCHAINED_JOIN rows=5 n_regionkey = r_regionkey
+  filtered UNCHAINED_JOIN rows=72985 ['c_nationkey = s_nationkey', 'l_suppkey = s_suppkey']
+  filtered UNCHAINED_JOIN rows=5 n_regionkey = r_regionkey
+  filtered UNCHAINED_JOIN rows=366425 l_suppkey = #0
+  filtered UNCHAINED_JOIN rows=366425 l_orderkey = o_orderkey
+  filtered SEQ_SCAN rows=366425 
+  filtered UNCHAINED_JOIN rows=456771 o_custkey = c_custkey
+  filtered UNCHAINED_JOIN rows=300270 c_nationkey = n_nationkey
+  filtered UNCHAINED_JOIN rows=20037 s_nationkey = n_nationkey
+start threads=1 round=1 17:55:40
+start threads=1 round=2 17:58:56
+start threads=1 round=3 18:02:23
+start threads=1 round=4 18:05:27
+start threads=16 round=1 18:12:07
+start threads=16 round=2 18:14:20
+start threads=16 round=3 18:16:53
+start threads=16 round=4 18:19:39
+ 1 threads q9   original  unchained=true     820.0 ms (rounds 815.0-827.0)
+ 1 threads q9   original  unchained=false   1537.0 ms (rounds 1526.0-1544.0)
+ 1 threads q9   filtered  unchained=true     764.0 ms (rounds 759.0-773.0)
+ 1 threads q9   filtered  unchained=false   1077.5 ms (rounds 1064.0-1085.0)
+ 1 threads q20  original  unchained=true     364.0 ms (rounds 362.0-365.0)
+ 1 threads q20  original  unchained=false    353.5 ms (rounds 352.0-355.0)
+ 1 threads q20  filtered  unchained=true     311.5 ms (rounds 310.0-313.0)
+ 1 threads q20  filtered  unchained=false    330.0 ms (rounds 329.0-331.0)
+ 1 threads q5   original  unchained=true     273.0 ms (rounds 270.0-276.0)
+ 1 threads q5   original  unchained=false    335.0 ms (rounds 331.0-337.0)
+ 1 threads q5   filtered  unchained=true     279.0 ms (rounds 278.0-279.0)
+ 1 threads q5   filtered  unchained=false    340.5 ms (rounds 339.0-342.0)
+16 threads q9   original  unchained=true      95.5 ms (rounds 94.0-104.0)
+16 threads q9   original  unchained=false    165.5 ms (rounds 162.0-182.0)
+16 threads q9   filtered  unchained=true      86.0 ms (rounds 82.0-89.0)
+16 threads q9   filtered  unchained=false    119.0 ms (rounds 117.0-133.0)
+16 threads q20  original  unchained=true      34.5 ms (rounds 33.0-38.0)
+16 threads q20  original  unchained=false     36.0 ms (rounds 35.0-39.0)
+16 threads q20  filtered  unchained=true      31.0 ms (rounds 30.0-33.0)
+16 threads q20  filtered  unchained=false     35.0 ms (rounds 34.0-35.0)
+16 threads q5   original  unchained=true      34.5 ms (rounds 34.0-37.0)
+16 threads q5   original  unchained=false     48.5 ms (rounds 42.0-51.0)
+16 threads q5   filtered  unchained=true      37.5 ms (rounds 36.0-43.0)
+16 threads q5   filtered  unchained=false     49.0 ms (rounds 48.0-58.0)

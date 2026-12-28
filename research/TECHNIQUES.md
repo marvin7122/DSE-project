@@ -183,6 +183,11 @@ code and profiles.
 | 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop; E110: rejected, query 18 -0.6 % with one thread, query 13 +7.6 % |
 | 66 | Address translation | Tables below the mmap threshold on huge pages | E098 | 55 % of the TLB misses of query 9 with one thread, but only 1.4 % of its time |
 | 67 | Probe | Short string keys as integers: if every build key has at most 7 bytes, key and length fit into 64 bits, and a longer probe string cannot match | E105 | open, bound: q22 -16 % with one thread if the join were free; chance low, effort high |
+| 68 | Before the join | A bitmap of one key column for the scan when the join has several key columns | E112 | open, bound by a query rewrite: query 9 -6.8 % and query 20 -14 % with 1 thread, -10 % with 16; chance high, effort low to medium |
+| 69 | Aggregation | The dense aggregation returns only the groups that pass the `HAVING` | E112 | open, bound by a throwaway: query 18 -11.6 % with 1 thread, nothing with 16; chance high, effort medium |
+| 70 | Data size | Integer build columns stay in the tuple beside a row number for the text columns | E112 | open, bound: `dense_three_columns` about -28 % with 1 thread; chance medium, effort medium to high |
+| 71 | Before the join | SIMD (AVX-512) lookup in the pushed bitmap filter | E112 | out: 2.5 times slower than DuckDB's scalar loop (microbenchmark) |
+| 72 | Before the join | Choose per join whether to send the bitmap filter | E112 | out: the best choice per query gains at most 0.5 % of TPC-H |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.

@@ -1,0 +1,14 @@
+diff -ru v-base/duckdb_extension/src/scan_filters.cpp v-nofilter/duckdb_extension/src/scan_filters.cpp
+--- v-base/duckdb_extension/src/scan_filters.cpp
++++ v-nofilter/duckdb_extension/src/scan_filters.cpp
+@@ -101,6 +101,10 @@
+ void send_key_filter(duckdb::ClientContext& context, const duckdb::PhysicalComparisonJoin& join,
+                      const duckdb::LogicalType& key_type, std::size_t build_count,
+                      duckdb::SelectivityOptionalFilterType filter_type, MakeFilter make_filter) {
++  // E112 THROWAWAY, never committed: send no bitmap and no Bloom filter; smallest and largest key stay.
++  if (key_type.id() != duckdb::LogicalTypeId::INVALID) {
++    return;
++  }
+   float threshold = 0;
+   duckdb::idx_t vector_count = 0;
+   duckdb::GetThresholdAndVectorsToCheck(filter_type, threshold, vector_count);
