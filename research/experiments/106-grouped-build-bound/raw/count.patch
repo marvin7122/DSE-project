@@ -1,0 +1,36 @@
+--- src/dense_key_table.cpp
++++ src/dense_key_table.cpp
+@@ -1,6 +1,7 @@
+ #include "dense_key_table.h"
+ 
+ #include <algorithm>  // std::max, std::min, std::ranges::fill, std::ranges::transform
++#include <vector>
+ #include <atomic>     // std::atomic_ref, std::memory_order_relaxed
+ #include <limits>     // std::numeric_limits
+ 
+@@ -148,12 +149,24 @@
+   fill_in_parallel(range_ends, std::uint32_t{0}, team);
+   const std::span<std::uint32_t> next_positions = range_ends.subspan(1);
+   const bool has_other_workers = team.get_worker_count() > 1;
++  // E106 THROWAWAY, never committed: after the first build of a process, count with plain additions (the counts are
++  // then wrong) and copy the counts of the first build over them.
++  static std::vector<std::uint32_t> first_counts;
++  static std::size_t first_tuple_count = 0;
++  const bool is_known =
++      first_tuple_count == values_.get_elements().size() && first_counts.size() == next_positions.size();
+   team.run_jobs(tuple_ranges.size(), [&](std::size_t /*worker_index*/, std::size_t range_index) {
+     visit_runs(tuple_ranges[range_index], [&](std::span<const Tuple> run) {
+       fetch_add(next_positions[get_rank_of_build_key(run.front().key)], static_cast<std::uint32_t>(run.size()),
+-                has_other_workers);
++                !is_known && has_other_workers);
+     });
+   });
++  if (is_known) {
++    std::ranges::copy(first_counts, next_positions.begin());
++  } else {
++    first_counts.assign(next_positions.begin(), next_positions.end());
++    first_tuple_count = values_.get_elements().size();
++  }
+ 
+   std::uint32_t next_range_start = 0;
+   for (std::uint32_t& next_position : next_positions) {
