@@ -1,0 +1,180 @@
+--- a/src/bucket_table.cpp
++++ b/src/bucket_table.cpp
+@@ -14,7 +14,8 @@
+     : absent_key_{absent_key},
+       bucket_shift_{64U - static_cast<unsigned>(std::countr_zero(bucket_count))},
+       partition_mask_{partition_bucket_count - 1},
+-      buckets_{bucket_count} {
++      buckets_{bucket_count},
++      filters_{bucket_count} {
+   assert((std::has_single_bit(bucket_count) && bucket_count >= 2) &&
+          "The bucket count must be a power of two, at least 2.");
+   assert((std::has_single_bit(partition_bucket_count) && partition_bucket_count <= bucket_count) &&
+@@ -56,6 +57,7 @@
+   Bucket free_bucket{};
+   std::ranges::fill(free_bucket.places, Tuple{.key = absent_key_});
+   std::ranges::fill(buckets.subspan(partition_index * (partition_mask_ + 1), partition_mask_ + 1), free_bucket);
++  filters_.clear(partition_index * (partition_mask_ + 1), partition_mask_ + 1);
+ 
+   bool is_complete = true;
+   build_side.for_each_tuple(partition_index, [&](const Tuple& tuple) {
+@@ -63,7 +65,10 @@
+     if (!is_complete) {
+       return;
+     }
+-    std::size_t bucket_index = get_first_bucket(compute_key_hash(tuple.key));
++    const KeyHash hash = compute_key_hash(tuple.key);
++    std::size_t bucket_index = get_first_bucket(hash);
++    // A duplicate that is dropped or refused below has the tag of the first one, so it changes nothing.
++    filters_.add(bucket_index, kBloomTagTable.get_tag(hash));
+     for ([[maybe_unused]] const std::size_t chain_position : std::views::iota(std::size_t{0}, kLongestChain)) {
+       Bucket& bucket = buckets[bucket_index];
+       if (find_places(bucket, tuple.key) != 0) {
+--- a/src/bucket_table.h
++++ b/src/bucket_table.h
+@@ -16,6 +16,8 @@
+ #include <span>       // std::span
+ #include <tuple>      // std::tuple_size_v
+ 
++#include "bloom_tag.h"               // dse::BloomTag, dse::kBloomTagTable
++#include "home_bucket_filters.h"     // dse::HomeBucketFilters
+ #include "join_tuple.h"              // dse::JoinKey, dse::SizedBuildTuple, dse::collect_values
+ #include "key_hash.h"                // dse::KeyHash, dse::compute_key_hash
+ #include "partitioned_build_side.h"  // dse::BasicPartitionedBuildSide
+@@ -64,6 +66,7 @@
+   unsigned bucket_shift_;       // The number of low hash bits that do not belong to the bucket index; at most 63.
+   std::size_t partition_mask_;  // The number of buckets per partition, a power of two, minus 1.
+   UninitializedArray<Bucket> buckets_;  // All buckets; the ones of a partition lie next to each other.
++  HomeBucketFilters filters_;           // Over the keys whose search starts at each bucket.
+ 
+   //______________________________________________________________________________________
+   // Return the index of the bucket where the search for a key with `hash` starts.
+@@ -143,18 +146,37 @@
+     assert((matched_indices.size() >= probe_count &&
+             std::ranges::all_of(matched_values, [=](auto list) { return list.size() >= probe_count; })) &&
+            "find_unique_matches() needs one place per probe key in every list.");
+-    // The buckets of a whole step are requested before the first one is read, so that their cache misses overlap.
++    // A step first tests the filters of its keys and then searches only the keys that pass. The filters of a whole
++    // step, and then the buckets of the keys that pass, are requested before the first one is read, so that their cache
++    // misses overlap.
+     constexpr std::size_t kStepSize = 64;
+-    std::array<std::size_t, kStepSize> first_buckets;  // NOLINT(cppcoreguidelines-pro-type-member-init): written below.
++    // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init): written below before they are read.
++    std::array<std::size_t, kStepSize> first_buckets;
++    std::array<BloomTag, kStepSize> tags;
++    std::array<std::size_t, kStepSize> candidate_indices;  // The places in the step of the keys that pass the filter.
++    // NOLINTEND(cppcoreguidelines-pro-type-member-init)
+     const std::span<const Bucket> buckets = buckets_.get_elements();
+     std::size_t match_count = 0;
+     for (const std::size_t step_start : std::views::iota(std::size_t{0}, probe_count) | std::views::stride(kStepSize)) {
+       const std::size_t step_size = std::min(kStepSize, probe_count - step_start);
+       for (const std::size_t step_index : std::views::iota(std::size_t{0}, step_size)) {
+-        first_buckets[step_index] = get_first_bucket(compute_key_hash(get_key(step_start + step_index)));
+-        __builtin_prefetch(&buckets[first_buckets[step_index]]);
++        const KeyHash hash = compute_key_hash(get_key(step_start + step_index));
++        first_buckets[step_index] = get_first_bucket(hash);
++        tags[step_index] = kBloomTagTable.get_tag(hash);
++        filters_.prefetch(first_buckets[step_index]);
+       }
++      // Collect the keys that pass, without a branch.
++      std::size_t candidate_count = 0;
+       for (const std::size_t step_index : std::views::iota(std::size_t{0}, step_size)) {
++        candidate_indices[candidate_count] = step_index;
++        candidate_count +=
++            static_cast<std::size_t>(filters_.could_contain(first_buckets[step_index], tags[step_index]));
++      }
++      const std::span<const std::size_t> candidates = std::span{candidate_indices}.first(candidate_count);
++      for (const std::size_t step_index : candidates) {
++        __builtin_prefetch(&buckets[first_buckets[step_index]]);
++      }
++      for (const std::size_t step_index : candidates) {
+         const JoinKey key = get_key(step_start + step_index);
+         std::size_t bucket_index = first_buckets[step_index];
+         unsigned place_bits = find_places(buckets[bucket_index], key);
+--- a/src/home_bucket_filters.h
++++ b/src/home_bucket_filters.h
+@@ -0,0 +1,84 @@
++#ifndef DSE_HOME_BUCKET_FILTERS_H
++#define DSE_HOME_BUCKET_FILTERS_H
++
++#include <algorithm>  // std::ranges::fill
++#include <cassert>    // assert
++#include <cstddef>    // std::size_t
++#include <cstdint>    // std::uint16_t
++#include <span>       // std::span
++
++#include "bloom_tag.h"            // dse::BloomTag
++#include "uninitialized_array.h"  // dse::UninitializedArray
++
++namespace dse {
++
++// Represents one 16-bit Bloom filter per bucket of a bucket table, over the keys whose search starts at the bucket. A
++// key that is not in the filter of its first bucket is not in the table, so its search reads no bucket. A key that did
++// not fit into its first bucket is in the filter of that bucket, not in the one of the bucket that holds it.
++//
++// The tags are the ones of the directory of the unchained table, 4 of 16 bits, from hash bits that the bucket index
++// does not use. With the 1 to 3 keys per filter of a bucket table, 3 bits per key would give the fewest false
++// positives, but only 0.6 to 1.5 percentage points fewer, and the table of these tags exists.
++//
++// Source: Birler et al., Section 3.2 and Figure 6. Evidence: research/experiments/108-bucket-table-filter/.
++class HomeBucketFilters {
++ private:
++  // Represents the filter of one bucket. Only the tags of keys set bits.
++  class Filter {
++   private:
++    std::uint16_t tag_bits_{0};  // The bitwise OR of the tags of the keys; 0 means that there is no key.
++
++   public:
++    //______________________________________________________________________________________
++    // Add the key with `tag`.
++    void add(BloomTag tag) { tag_bits_ = static_cast<std::uint16_t>(tag_bits_ | tag.bits); }
++
++    //______________________________________________________________________________________
++    // Return whether a key with `tag` may have been added.
++    [[nodiscard]] bool could_contain(BloomTag tag) const { return (tag.bits & ~tag_bits_) == 0; }
++  };
++
++  UninitializedArray<Filter> filters_;  // One per bucket; `clear` writes them before the first use.
++
++  //______________________________________________________________________________________
++  // Return the filters for writing.
++  [[nodiscard]] std::span<Filter> view_filters() { return filters_.get_elements(); }
++
++  //______________________________________________________________________________________
++  // Return the filters for reading.
++  [[nodiscard]] std::span<const Filter> view_filters() const { return filters_.get_elements(); }
++
++ public:
++  //______________________________________________________________________________________
++  // Construct the filters of `bucket_count` buckets, which are not written yet.
++  explicit HomeBucketFilters(std::size_t bucket_count) : filters_{bucket_count} {}
++
++  //______________________________________________________________________________________
++  // Remove all keys from the filters of the `bucket_count` buckets from `first_bucket`.
++  void clear(std::size_t first_bucket, std::size_t bucket_count) {
++    assert(first_bucket + bucket_count <= view_filters().size() && "clear() got buckets behind the last one.");
++    std::ranges::fill(view_filters().subspan(first_bucket, bucket_count), Filter{});
++  }
++
++  //______________________________________________________________________________________
++  // Add the key with `tag` whose search starts at bucket `home_bucket`.
++  void add(std::size_t home_bucket, BloomTag tag) {
++    assert(home_bucket < view_filters().size() && "add() got a bucket behind the last one.");
++    view_filters()[home_bucket].add(tag);
++  }
++
++  //______________________________________________________________________________________
++  // Ask for the filter of bucket `home_bucket` to be read into the cache.
++  void prefetch(std::size_t home_bucket) const { __builtin_prefetch(&view_filters()[home_bucket]); }
++
++  //______________________________________________________________________________________
++  // Return whether a key with `tag` whose search starts at bucket `home_bucket` may be in the table.
++  [[nodiscard]] bool could_contain(std::size_t home_bucket, BloomTag tag) const {
++    assert(home_bucket < view_filters().size() && "could_contain() got a bucket behind the last one.");
++    return view_filters()[home_bucket].could_contain(tag);
++  }
++};
++
++}  // namespace dse
++
++#endif  // DSE_HOME_BUCKET_FILTERS_H

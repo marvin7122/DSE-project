@@ -588,3 +588,11 @@ unfiltered build sides and RIGHT_ANTI joins. TPC-H Q20 probes 9.1 M times with 9
 5 % faster in 26 of 32 such cases that the baseline accepts (geometric mean 0.77, but up to 1.20 for large narrow builds with half matching). It is
 faster even where a miss reads 1.20 buckets, so a byte per bucket for passed keys (outlook, simulated, not built) saves only part of this. Also found:
 large builds are refused at fill 0.55 (wide) and 0.65 (narrow). Source unchanged. `experiments/107-bucket-table-misses/`.
+
+## E108 A filter in front of the bucket table (2026-12-28): no variant qualifies
+
+Misses in the bucket table, 64 cases with two key columns (no filter on the probe scan), the shapes, TPC-H Q9 and Q20. Against the baseline, 1 / 16
+threads: a byte per bucket for passed keys takes 0.84 / 0.84 of the time on few matches and fails by one all-match case (1.053, limit 1.05); a 16-bit Bloom
+filter per home bucket takes 0.50 / 0.60, but 1.14 / 1.07 where all rows match; the adaptive form of the filter takes 0.50 / 0.60, but 1.04 / 1.01 with 8
+cases over 1.05, three of them sparse shapes at +12 to +20 % with 1 thread. Source unchanged. Lesson: the reads behind the first bucket are a large part
+of what misses cost, and a filter saves far more; the open problem is its cost for probes that match. `experiments/108-bucket-table-filter/`.
