@@ -52,6 +52,20 @@ compare_changes() {
   fi
 }
 
+# compare_filters <name> <expected number of unchained joins> <expected number of filters> <query> <threads>
+# As `compare`, and count the bitmaps and Bloom filters that reach the scans, see filters.txt.
+compare_filters() {
+  local name=$1 joins=$2 filters=$3 query=$4 threads=$5 result count
+  result=$(compare join "filter-$name" "$joins" "$query" "$threads")
+  [ "${result%% *}" = ok ] || { echo "$result"; return; }
+  count=$("$duckdb" -readonly "$database" -c "SET threads=$threads; SET unchained_join=true; EXPLAIN (ANALYZE, FORMAT json) $query" | grep -oE 'IN (PRF|BF)\(' | wc -l)
+  if [ "$filters" != any ] && [ "$count" != "$filters" ]; then
+    echo "FAILED filter-$name with $threads threads: $count filters reach a scan, expected $filters"
+  else
+    echo "$result, $count filters"
+  fi
+}
+
 # Start `compare` with the arguments in the background once fewer than `jobs` comparisons run.
 start() {
   while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
@@ -72,6 +86,13 @@ while IFS='|' read -r kind name expected query changes; do
     comparison_count=$((comparison_count + 1))
   done
 done < "$here/changes.txt"
+while IFS='|' read -r name joins filters query; do
+  [[ -z $name || $name == \#* ]] || for threads in 1 8; do
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+    compare_filters "$name" "$joins" "$filters" "$query" "$threads" >> "$results" &
+    comparison_count=$((comparison_count + 1))
+  done
+done < "$here/filters.txt"
 for number in $(seq 1 22); do
   query=$("$duckdb" -readonly -noheader -list "$database" -c "SELECT query FROM tpch_queries() WHERE query_nr = $number")
   for kind in join aggregate; do for threads in 1 8; do start "$kind" "tpch$number" any "${query%;}" "$threads"; done; done

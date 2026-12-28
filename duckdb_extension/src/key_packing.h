@@ -1,6 +1,8 @@
 #ifndef DSE_KEY_PACKING_H
 #define DSE_KEY_PACKING_H
 
+#include <bit>       // std::countl_zero
+#include <cassert>   // assert
 #include <cstddef>   // std::size_t
 #include <cstdint>   // std::uint64_t
 #include <optional>  // std::optional
@@ -21,6 +23,17 @@ struct KeyPart {
   std::uint64_t smallest_value{0};        // The smallest value with a match, converted like a `JoinKey`.
   std::uint64_t span{~std::uint64_t{0}};  // The distance of the largest value with a match from the smallest.
   unsigned shift{0};                      // The number of bits below this part; less than 64.
+
+  //______________________________________________________________________________________
+  // Return the value of this column, converted like a `JoinKey`, from `key_bits`. Requires: `key_bits` is the key of
+  // a row that can have a match.
+  [[nodiscard]] std::uint64_t unpack(std::uint64_t key_bits) const {
+    // The part has as many bits as `span` needs; a column with a single value has none.
+    const std::uint64_t part_mask = span == 0 ? 0 : ~std::uint64_t{0} >> std::countl_zero(span);
+    const std::uint64_t distance = (key_bits >> shift) & part_mask;
+    assert(distance <= span && "The key holds a value outside of the range of its column.");
+    return smallest_value + distance;
+  }
 };
 
 // Represents one key column of a join.
