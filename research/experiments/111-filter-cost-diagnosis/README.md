@@ -58,7 +58,8 @@ to leave the matching path's machine code as it is.
 6 rounds and 3 counting processes, all complete (5,292 and 420 rows); control within 2.5 ms in every case. `raw/results/`, `raw/result.txt`.
 
 Times in ms, 1 thread. "Filter writes" is the build time of C minus `neither`, "probe code" the probe time of `neither` minus the baseline, both from the
-timer builds; "choice" is C minus `built`.
+timer builds; "choice" is C minus `built`, from the builds without timers. The columns come from different binaries, each value is a difference
+of medians, and they do not add up exactly to the gap (`sparse_one_column`: 4.0 + 102 + 2.0 against +104).
 
 | case | baseline | C minus baseline, layout 1 | same, median of 3 layouts | filter writes | probe code | choice | cause of the probe code |
 |---|---|---|---|---|---|---|---|
@@ -102,7 +103,7 @@ timer builds; "choice" is C minus `built`.
 
 ### Would building the filter only when the first chunks miss be enough?
 
-**No.** It removes the filter writes, 4 ms of the 29 to 105 ms; both causes are compiled into the binary whether a filter exists or not. Without them, the
+**No.** It removes the filter writes: about 4 ms of the 103 ms in the sparse cases, and nothing of the 29 ms in the dense cases, which build no filter. Both causes are compiled into the binary whether a filter exists or not. Without them, the
 measured cost of building the filters in the build is 4 ms on queries of 510 to 1,080 ms (0.4 to 0.8 %) and up to 1.5 % of peak memory (E108).
 
 A pass of its own over the finished buckets was **not measured**. Bounds from these numbers, 1 thread, 8,000,000 tuples: at least the 4 ms the writes add
