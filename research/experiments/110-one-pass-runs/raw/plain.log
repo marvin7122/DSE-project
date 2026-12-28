@@ -1,0 +1,8 @@
+start threads=1 round=1 09:24:35 order: packed5 packed5-control e110-onepass1
+start threads=1 round=2 09:26:10 order: e110-onepass1 packed5-control packed5
+start threads=1 round=3 09:27:44 order: packed5-control e110-onepass1 packed5
+start threads=1 round=4 09:29:19 order: packed5 e110-onepass1 packed5-control
+start threads=16 round=1 09:30:53 order: packed5 packed5-control e110-onepass1
+start threads=16 round=2 09:32:00 order: e110-onepass1 packed5-control packed5
+start threads=16 round=3 09:33:16 order: packed5-control e110-onepass1 packed5
+start threads=16 round=4 09:34:03 order: packed5 e110-onepass1 packed5-control

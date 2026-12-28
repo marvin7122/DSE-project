@@ -1,0 +1,38 @@
+--- a/src/dense_key_table.h
++++ b/src/dense_key_table.h
+@@ -82,6 +82,8 @@
+ 
+  private:
+   static constexpr std::size_t kKeysPerBlock = 32;  // The number of possible keys that one block covers.
++  // A prefetch costs time if the data is cached anyway, so only arrays larger than the L2 cache are prefetched.
++  static constexpr std::size_t kLargestUnprefetchedBytes = std::size_t{1} << 20U;  // The L2 cache of one core.
+ 
+   // Represents 32 neighbouring possible keys.
+   struct KeyBlock {
+@@ -223,10 +225,22 @@
+     const std::span<std::uint64_t> matched_ranks = matched_values.front();  // The loop below replaces the ranks.
+     const std::size_t match_count = find_present_keys(probe_count, get_key, matched_indices, matched_ranks);
+     const std::span<const Values> values = values_.get_elements();
+-    for (const std::size_t match_index : std::views::iota(std::size_t{0}, match_count)) {
+-      const Values& match_values = values[matched_ranks[match_index]];
+-      for (const auto& [value_list, value] : std::views::zip(matched_values, match_values)) {
+-        value_list[match_index] = value;
++    // Optimization E109: the values of a whole step are requested before the first one is read, so that their cache
++    // misses overlap. Source: Chen et al., "Improving Hash Join Performance through Prefetching", ICDE 2004.
++    constexpr std::size_t kStepSize = 64;
++    const bool is_prefetched = values.size_bytes() > kLargestUnprefetchedBytes;
++    for (const std::size_t step_start : std::views::iota(std::size_t{0}, match_count) | std::views::stride(kStepSize)) {
++      const std::size_t step_end = std::min(step_start + kStepSize, match_count);
++      if (is_prefetched) {
++        for (const std::size_t match_index : std::views::iota(step_start, step_end)) {
++          __builtin_prefetch(&values[matched_ranks[match_index]]);
++        }
++      }
++      for (const std::size_t match_index : std::views::iota(step_start, step_end)) {
++        const Values& match_values = values[matched_ranks[match_index]];
++        for (const auto& [value_list, value] : std::views::zip(matched_values, match_values)) {
++          value_list[match_index] = value;
++        }
+       }
+     }
+     return match_count;

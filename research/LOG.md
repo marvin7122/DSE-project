@@ -596,3 +596,14 @@ threads: a byte per bucket for passed keys takes 0.84 / 0.84 of the time on few 
 filter per home bucket takes 0.50 / 0.60, but 1.14 / 1.07 where all rows match; the adaptive form of the filter takes 0.50 / 0.60, but 1.04 / 1.01 with 8
 cases over 1.05, three of them sparse shapes at +12 to +20 % with 1 thread. Source unchanged. Lesson: the reads behind the first bucket are a large part
 of what misses cost, and a filter saves far more; the open problem is its cost for probes that match. `experiments/108-bucket-table-filter/`.
+
+## E109 Prefetching in the dense table (2026-12-28): the end of every run, kept
+
+The probe with duplicate keys already requested the first value of a run; it now also requests the last: `dense_duplicates` -5.6 % and `dense_skewed` -5.2 % with 1
+thread over three code layouts, no shape more than 0.8 % slower, TPC-H 0.999 and 1.006. Requesting the values of unique keys gains nothing, although a throwaway
+says that the reads of values and stored rows of `dense_three_columns` cost two thirds of its time: the short copy loop already overlaps its misses. `experiments/109-dense-prefetch/`.
+
+## E110 Runs of equal group keys added in one pass (2026-12-28): rejected
+
+Without the list of runs, query 18 takes 0.6 % less time with 1 thread (8 % less with 16), and query 13, which shares the loop, 7.6 % more. The rule asked for 3 %
+with 1 thread. The 20 % of the samples in `find_runs` are the reading and comparing of keys, not the writing of the list. `experiments/110-one-pass-runs/`.

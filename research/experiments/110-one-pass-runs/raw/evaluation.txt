@@ -1,0 +1,6 @@
+ 1 threads tpch18  packed5 493.5 ms (+0.00 %, rounds 491.0-494.0)  packed5-control 492.0 ms (-0.30 %, rounds 491.0-501.0)  e110-onepass1 490.5 ms (-0.61 %, rounds 489.0-491.0)
+ 1 threads tpch13  packed5 813.5 ms (+0.00 %, rounds 813.0-819.0)  packed5-control 814.0 ms (+0.06 %, rounds 813.0-816.0)  e110-onepass1 875.0 ms (+7.56 %, rounds 875.0-878.0)
+ 1 threads tpch15  packed5 180.5 ms (+0.00 %, rounds 179.0-181.0)  packed5-control 180.0 ms (-0.28 %, rounds 179.0-181.0)  e110-onepass1 180.5 ms (+0.00 %, rounds 180.0-181.0)
+16 threads tpch18  packed5 63.0 ms (+0.00 %, rounds 61.0-65.0)  packed5-control 62.0 ms (-1.59 %, rounds 60.0-69.0)  e110-onepass1 58.0 ms (-7.94 %, rounds 56.0-59.0)
+16 threads tpch13  packed5 90.0 ms (+0.00 %, rounds 86.0-92.0)  packed5-control 90.5 ms (+0.56 %, rounds 87.0-92.0)  e110-onepass1 94.5 ms (+5.00 %, rounds 90.0-96.0)
+16 threads tpch15  packed5 20.0 ms (+0.00 %, rounds 19.0-21.0)  packed5-control 19.5 ms (-2.50 %, rounds 18.0-21.0)  e110-onepass1 19.5 ms (-2.50 %, rounds 18.0-21.0)
