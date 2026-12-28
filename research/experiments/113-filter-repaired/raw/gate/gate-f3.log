@@ -1,0 +1,18 @@
+start gate 13:48:46 load 0.94 2.16 3.41
+built e113-f3 9bc368acb19be7f2
+built e113-f3-nowrites b774674af921aebd
+packed6 emplace_back<ProbeTuple> out of line: 0
+e113-f3 emplace_back<ProbeTuple> out of line: 0
+end gate 13:49:57
+case | packed6 | form | form/packed6 | without filter writes/packed6 | filter writes in millions
+sparse_one_column | 4,758,663,957 | 4,751,359,713 | 0.9985 | 0.9938 | 22
+sparse_one_null | 4,990,480,715 | 4,983,670,709 | 0.9986 | 0.9943 | 22
+sparse_three_columns | 7,375,309,567 | 7,394,583,658 | 1.0026 | 0.9972 | 40
+sparse_text | 8,249,410,656 | 8,243,014,109 | 0.9992 | 0.9963 | 24
+sparse_ten_percent_match | 4,361,103,527 | 3,841,229,015 | 0.8808 | 0.7033 | 774
+sparse_duplicates | 3,314,149,403 | 3,274,488,281 | 0.9880 | 0.9875 | 2
+dense_duplicates | 4,079,914,942 | 3,974,872,601 | 0.9743 | 0.9742 | 0
+dense_skewed | 4,024,620,727 | 3,917,751,353 | 0.9734 | 0.9735 | -0
+dense_three_columns | 9,445,562,616 | 9,446,057,736 | 1.0001 | 1.0000 | 0
+dense_orders_three_columns | 10,515,369,129 | 10,514,625,683 | 0.9999 | 1.0001 | -2
+synthetic_8m | 5,516,485,057 | 5,477,895,895 | 0.9930 | 0.9887 | 24
