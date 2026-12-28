@@ -47,7 +47,7 @@ for row in csv.DictReader(open(directory + "/misses.csv")):
     misses.setdefault((row["case"], row["event"], row["binary"]), []).append(float(row["value"]))
 print("case | event | packed4 | e108-adaptive | e111-built | e111-neither")
 for case in cases:
-    for event in ("task-clock:u", "instructions:u", "cache-misses:u", "dTLB-load-misses:u", "page-faults:u"):
+    for event in ("task-clock:u", "instructions:u", "cache-misses:u", "dTLB-load-misses", "page-faults:u"):
         print(case, "|", event, "|", " | ".join(
             f"{statistics.median(misses[case, event, b]):,.0f}"
             for b in ("packed4", "e108-adaptive", "e111-built", "e111-neither")))

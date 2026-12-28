@@ -596,3 +596,11 @@ threads: a byte per bucket for passed keys takes 0.84 / 0.84 of the time on few 
 filter per home bucket takes 0.50 / 0.60, but 1.14 / 1.07 where all rows match; the adaptive form of the filter takes 0.50 / 0.60, but 1.04 / 1.01 with 8
 cases over 1.05, three of them sparse shapes at +12 to +20 % with 1 thread. Source unchanged. Lesson: the reads behind the first bucket are a large part
 of what misses cost, and a filter saves far more; the open problem is its cost for probes that match. `experiments/108-bucket-table-filter/`.
+
+## E111 Where the adaptive filter of E108 loses on full matches (2026-12-28): diagnosis, no code
+
+The filter is not the cause. Sparse shapes (+103 ms of 511 to 975, 1 thread): the unfiltered probe loop moved into a helper that takes the output lists by
+reference, about 17 more instructions per probe key; by value again, instructions and time are the baseline's. Dense shapes (+29 ms of 258 to 302), which
+run no changed code: `emplace_back` is no longer inlined in the join operator. Code layout, cache and TLB misses and the choice of the path explain
+nothing; writing the filters in the build costs about 4 ms per 8 million tuples, so building them late would not help. Lesson: compare instruction counts
+per case before timing a change of a hot loop or of its translation unit. `experiments/111-filter-cost-diagnosis/`.

@@ -1,0 +1,30 @@
+start build_all t-base t-c t-built t-neither 10:48:31 load 1.01 1.10 1.46
+built e111-t-base 10:48:49
+8e648fb61da3ae94
+built e111-t-c 10:49:09
+5e6efd380fa327e3
+built e111-t-built 10:49:29
+db9f8b62ce663ab3
+built e111-t-neither 10:49:50
+9d25ca4ab3b736d2
+end build_all t-base t-c t-built t-neither 10:49:50
+start time_round 1 11:05:24 load 0.97 1.12 1.53
+end time_round 1 11:22:21
+start time_round 2 11:23:22 load 6.76 2.61 1.70
+end time_round 2 11:40:21
+start time_round 3 11:41:06 load 4.05 1.87 1.49
+end time_round 3 11:58:07
+start time_round 4 11:58:53 load 6.08 2.39 1.60
+end time_round 4 12:15:56
+start time_round 5 12:16:41 load 6.56 2.53 1.69
+end time_round 5 12:33:41
+start time_round 6 12:39:31 load 1.00 1.02 1.15
+end time_round 6 12:56:32
+start misses_round 1 13:02:20 load 0.92 1.02 1.05
+end misses_round 1 13:02:46
+start misses_round 2 13:08:34 load 1.01 1.04 1.05
+end misses_round 2 13:09:01
+start misses_round 3 13:14:50 load 0.93 1.01 1.02
+end misses_round 3 13:15:17
+time rows: 5292 (expected 5292)
+miss rows: 420 (expected 420)
