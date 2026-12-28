@@ -11,7 +11,7 @@ dense_columns_without_filter|1|0|SELECT count(*), sum(p.id), sum(b.id) FROM seve
 bloom_filter_column|1|2|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE k2 < 0) b ON p.far = b.far AND p.k2 = b.k2
 semi_join|1|2|SELECT count(*), sum(p.id) FROM several_probe p WHERE EXISTS (SELECT 1 FROM several_build b WHERE p.k1 = b.k1 AND p.k2 = b.k2)
 two_conditions_on_one_column|1|2|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.k1 = b.k1_again
-two_joins_on_one_scan|2|4|SELECT count(*), sum(p.id), sum(a.id), sum(b.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE id % 2 = 0) a ON p.k1 = a.k1 AND p.k2 = a.k2 JOIN (SELECT * FROM several_build WHERE id % 3 = 0) b ON p.day = b.day AND p.k1 = b.k1
+two_joins_on_one_scan|2|3|SELECT count(*), sum(p.id), sum(a.id), sum(b.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE id % 2 = 0) a ON p.k1 = a.k1 AND p.k2 = a.k2 JOIN (SELECT * FROM several_build WHERE id % 3 = 0) b ON p.id = b.id
 cast_of_the_probe_keys|1|any|SELECT count(*), sum(p.id), sum(b.id) FROM (SELECT k2::BIGINT AS k2_wide, k1, id FROM several_probe) p JOIN several_build b ON p.k2_wide = b.k1 AND p.k1 = b.k1
 try_cast_of_the_probe_keys|1|any|SELECT count(*), sum(p.id), sum(b.id) FROM (SELECT TRY_CAST(k1 AS TINYINT) AS narrow, k2, id FROM several_probe) p JOIN (SELECT TRY_CAST(k1 AS TINYINT) AS narrow, k2 FROM several_build) c ON p.narrow = c.narrow AND p.k2 = c.k2 JOIN several_build b ON b.id = p.id
 empty_build_side|any|any|SELECT count(*), sum(p.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE id < 0) b ON p.k1 = b.k1 AND p.k2 = b.k2
