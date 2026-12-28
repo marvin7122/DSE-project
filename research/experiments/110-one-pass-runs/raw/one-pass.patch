@@ -1,0 +1,154 @@
+--- a/duckdb_extension/src/physical_dense_aggregate.cpp
++++ b/duckdb_extension/src/physical_dense_aggregate.cpp
+@@ -112,9 +112,9 @@
+ }
+ 
+ //______________________________________________________________________________________
+-// Store in `runs` the runs of the rows in `chunk`.
+-void find_runs(duckdb::DataChunk& chunk, const DenseGroupKey& key, std::vector<GroupRun>& runs) {
+-  runs.clear();
++// Call `on_run(run)` for every run of the rows in `chunk`, in the order of the rows.
++template <typename OnRun>
++void visit_runs(duckdb::DataChunk& chunk, const DenseGroupKey& key, OnRun on_run) {
+   const std::size_t row_count = chunk.size();
+   if (row_count == 0) {
+     return;
+@@ -125,7 +125,7 @@
+   call_with_key_type(key_vector.GetType().InternalType(), [&]<typename T>() {
+     // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
+     const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(key_column);
+-    call_with_row_access(key_column, [&runs, key, values, row_count](auto get_value_index, auto is_valid) {
++    call_with_row_access(key_column, [&on_run, key, values, row_count](auto get_value_index, auto is_valid) {
+       const auto get_group = [&](std::size_t row_index) -> std::size_t {
+         const std::size_t value_index = get_value_index(row_index);
+         if (!is_valid(value_index)) {
+@@ -143,16 +143,23 @@
+       for (const std::size_t row_index : std::views::iota(std::size_t{1}, row_count)) {
+         const std::size_t group = get_group(row_index);
+         if (group != run.group) {
+-          runs.push_back(GroupRun{.group = run.group, .first_row = run.first_row, .end_row = row_index});
++          on_run(GroupRun{.group = run.group, .first_row = run.first_row, .end_row = row_index});
+           run = GroupRun{.group = group, .first_row = row_index, .end_row = row_count};
+         }
+       }
+-      runs.push_back(run);
++      on_run(run);
+     });
+   });
+ }
+ 
+ //______________________________________________________________________________________
++// Store in `runs` the runs of the rows in `chunk`.
++void find_runs(duckdb::DataChunk& chunk, const DenseGroupKey& key, std::vector<GroupRun>& runs) {
++  runs.clear();
++  visit_runs(chunk, key, [&runs](const GroupRun& run) { runs.push_back(run); });
++}
++
++//______________________________________________________________________________________
+ // Add the number of the valid rows of every run to its group.
+ void count_values(duckdb::Vector& column, [[maybe_unused]] std::size_t row_count, std::span<const GroupRun> runs,
+                   FunctionResults& results) {
+@@ -174,6 +181,34 @@
+ }
+ 
+ //______________________________________________________________________________________
++// Add the values of the valid rows of `run` to its group: row `r` has the value `values[get_value_index(r)]`, which is
++// not NULL if `is_valid(get_value_index(r))`.
++template <typename T, typename GetValueIndex, typename IsValid>
++void add_run_sum(const GroupRun& run, const T* values, GetValueIndex get_value_index, IsValid is_valid,
++                 FunctionResults& results) {
++  std::int64_t run_sum = 0;
++  bool has_value = false;
++  for (const std::size_t row_index : std::views::iota(run.first_row, run.end_row)) {
++    const std::size_t value_index = get_value_index(row_index);
++    if (!is_valid(value_index)) {
++      continue;
++    }
++    has_value = true;
++    const std::int64_t value = values[value_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
++    std::int64_t longer_sum = 0;
++    if (__builtin_add_overflow(run_sum, value, &longer_sum)) {
++      results.sums.add(run.group, run_sum);
++      longer_sum = value;
++    }
++    run_sum = longer_sum;
++  }
++  if (has_value) {
++    results.sums.add(run.group, run_sum);
++    results.has_value.value().add(run.group);  // NOLINT(bugprone-unchecked-optional-access): a sum has the bitmap.
++  }
++}
++
++//______________________________________________________________________________________
+ // Add the values of type `T` of every run to its group.
+ template <typename T>
+ void sum_values(duckdb::Vector& column, std::span<const GroupRun> runs, FunctionResults& results) {
+@@ -182,31 +217,32 @@
+   const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
+   call_with_row_access(column_format, [runs, &results, values](auto get_value_index, auto is_valid) {
+     for (const GroupRun& run : runs) {
+-      std::int64_t run_sum = 0;
+-      bool has_value = false;
+-      for (const std::size_t row_index : std::views::iota(run.first_row, run.end_row)) {
+-        const std::size_t value_index = get_value_index(row_index);
+-        if (!is_valid(value_index)) {
+-          continue;
+-        }
+-        has_value = true;
+-        const std::int64_t value = values[value_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+-        std::int64_t longer_sum = 0;
+-        if (__builtin_add_overflow(run_sum, value, &longer_sum)) {
+-          results.sums.add(run.group, run_sum);
+-          longer_sum = value;
+-        }
+-        run_sum = longer_sum;
+-      }
+-      if (has_value) {
+-        results.sums.add(run.group, run_sum);
+-        results.has_value.value().add(run.group);  // NOLINT(bugprone-unchecked-optional-access): a sum has the bitmap.
+-      }
++      add_run_sum(run, values, get_value_index, is_valid, results);
+     }
+   });
+ }
+ 
+ //______________________________________________________________________________________
++// Add the rows of `chunk` to the groups and to their one sum, of the values of type `T` in `column`, in one pass: each
++// run is added as soon as its end is found.
++//
++// Optimization E110: the runs are not written to a list that a second loop reads.
++// Evidence: research/experiments/110-one-pass-runs/.
++template <typename T>
++void sum_in_one_pass(duckdb::DataChunk& chunk, const DenseGroupKey& key, duckdb::Vector& column,
++                     ConcurrentBitmap& has_row, FunctionResults& results) {
++  duckdb::UnifiedVectorFormat column_format{};
++  column.ToUnifiedFormat(column_format);
++  const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
++  call_with_row_access(column_format, [&](auto get_value_index, auto is_valid) {
++    visit_runs(chunk, key, [&](const GroupRun& run) {
++      has_row.add(run.group);
++      add_run_sum(run, values, get_value_index, is_valid, results);
++    });
++  });
++}
++
++//______________________________________________________________________________________
+ // Collect in `part.groups` the next groups that exist, at most as many as fit into one chunk.
+ void collect_groups(const DenseGroups& groups, DenseResultState& state, DenseResultPart& part) {
+   const std::span<const std::uint64_t> words = groups.has_row.get_words();
+@@ -280,6 +316,15 @@
+ duckdb::SinkResultType PhysicalDenseAggregate::Sink(duckdb::ExecutionContext& /*context*/, duckdb::DataChunk& chunk,
+                                                     duckdb::OperatorSinkInput& input) const {
+   auto& groups = input.global_state.Cast<DenseGroups>();
++  if (functions_.size() == 1 && std::holds_alternative<SumValues>(functions_.front())) {
++    duckdb::Vector& column = chunk.data[std::get<SumValues>(functions_.front()).column];
++    if (column.GetType().InternalType() == duckdb::PhysicalType::INT32) {
++      sum_in_one_pass<std::int32_t>(chunk, key_, column, groups.has_row, groups.results.front());
++    } else {
++      sum_in_one_pass<std::int64_t>(chunk, key_, column, groups.has_row, groups.results.front());
++    }
++    return duckdb::SinkResultType::NEED_MORE_INPUT;
++  }
+   auto& runs = input.local_state.Cast<DenseInputPart>().runs;
+   find_runs(chunk, key_, runs);
+   for (const GroupRun& run : runs) {

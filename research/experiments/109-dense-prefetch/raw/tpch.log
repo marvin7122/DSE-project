@@ -1,0 +1,8 @@
+start threads=16 round=1 11:22:38 order: packed5 packed5-control e109-runend
+start threads=16 round=2 11:40:21 order: e109-runend packed5-control packed5
+start threads=16 round=3 11:58:07 order: packed5-control e109-runend packed5
+start threads=16 round=4 12:15:56 order: packed5 e109-runend packed5-control
+start threads=1 round=1 12:33:41 order: packed5 packed5-control e109-runend
+start threads=1 round=2 12:56:32 order: e109-runend packed5-control packed5
+start threads=1 round=3 13:02:46 order: packed5-control e109-runend packed5
+start threads=1 round=4 13:09:01 order: packed5 e109-runend packed5-control
