@@ -588,3 +588,9 @@ unfiltered build sides and RIGHT_ANTI joins. TPC-H Q20 probes 9.1 M times with 9
 5 % faster in 26 of 32 such cases that the baseline accepts (geometric mean 0.77, but up to 1.20 for large narrow builds with half matching). It is
 faster even where a miss reads 1.20 buckets, so a byte per bucket for passed keys (outlook, simulated, not built) saves only part of this. Also found:
 large builds are refused at fill 0.55 (wide) and 0.65 (narrow). Source unchanged. `experiments/107-bucket-table-misses/`.
+
+## E109 Prefetching in the dense table (2026-12-28): the end of every run, kept
+
+The probe with duplicate keys already requested the first value of a run; it now also requests the last: `dense_duplicates` -5.6 % and `dense_skewed` -5.2 % with 1
+thread over three code layouts, no shape more than 0.8 % slower, TPC-H 0.999 and 1.006. Requesting the values of unique keys gains nothing, although a throwaway
+says that the reads of values and stored rows of `dense_three_columns` cost two thirds of its time: the short copy loop already overlaps its misses. `experiments/109-dense-prefetch/`.

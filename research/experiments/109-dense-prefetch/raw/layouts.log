@@ -1,0 +1,16 @@
+start threads=16 round=1 09:38:42 load 1.31 3.55 2.42 order: packed5 e109-runend e109-old2 e109-new2 e109-old3 e109-new3
+end threads=16 round=1 09:40:19 load 12.29 6.75 3.68
+start threads=16 round=2 09:49:42 load 1.43 8.38 6.58 order: e109-new3 e109-old3 e109-new2 e109-old2 e109-runend packed5
+end threads=16 round=2 09:51:19 load 10.98 9.81 7.27
+start threads=16 round=3 09:57:40 load 1.41 5.70 6.38 order: e109-new2 e109-old3 e109-new3 packed5 e109-runend e109-old2
+end threads=16 round=3 09:59:17 load 11.59 7.95 7.11
+start threads=16 round=4 10:01:41 load 1.46 5.41 6.31 order: e109-old2 e109-runend packed5 e109-new3 e109-old3 e109-new2
+end threads=16 round=4 10:03:17 load 10.56 7.45 6.95
+start threads=1 round=1 10:05:40 load 1.43 5.15 6.19 order: packed5 e109-runend e109-old2 e109-new2 e109-old3 e109-new3
+end threads=1 round=1 10:18:57 load 1.00 1.29 3.19
+start threads=1 round=2 10:20:20 load 1.42 1.56 3.14 order: e109-new3 e109-old3 e109-new2 e109-old2 e109-runend packed5
+end threads=1 round=2 10:33:38 load 1.00 1.04 1.89
+start threads=1 round=3 10:35:12 load 1.49 1.55 2.02 order: e109-new2 e109-old3 e109-new3 packed5 e109-runend e109-old2
+end threads=1 round=3 10:48:28 load 1.01 1.10 1.46
+start threads=1 round=4 10:52:10 load 1.32 2.89 2.29 order: e109-old2 e109-runend packed5 e109-new3 e109-old3 e109-new2
+end threads=1 round=4 11:05:21 load 1.06 1.14 1.53

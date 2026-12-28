@@ -26,6 +26,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Hot metadata of the collector apart from cold data | - | kept, E041: large builds with one thread -7 % (KPI) |
 | | Prefetching during the partitioned build | - | kept, E026: build into reused memory -6 % (KPI) |
 | | Prefetching in blocks of probes | Chen et al. 2004 | kept, E039, E050: join -7 to -27 % if at least half of the probes match |
+| | Prefetching the end of every run of duplicate keys in the dense table | Chen et al. 2004 | kept, E109: `dense_duplicates` -5.6 %, `dense_skewed` -5.2 % (1 thread) |
 | | Prefetching of the stored build rows | profile | rejected, E085: no effect |
 | | Text values in the build tuple instead of the row | - | rejected, E091: sparse keys with a text +26 % with one thread, +5 % with 16 (wider tuple) |
 | | `always_inline` on the hot loops, aligned functions and loops | E091 | rejected by rule, E092: `sparse_duplicates` stable and 7 % faster, but one shape still moves by 14 % |
@@ -86,7 +87,6 @@ Order: bound times chance, TPC-H first, then the shapes.
 | 7 | 65 | Find the runs and add them in one pass | 1.3 % (one thread) | none | medium | low |
 | 8 | 11 | Write the dense table while the rows arrive | part of collect and build, 2.7 % | `dense_orders_three_columns` 35 % | low | high |
 | 9 | 30 | Data and threads of one L3 cache kept together (replaces 8) | 8 % | `dense_duplicates`, `dense_skewed` 30 % | low | high |
-| 10 | 20 | Prefetching in the dense table for keys in random order | 1 % | `dense_duplicates` probe 53 % of one thread, `dense_three_columns` 22 % | low | low |
 
 Idea 62 was bounded by a throwaway in E099 and is out. Idea 5 is out for integer keys by the count of E105, idea 63 by the bound of E106. Pass rules of the others in `experiments/098-fresh-bounds/README.md`.
 
@@ -139,7 +139,7 @@ code and profiles.
 | 17 | Data size | Keep short text or dictionary codes in the tuple | - | E091: a whole `string_t` doubles the tuple and is slower for sparse keys; open only for codes or texts that fit a 16-byte tuple |
 | 18 | Data size | Keys and values of wide tuples in separate cache lines | - | helps if few probes match, costs a second miss otherwise |
 | 19 | Data size | Pages of 1 GiB | - | needs a setting of the server |
-| 20 | Probe | Prefetching in the dense table for keys in random order | Chen et al. 2004 | first; in the path with duplicate keys range ends and values are prefetched, in the path with unique keys nothing (E109) |
+| 20 | Probe | Prefetching in the dense table for keys in random order | Chen et al. 2004 | first; in the path with duplicate keys range ends and values are prefetched, in the path with unique keys nothing (E109); kept: the last value of every run is requested too (E109); the values of unique keys: no gain |
 | 21 | Probe | No prefetching if the table fits into the L2 cache | - | saves instructions for small tables |
 | 22 | Probe | One loop without compaction if every row has a match | - | common for foreign keys; can be tested per chunk |
 | 23 | Probe | Look up equal neighbouring keys once | - | E053 and E055 tested this in the library, not in the extension |
