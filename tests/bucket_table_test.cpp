@@ -19,10 +19,12 @@
 
 namespace {
 
+using dse::AdaptiveFilterChoice;
 using dse::BasicBucketTable;
 using dse::DuplicateKeys;
 using dse::JoinKey;
 using dse::PartitionCount;
+using dse::ProbePath;
 
 constexpr JoinKey kAbsentKey{1};  // The tests use even build keys.
 
@@ -75,9 +77,11 @@ struct Match {
 };
 
 //______________________________________________________________________________________
-// Return the matches of `probe_keys` in `table`.
+// Return the matches of `probe_keys` in `table`, found on the path that `filter_choice` has chosen.
 template <typename Tuple>
-std::vector<Match<Tuple>> find_matches(const BasicBucketTable<Tuple>& table, const std::vector<JoinKey>& probe_keys) {
+std::vector<Match<Tuple>> find_matches_on_path(const BasicBucketTable<Tuple>& table,
+                                               const std::vector<JoinKey>& probe_keys,
+                                               AdaptiveFilterChoice filter_choice) {
   constexpr std::size_t kValueCount = BasicBucketTable<Tuple>::kValueCount;
   std::vector<std::uint32_t> matched_indices(probe_keys.size());
   std::array<std::vector<std::uint64_t>, kValueCount> matched_values{};
@@ -87,13 +91,32 @@ std::vector<Match<Tuple>> find_matches(const BasicBucketTable<Tuple>& table, con
     value_span = value_list;
   }
   const std::size_t match_count = table.find_unique_matches(
-      probe_keys.size(), [&probe_keys](std::size_t index) { return probe_keys[index]; }, matched_indices, value_spans);
+      probe_keys.size(), [&probe_keys](std::size_t index) { return probe_keys[index]; }, matched_indices, value_spans,
+      filter_choice);
   std::vector<Match<Tuple>> matches(match_count);
   for (const std::size_t match_index : std::views::iota(std::size_t{0}, match_count)) {
     matches[match_index].probe_index = matched_indices[match_index];
     std::ranges::transform(matched_values, matches[match_index].values.begin(),
                            [match_index](const auto& value_list) { return value_list[match_index]; });
   }
+  return matches;
+}
+
+//______________________________________________________________________________________
+// Return a choice whose next probe tests the filters.
+AdaptiveFilterChoice make_filter_first_choice() {
+  AdaptiveFilterChoice filter_choice{};
+  filter_choice.record_probe(1, 0);
+  EXPECT_EQ(filter_choice.get_next_path(), ProbePath::kFilterFirst);
+  return filter_choice;
+}
+
+//______________________________________________________________________________________
+// Return the matches of `probe_keys` in `table`, and expect the same ones with and without the filters.
+template <typename Tuple>
+std::vector<Match<Tuple>> find_matches(const BasicBucketTable<Tuple>& table, const std::vector<JoinKey>& probe_keys) {
+  std::vector<Match<Tuple>> matches = find_matches_on_path(table, probe_keys, AdaptiveFilterChoice{});
+  EXPECT_EQ(find_matches_on_path(table, probe_keys, make_filter_first_choice()), matches);
   return matches;
 }
 
@@ -120,6 +143,38 @@ TYPED_TEST(BucketTable, findsExactlyTheBuildKeys) {
     }
     EXPECT_EQ(find_matches(*table, probe_keys), expected_matches);
   }
+}
+
+//______________________________________________________________________________________
+// Intent: a key that did not fit into the bucket where its search starts passes the filter of that bucket and is found
+// in a later one.
+TYPED_TEST(BucketTable, findsOverflowedKeysBehindTheFilters) {
+  // Eight keys whose search starts at the first of four buckets, which holds at most four of them.
+  std::vector<TypeParam> tuples = make_tuples<TypeParam>(8);
+  std::uint64_t key_number = 0;
+  for (TypeParam& tuple : tuples) {
+    while (dse::compute_key_hash(make_build_key(key_number)).bits >> 62U != 0) {
+      ++key_number;
+    }
+    tuple.key = make_build_key(key_number++);
+  }
+  const auto table = try_build<TypeParam>(tuples, PartitionCount::round_up(1), 1);
+  if (!table.has_value()) {
+    FAIL() << "Unique keys must not be refused.";
+  }
+  std::vector<JoinKey> probe_keys(tuples.size());
+  std::ranges::transform(tuples, probe_keys.begin(), [](const TypeParam& tuple) { return tuple.key; });
+  EXPECT_EQ(find_matches_on_path(*table, probe_keys, make_filter_first_choice()).size(), tuples.size());
+}
+
+//______________________________________________________________________________________
+// Intent: an empty build side has no key in any filter, so both paths find nothing.
+TYPED_TEST(BucketTable, findsNothingOfAnEmptyBuildSide) {
+  const auto table = try_build<TypeParam>(std::span<const TypeParam>{}, PartitionCount::round_up(1), 1);
+  if (!table.has_value()) {
+    FAIL() << "An empty build side must not be refused.";
+  }
+  EXPECT_TRUE(find_matches(*table, {make_build_key(0), make_build_key(1), kAbsentKey}).empty());
 }
 
 //______________________________________________________________________________________

@@ -158,6 +158,7 @@ struct ProbeState : public duckdb::CachingOperatorState {
   std::size_t match_count{0};                                  // The number of matches; the lists can be longer.
   std::size_t returned_match_count{0};                         // The number of matches that were already returned.
   bool has_probed_chunk{false};                                // Whether the matches belong to the current chunk.
+  AdaptiveFilterChoice filter_choice{};                        // How this thread probes a bucket table.
   duckdb::Vector row_addresses{duckdb::LogicalType::POINTER};  // The addresses for one output chunk.
 };
 
@@ -202,7 +203,12 @@ void find_unique_matches(const Table& table, duckdb::DataChunk& input, std::span
         return;
       }
     }
-    state.match_count = table.find_unique_matches(input.size(), get_key, state.matched_rows, matched_values);
+    if constexpr (std::same_as<Table, BasicBucketTable<Tuple>>) {
+      state.match_count =
+          table.find_unique_matches(input.size(), get_key, state.matched_rows, matched_values, state.filter_choice);
+    } else {
+      state.match_count = table.find_unique_matches(input.size(), get_key, state.matched_rows, matched_values);
+    }
   };
   if (key_columns.size() > 1) {
     state.packed_keys.read_chunk(input, key_columns, &KeyColumn::probe_column);
@@ -275,12 +281,19 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
     }
     return;
   }
-  state.probe_tuples.clear();
   state.returned_match_count = 0;
+  // Optimization E113: the keys are written by index. `push_back` was inlined only as long as the compiler's budget for
+  // this translation unit lasted, and a call of it per key costs 4 to 6 % of the instructions of such a join.
+  // Evidence: research/experiments/111-filter-cost-diagnosis/, research/experiments/113-filter-repaired/.
+  state.probe_tuples.resize(input.size());  // One place per row; the rows with a NULL key leave theirs unused.
+  const std::span<ProbeTuple> probe_tuples{state.probe_tuples};
+  std::size_t key_count = 0;
   visit_join_keys(input, key_columns, &KeyColumn::probe_column, state.packed_keys,
-                  [&state](std::size_t row_index, JoinKey key) {
-                    state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
+                  [probe_tuples, &key_count](std::size_t row_index, JoinKey key) {
+                    probe_tuples[key_count] = ProbeTuple{.key = key, .payload = Payload{row_index}};
+                    ++key_count;
                   });
+  state.probe_tuples.resize(key_count);
   using Values = BasicDenseKeyTable<Tuple>::Values;
   // Optimization E089: all lists have the same length, which is checked once per match, and `match_count` says how many
   // matches they hold. `push_back` would check and write the size of every list.
