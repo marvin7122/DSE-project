@@ -1,0 +1,24 @@
+--- a/src/dense_key_table.h
++++ b/src/dense_key_table.h
+@@ -223,8 +223,10 @@
+     const std::span<std::uint64_t> matched_ranks = matched_values.front();  // The loop below replaces the ranks.
+     const std::size_t match_count = find_present_keys(probe_count, get_key, matched_indices, matched_ranks);
+     const std::span<const Values> values = values_.get_elements();
++    // E109 THROWAWAY, never committed: every value read hits the L1 cache; the results are wrong.
++    const std::size_t value_mask = std::min<std::size_t>(std::bit_floor(values.size()), 4096) - 1;
+     for (const std::size_t match_index : std::views::iota(std::size_t{0}, match_count)) {
+-      const Values& match_values = values[matched_ranks[match_index]];
++      const Values& match_values = values[matched_ranks[match_index] & value_mask];
+       for (const auto& [value_list, value] : std::views::zip(matched_values, match_values)) {
+         value_list[match_index] = value;
+       }
+@@ -279,7 +281,8 @@
+       for (const Candidate& candidate : step_candidates) {
+         const std::size_t first_position = range_ends[candidate.key_rank];
+         const std::size_t end_position = range_ends[candidate.key_rank + 1];
+-        for (const Values& build_values : values.subspan(first_position, end_position - first_position)) {
++        const std::size_t value_mask = std::min<std::size_t>(std::bit_floor(values.size()), 4096) - 1;  // E109
++        for (const Values& build_values : values.subspan(first_position & value_mask, end_position - first_position)) {
+           on_match(step_tuples[candidate.probe_index], build_values);
+         }
+       }

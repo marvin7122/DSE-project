@@ -82,6 +82,8 @@ class BasicDenseKeyTable {
 
  private:
   static constexpr std::size_t kKeysPerBlock = 32;  // The number of possible keys that one block covers.
+  // A prefetch costs time if the data is cached anyway, so only arrays larger than the L2 cache are prefetched.
+  static constexpr std::size_t kLargestUnprefetchedBytes = std::size_t{1} << 20U;  // The L2 cache of one core.
 
   // Represents 32 neighbouring possible keys.
   struct KeyBlock {
@@ -275,6 +277,13 @@ class BasicDenseKeyTable {
       }
       for (const Candidate& candidate : step_candidates) {
         __builtin_prefetch(&values[range_ends[candidate.key_rank]]);
+      }
+      // Optimization E109: the last value of a run often lies in the next cache line. Every rank has at least one
+      // tuple, so the position before its end lies in its run. Evidence: research/experiments/109-dense-prefetch/.
+      if (values.size_bytes() > kLargestUnprefetchedBytes) {
+        for (const Candidate& candidate : step_candidates) {
+          __builtin_prefetch(&values[range_ends[candidate.key_rank + 1] - 1]);
+        }
       }
       for (const Candidate& candidate : step_candidates) {
         const std::size_t first_position = range_ends[candidate.key_rank];

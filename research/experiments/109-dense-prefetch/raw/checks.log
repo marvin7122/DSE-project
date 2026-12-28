@@ -1,0 +1,17 @@
+rc 0 09:41:55
+address/undefined: 0 failures, 368 ok, instrumented 12
+instrumented symbols: 37
+
+real	2m32.215s
+user	9m44.189s
+sys	2m4.782s
+┌───────────────┐
+│ setseed(0.42) │
+│    "null"     │
+├───────────────┤
+│ NULL          │
+└───────────────┘
+0 failures
+368
+reports: 0
+control reports (must be above 0): 35
