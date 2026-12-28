@@ -1,0 +1,18 @@
+diff -ru v-base/duckdb_extension/src/physical_dense_aggregate.cpp v-having/duckdb_extension/src/physical_dense_aggregate.cpp
+--- v-base/duckdb_extension/src/physical_dense_aggregate.cpp
++++ v-having/duckdb_extension/src/physical_dense_aggregate.cpp
+@@ -213,8 +213,12 @@
+   part.groups.clear();
+   while (part.groups.size() < STANDARD_VECTOR_SIZE) {
+     if (part.remaining_bits != 0) {
+-      part.groups.push_back((part.word_index * ConcurrentBitmap::kBitsPerWord) +
+-                            static_cast<std::size_t>(std::countr_zero(part.remaining_bits)));
++      const std::size_t group = (part.word_index * ConcurrentBitmap::kBitsPerWord) +
++                                static_cast<std::size_t>(std::countr_zero(part.remaining_bits));
++      // E112 THROWAWAY for TPC-H query 18 only, never committed: emit only groups that pass `sum(l_quantity) > 300`.
++      if (groups.results.front().sums.get_sum(group) > duckdb::hugeint_t{30000}) {
++        part.groups.push_back(group);
++      }
+       part.remaining_bits &= part.remaining_bits - 1;
+       continue;
+     }
