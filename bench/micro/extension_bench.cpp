@@ -26,6 +26,7 @@
 #include <algorithm>  // std::min, std::ranges::equal, std::ranges::shuffle, std::ranges::transform
 #include <array>      // std::array
 #include <cassert>    // assert
+#include <concepts>   // std::same_as
 #include <cstddef>    // std::size_t
 #include <cstdint>    // std::uint32_t, std::uint64_t, std::uint8_t
 #include <optional>   // std::optional
@@ -34,6 +35,7 @@
 #include <span>       // std::span
 #include <vector>     // std::vector
 
+#include "adaptive_filter_choice.h"  // dse::AdaptiveFilterChoice
 #include "bucket_table.h"            // dse::BasicBucketTable, dse::DuplicateKeys
 #include "dense_key_table.h"         // dse::BasicDenseKeyTable, dse::KeyRange
 #include "join_tuple.h"              // dse::JoinKey, dse::Payload, dse::ProbeTuple, dse::SizedBuildTuple
@@ -48,6 +50,7 @@
 
 namespace {
 
+using dse::AdaptiveFilterChoice;
 using dse::BasicBucketTable;
 using dse::BasicDenseKeyTable;
 using dse::BasicPartitionedBuildSide;
@@ -262,13 +265,19 @@ std::size_t probe_unique_keys(const Table& table, std::span<const std::uint64_t>
   for (auto&& [value_span, value_list] : std::views::zip(value_spans, matches.values)) {
     value_span = value_list;
   }
+  // Every pass over the probe side starts without a chosen filter, as a thread of the extension does.
+  [[maybe_unused]] AdaptiveFilterChoice filter_choice{};
   std::size_t match_count = 0;
   for (const std::size_t first_row :
        std::views::iota(std::size_t{0}, probe_column.size()) | std::views::stride(kChunkRows)) {
     const std::span<const std::uint64_t> chunk =
         probe_column.subspan(first_row, std::min(kChunkRows, probe_column.size() - first_row));
-    match_count += table.find_unique_matches(
-        chunk.size(), [chunk](std::size_t row_index) { return JoinKey{chunk[row_index]}; }, matches.rows, value_spans);
+    const auto get_key = [chunk](std::size_t row_index) { return JoinKey{chunk[row_index]}; };
+    if constexpr (std::same_as<Table, BasicBucketTable<Tuple>>) {
+      match_count += table.find_unique_matches(chunk.size(), get_key, matches.rows, value_spans, filter_choice);
+    } else {
+      match_count += table.find_unique_matches(chunk.size(), get_key, matches.rows, value_spans);
+    }
     benchmark::ClobberMemory();  // Every chunk overwrites the lists, and every write must happen.
   }
   return match_count;
