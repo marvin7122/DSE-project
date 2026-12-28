@@ -1,6 +1,6 @@
 # E113: the adaptive filter of E108 with the two compiler faults of E111 repaired
 
-Status: the instruction gate passed; the rules and expectations below were committed before the first time measurement.
+Status: instruction gate and stage 1 passed. The rules and expectations below were committed before the first time measurement.
 
 ## Change
 
@@ -63,3 +63,25 @@ lint, the 368 comparisons with DuckDB under ASan and UBSan, TSan with a control.
 - **Most likely to fail:** a single case of (b) with 16 threads, one of the 16 MiB builds. They take 20 to 45 ms, E108's control differed there by up to 6 %,
   and C was 7 % slower in one of them. The dense shapes were C's worst cases and now execute 3 % fewer instructions than the baseline.
 - In stage 2, `sparse_ten_percent_match` is expected to be faster, and the riskiest rule to be a shape over its limit in one layout.
+
+## Stage 1: passed
+
+`raw/results/`, `raw/result.txt`; 4 rounds and 3 memory rounds complete (4,608 and 576 rows), all 128 checked results match DuckDB.
+
+| rule | limit | control | new |
+|---|---|---|---|
+| (a) geometric mean, 1 / 16 threads | 0.90 | 0.999 / 0.995 | **0.497 / 0.600** |
+| (a) cases over 1.03 | 0 | 0 / 0 | 0 / 0 |
+| (b) geometric mean, 1 / 16 threads | 1.02 | 0.999 / 0.978 | **0.999 / 0.966** |
+| (b) cases over 1.05 | 0 | 0 / 0 | 0 / 0 |
+| (c) largest peak memory ratio | 1.04 | 1.004 | 1.016 |
+
+`sparse_ten_percent_match` 0.538 / 0.660 of the baseline, TPC-H Q9 0.907 / 0.954, Q20 0.861 / 0.887. The largest case of (b) is `sparse_duplicates` with 1
+thread, 1.046. As expected, except that the 16 MiB builds, with control values down to 0.85, did not come near the limit.
+
+## Stage 2: details fixed before its timing
+
+`raw/stage2.sh`, `raw/evaluate_stage2.py`, `raw/checks.sh`. 7 binaries for the shapes (the baseline, its copy, 3 layouts of old and of new), 4 rounds per
+thread count; per shape and source the median of the three layouts of the medians over the rounds. `sparse_ten_percent_match` may be slower only by as much
+as the control is. TPC-H: the 22 queries with the plain builds, 16 rounds with 16 threads and 4 with 1, the ratio of the sums of the per-query medians,
+paired by round, median over the rounds.

@@ -1,0 +1,9 @@
+2026-12-28T14:13:31+00:00
+6.8.0-151-generic
+ 14:13:31 up 26 days, 23:43,  7 users,  load average: 1.49, 1.65, 2.09
+/sys/kernel/mm/transparent_hugepage/enabled:always [madvise] never
+/sys/kernel/mm/transparent_hugepage/defrag:always defer defer+madvise [madvise] never
+882eaa06582c34d618d9f31c8e4635c7b2f4d284e8daeef045121423917c9000  packed6
+882eaa06582c34d618d9f31c8e4635c7b2f4d284e8daeef045121423917c9000  packed6-control
+9bc368acb19be7f230cc3f4d771f61cc1e5d3dfbe99c9eb59ed17a73646d2f4d  e113-f3
+b8e8877ffe53949c28f5699cfa5d353c32d13f7526fdda48521b69172c345556  e108-count
