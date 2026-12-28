@@ -594,3 +594,8 @@ large builds are refused at fill 0.55 (wide) and 0.65 (narrow). Source unchanged
 The probe with duplicate keys already requested the first value of a run; it now also requests the last: `dense_duplicates` -5.6 % and `dense_skewed` -5.2 % with 1
 thread over three code layouts, no shape more than 0.8 % slower, TPC-H 0.999 and 1.006. Requesting the values of unique keys gains nothing, although a throwaway
 says that the reads of values and stored rows of `dense_three_columns` cost two thirds of its time: the short copy loop already overlaps its misses. `experiments/109-dense-prefetch/`.
+
+## E110 Runs of equal group keys added in one pass (2026-12-28): rejected
+
+Without the list of runs, query 18 takes 0.6 % less time with 1 thread (8 % less with 16), and query 13, which shares the loop, 7.6 % more. The rule asked for 3 %
+with 1 thread. The 20 % of the samples in `find_runs` are the reading and comparing of keys, not the writing of the list. `experiments/110-one-pass-runs/`.

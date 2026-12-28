@@ -84,7 +84,6 @@ Order: bound times chance, TPC-H first, then the shapes.
 | 4 | 55 | Probe side ordered by partition, in the extension | part of the probe, 4.8 % | sparse shapes, one thread: about half of 62 to 75 % (E036) | low | high |
 | 5 | 12 | Partition the tuples while they are collected | below 0.25 % | sparse shapes 6 to 14 %, one thread 2 % | medium | medium |
 | 6 | 64 | Unpack packed values without a test per row in memory | below 0.25 % (4 joins) | `dense_orders_three_columns` 11 %, one thread 17 % | kept, E104: -10 %, one thread -17 % | low |
-| 7 | 65 | Find the runs and add them in one pass | 1.3 % (one thread) | none | medium | low |
 | 8 | 11 | Write the dense table while the rows arrive | part of collect and build, 2.7 % | `dense_orders_three_columns` 35 % | low | high |
 | 9 | 30 | Data and threads of one L3 cache kept together (replaces 8) | 8 % | `dense_duplicates`, `dense_skewed` 30 % | low | high |
 
@@ -181,7 +180,7 @@ code and profiles.
 | 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise) |
 | 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd`; E106: stopped after the bound, plain additions in place of locked ones gain at most 1.6 % with 16 threads |
 | 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values`; kept, E104 (E100 had not kept it) |
-| 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop |
+| 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop; E110: rejected, query 18 -0.6 % with one thread, query 13 +7.6 % |
 | 66 | Address translation | Tables below the mmap threshold on huge pages | E098 | 55 % of the TLB misses of query 9 with one thread, but only 1.4 % of its time |
 | 67 | Probe | Short string keys as integers: if every build key has at most 7 bytes, key and length fit into 64 bits, and a longer probe string cannot match | E105 | open, bound: q22 -16 % with one thread if the join were free; chance low, effort high |
 
