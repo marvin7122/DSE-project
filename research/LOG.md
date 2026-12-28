@@ -608,6 +608,14 @@ says that the reads of values and stored rows of `dense_three_columns` cost two 
 Without the list of runs, query 18 takes 0.6 % less time with 1 thread (8 % less with 16), and query 13, which shares the loop, 7.6 % more. The rule asked for 3 %
 with 1 thread. The 20 % of the samples in `find_runs` are the reading and comparing of keys, not the writing of the list. `experiments/110-one-pass-runs/`.
 
+## E111 Where the adaptive filter of E108 loses on full matches (2026-12-28): diagnosis, no code
+
+The filter is not the cause. Sparse shapes (+103 ms of 511 to 975, 1 thread): the unfiltered probe loop moved into a helper that takes the output lists by
+reference, about 17 more instructions per probe key; by value again, instructions and time are the baseline's. Dense shapes (+29 ms of 258 to 302), which
+run no changed code: `emplace_back` is no longer inlined in the join operator. Code layout, cache and TLB misses and the choice of the path explain
+nothing; writing the filters in the build costs about 4 ms per 8 million tuples, so building them late would not help. Lesson: compare instruction counts
+per case before timing a change of a hot loop or of its translation unit. `experiments/111-filter-cost-diagnosis/`.
+
 ## E112 Fresh profile after E109 (2026-12-28): three ideas proposed, none started
 
 Against DuckDB's join: TPC-H 0.712 with 1 thread and 0.722 with 16, shapes 0.422 and 0.596. Proposed: a one-column

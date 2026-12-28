@@ -1,0 +1,67 @@
+Total time in ms. Layouts 1, 2, 3.
+case | base | C | control | built | neither
+sparse_one_column | 511.5 511.5 510.0 | 615.5 614.5 614.5 | 509.5 | 613.5 | 610.0
+sparse_one_null | 520.0 519.5 519.0 | 622.5 623.5 623.0 | 517.5 | 622.0 | 619.5
+sparse_text | 974.5 985.0 971.5 | 1077.0 1078.0 1086.0 | 977.0 | 1088.5 | 1075.5
+dense_duplicates | 302.0 301.5 299.0 | 330.5 331.0 330.0 | 300.0 | 330.5 | 331.0
+dense_skewed | 257.5 259.0 258.0 | 286.0 285.5 284.5 | 258.5 | 288.5 | 286.0
+sparse_three_columns | 1079.0 1079.0 1078.0 | 1053.0 1051.0 1053.0 | 1079.0 | 1052.5 | 1050.0
+synthetic_8m | 592.3 592.3 590.2 | 586.1 584.7 586.8 | 589.8 | 584.5 | 582.8
+
+Split of C minus baseline in ms.
+case | C-base in layout 1 | median over 3 layouts of each | layout part (difference of the two) | filter writes (built-neither) | code without filter writes (neither-base) | choice (C-built) | control-base
+sparse_one_column | +104.0 | +103.0 | +1.0 | +3.5 | +98.5 | +2.0 | -2.0
+sparse_one_null | +102.5 | +103.5 | -1.0 | +2.5 | +99.5 | +0.5 | -2.5
+sparse_text | +102.5 | +103.5 | -1.0 | +13.0 | +101.0 | -11.5 | +2.5
+dense_duplicates | +28.5 | +29.0 | -0.5 | -0.5 | +29.0 | +0.0 | -2.0
+dense_skewed | +28.5 | +27.5 | +1.0 | +2.5 | +28.5 | -2.5 | +1.0
+sparse_three_columns | -26.0 | -26.0 | +0.0 | +2.5 | -29.0 | +0.5 | +0.0
+synthetic_8m | -6.2 | -6.2 | -0.0 | +1.7 | -9.5 | +1.6 | -2.5
+
+Timer builds in ms: build_table and probe_chunk (layout 1 of each source).
+case | build: base C built neither | probe: base C built neither | total: base C built neither
+sparse_one_column | 55.6 58.8 58.4 54.8 | 356.3 455.9 458.3 458.6 | 510.5 614.0 614.0 610.5
+sparse_one_null | 56.0 59.3 58.6 54.8 | 357.1 457.0 457.9 459.3 | 520.0 622.5 623.5 620.0
+sparse_text | 55.8 59.2 59.2 55.2 | 375.3 481.0 480.3 480.1 | 975.5 1087.0 1084.5 1075.0
+dense_duplicates | 32.5 32.6 32.4 32.5 | 174.8 204.2 202.6 202.5 | 301.0 332.5 329.0 331.5
+dense_skewed | 32.4 32.7 32.5 32.5 | 131.8 158.9 159.2 159.8 | 257.5 286.5 286.5 284.5
+sparse_three_columns | 170.6 171.2 171.0 168.3 | 705.2 675.0 678.2 677.6 | 1080.5 1051.0 1053.0 1050.0
+synthetic_8m | 55.8 59.1 59.3 55.3 | 422.9 414.6 416.1 415.7 | 590.3 585.5 586.7 583.0
+
+Whole process, user space, median of 3 processes with one execution each.
+case | event | packed4 | e108-adaptive | e111-built | e111-neither
+sparse_one_column | task-clock:u | 876 | 990 | 990 | 972
+sparse_one_column | instructions:u | 4,759,174,615 | 5,328,260,955 | 5,327,733,686 | 5,302,695,072
+sparse_one_column | cache-misses:u | 39,976,595 | 40,111,226 | 39,992,617 | 39,978,756
+sparse_one_column | dTLB-load-misses | 574,540 | 581,263 | 551,947 | 553,304
+sparse_one_column | page-faults:u | 124,183 | 123,971 | 123,952 | 123,941
+sparse_one_null | task-clock:u | 877 | 988 | 993 | 983
+sparse_one_null | instructions:u | 4,990,134,640 | 5,559,994,827 | 5,560,977,394 | 5,535,505,149
+sparse_one_null | cache-misses:u | 40,138,481 | 40,060,974 | 40,041,089 | 39,996,386
+sparse_one_null | dTLB-load-misses | 543,400 | 541,501 | 539,877 | 556,986
+sparse_one_null | page-faults:u | 124,010 | 123,998 | 124,253 | 124,008
+sparse_text | task-clock:u | 1,448 | 1,553 | 1,555 | 1,552
+sparse_text | instructions:u | 8,257,567,262 | 8,827,283,697 | 8,827,560,591 | 8,802,891,710
+sparse_text | cache-misses:u | 109,499,120 | 109,137,443 | 108,760,294 | 109,526,877
+sparse_text | dTLB-load-misses | 32,597,307 | 32,596,410 | 32,578,484 | 32,508,547
+sparse_text | page-faults:u | 219,470 | 219,476 | 219,485 | 219,476
+dense_duplicates | task-clock:u | 445 | 476 | 477 | 484
+dense_duplicates | instructions:u | 4,016,220,592 | 4,215,864,358 | 4,216,299,452 | 4,217,806,470
+dense_duplicates | cache-misses:u | 40,967,927 | 40,848,450 | 40,873,693 | 40,845,713
+dense_duplicates | dTLB-load-misses | 166,133 | 170,872 | 170,972 | 169,421
+dense_duplicates | page-faults:u | 30,622 | 30,643 | 30,612 | 30,837
+dense_skewed | task-clock:u | 397 | 428 | 424 | 427
+dense_skewed | instructions:u | 3,958,312,085 | 4,159,405,449 | 4,158,751,432 | 4,158,949,819
+dense_skewed | cache-misses:u | 34,598,614 | 34,542,790 | 34,398,283 | 34,440,124
+dense_skewed | dTLB-load-misses | 178,239 | 169,953 | 180,513 | 176,242
+dense_skewed | page-faults:u | 30,645 | 30,667 | 30,868 | 30,890
+sparse_three_columns | task-clock:u | 1,473 | 1,450 | 1,447 | 1,443
+sparse_three_columns | instructions:u | 7,373,724,078 | 7,394,516,659 | 7,394,530,203 | 7,355,580,074
+sparse_three_columns | cache-misses:u | 48,744,758 | 48,615,362 | 48,302,394 | 48,389,774
+sparse_three_columns | dTLB-load-misses | 558,653 | 558,624 | 565,367 | 546,285
+sparse_three_columns | page-faults:u | 137,893 | 137,908 | 137,907 | 137,906
+synthetic_8m | task-clock:u | 936 | 929 | 928 | 928
+synthetic_8m | instructions:u | 5,517,221,473 | 5,511,458,333 | 5,510,173,776 | 5,485,530,004
+synthetic_8m | cache-misses:u | 39,600,801 | 39,823,928 | 39,627,542 | 39,831,655
+synthetic_8m | dTLB-load-misses | 534,340 | 539,670 | 550,333 | 555,706
+synthetic_8m | page-faults:u | 124,382 | 124,611 | 124,361 | 124,363

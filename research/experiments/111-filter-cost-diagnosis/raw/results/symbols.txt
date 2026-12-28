@@ -1,0 +1,38 @@
+start record_all 13:24:30 load 6.62 3.71 2.28
+== sparse_one_column packed4
+    60.65%          8499  packed4  packed4               [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_unique_matches<dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::Basi
+    10.40%          1519  packed4  packed4               [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     6.01%           848  packed4  packed4               [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, du
+     3.72%           598  packed4  packed4               [.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy> const&, unsi
+     2.26%           351  packed4  packed4               [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::collect_ranges_in_parallel(std::s
+# Samples: 17K of event 'cycles:u'
+# Event count (approx.): 3176973750
+== sparse_one_column e111-neither
+    67.40%         10547  e111-neither  e111-neither          [.] unsigned long dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::find_in_every_bucket<dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse
+     7.62%          1232  e111-neither  e111-neither          [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     4.68%           741  e111-neither  e111-neither          [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData
+     3.07%           553  e111-neither  e111-neither          [.] dse::BasicBucketTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::build_partition(dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy> const&,
+# Samples: 19K of event 'cycles:u'
+# Event count (approx.): 3889641100
+== dense_duplicates packed4
+    53.80%          4173  packed4  packed4               [.] void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::mo
+     6.14%           462  packed4  packed4               [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::span<dse::SizedBuildTuple<16ul, dse
+     4.52%           351  packed4  packed4               [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, du
+     3.52%           291  packed4  packed4               [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     2.98%           231  packed4  packed4               [.] void duckdb::(anonymous namespace)::ClusteredSumOperation<duckdb::BaseSumOperation<duckdb::(anonymous namespace)::SumSetOperation, duckdb::AddToHugeint>, duckdb::(anonymous namespace)::ClusteredAddOp
+     2.52%           190  packed4  packed4               [.] duckdb::NumericPrefixRangeFilter<int>::InsertKeysParallel(duckdb::Vector&, duckdb::PrefixRangeFilter::BuildState&) const
+     2.08%           162  packed4  packed4               [.] duckdb::SelectionVector::Slice(duckdb::SelectionVector const&, unsigned long) const
+     2.02%           156  packed4  packed4               [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operato
+# Samples: 10K of event 'cycles:u'
+# Event count (approx.): 1983096392
+== dense_duplicates e111-neither
+    50.37%          4210  e111-neither  e111-neither          [.] void dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::for_each_match_batched<dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<st
+     8.15%           682  e111-neither  e111-neither          [.] dse::ProbeTuple& std::vector<dse::ProbeTuple, std::allocator<dse::ProbeTuple> >::emplace_back<dse::ProbeTuple>(dse::ProbeTuple&&) [clone .isra.0]
+     5.62%           460  e111-neither  e111-neither          [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >::place_grouped_values(std::span<std::span<dse::SizedBuildTuple<16ul
+     4.49%           376  e111-neither  e111-neither          [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData
+     2.93%           264  e111-neither  e111-neither          [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     2.81%           235  e111-neither  e111-neither          [.] void duckdb::(anonymous namespace)::ClusteredSumOperation<duckdb::BaseSumOperation<duckdb::(anonymous namespace)::SumSetOperation, duckdb::AddToHugeint>, duckdb::(anonymous namespace)::Clustered
+     2.23%           183  e111-neither  e111-neither          [.] duckdb::NumericPrefixRangeFilter<int>::InsertKeysParallel(duckdb::Vector&, duckdb::PrefixRangeFilter::BuildState&) const
+# Samples: 11K of event 'cycles:u'
+# Event count (approx.): 2141729997
+end record_all 13:24:37
