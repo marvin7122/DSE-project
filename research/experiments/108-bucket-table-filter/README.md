@@ -1,7 +1,7 @@
 # E108: a small filter in front of the bucket table
 
-Status: stage 1 (choose a variant). The variants, the cases, the rules and the expectations were committed before the first time measurement. A and B do
-not qualify; C is built and measured in a second series.
+Status: not kept; the source is unchanged. **No variant qualifies in stage 1**, so there is no stage 2. The variants, the cases, the rules and the
+expectations were committed before the first time measurement; C's before its own first timing.
 
 ## Question
 
@@ -114,3 +114,27 @@ above; if it does not, no variant qualifies.
 Expected: group (a) within 0.02 of B's geometric means (0.50 and 0.60), since all its cases have at least half misses; group (b) 0.99 to 1.02 with each
 thread count. The limit of 5 % per case in group (b) is the risk: A missed it by 0.3 %, and C's build writes the filters that its matching probes then do
 not read.
+
+## Stage 1, second series: C does not qualify
+
+`raw/results-second/`, `raw/result-second.txt` (`raw/analyze.py raw/results-second "e108-filter e108-adaptive"`). The series ran later, in a block of its
+own, so C and B are compared only with the baseline and the control of this block; nothing is pooled with the first series. All 4 rounds of cases, shapes
+and queries and all 3 memory rounds are complete (6,144 and 768 rows); the geometric mean of a binary over the cases differs by at most 1.1 % between the
+rounds. All 256 results match DuckDB, and C passes the daily gate.
+
+| rule | limit | control | B `filter` | C `adaptive` |
+|---|---|---|---|---|
+| (a) geometric mean, 1 / 16 threads | 0.90 | 1.000 / 1.005 | 0.503 / 0.606 | 0.501 / 0.601 |
+| (a) cases over 1.03, 1 / 16 threads | 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| (b) geometric mean, 1 / 16 threads | 1.02 | 1.001 / 1.015 | 1.137 / 1.071 | **1.039** / 1.008 |
+| (b) cases over 1.05, 1 / 16 threads | 0 | 0 / 0 | 12 / 11 | **5 / 3** |
+| (c) largest peak memory ratio | 1.04 | 1.005 | 1.015 | 1.011 |
+
+C's cases over the limit in (b): `sparse_one_column` 1.199, `sparse_one_null` 1.195, `sparse_text` 1.118 (1 thread); `dense_duplicates` 1.093 and 1.067,
+`dense_skewed` 1.113 and 1.074 (1 and 16 threads); 16 MiB narrow build at 0.48 with all rows matching 1.072 (16 threads). On the synthetic cases with all
+rows matching C is otherwise 0.96 to 1.01. The dense shapes use no bucket table, so their times cannot come from the changed probe; where the sparse
+shapes lose their time was not examined.
+
+Expected against measured: group (a) as B, yes (0.501 and 0.601); group (b) 0.99 to 1.02, no with 1 thread (1.039).
+
+No further variant is built from these numbers.
