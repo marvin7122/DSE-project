@@ -1,5 +1,8 @@
 # E117: a per-query rule for TPC-H that the measurement can resolve, and E115's source judged by it
 
+**Verdict: the source of E115 (`f6dace4`) is kept.** All five rules of part B hold: `sparse_duplicates` is 8.8 % faster with 1 thread and
+4.3 % with 16, and no TPC-H query is over its limit.
+
 ## Question
 
 E115 was rejected because `tpch4` and `tpch6` with 16 threads were more than 3 % slower than the control, although the
@@ -39,6 +42,14 @@ enough, at most 100 (1 thread) or 400 (16 threads). Whether rounds are added dep
   1.7 % (`tpch16`, limit 2 %).
 - Disturbance: 128 of 3'696 starts of the pilot and 130 of the proof run were discarded and repeated. A main source of
   such processor time was our own logins to the server, each of which runs the message-of-the-day scripts.
+Two limits of this proof:
+
+1. The extended form of the rule (at least 20 rounds, extra rounds) was chosen after the first form had failed, and its
+   0.2 % false alarms were computed from the same measured rounds that showed the failure. There is **no independent fresh
+   A/A run of the extended form**.
+2. Detection was shown with the first form only, and only for slowdowns of 4 % or more. **Losses between the limit (2 % or
+   3 %) and 4 % are not proven to be caught.**
+
 - Duration: 445 pairs of starts with 1 thread and 2'358 with 16, about 80 minutes for one candidate.
 
 ## Part B: E115's source, rules fixed before timing
@@ -60,3 +71,29 @@ and the rule for more rounds.
 5. Correctness: the checks of E115 count if the source is byte-identical to `f6dace4`.
 
 All hold: the change is kept. Otherwise it is rejected. No rule, plan or verdict changes after the timing.
+
+## Results of part B
+
+Measured on 2026-12-29 from 16:21 to 19:01 (`raw/environment.txt`, `raw/partb.log`). The source copy that the candidates
+were built from is byte-identical to `f6dace4` in all 82 files of `src/` and `duckdb_extension/` (`raw/source-v-final.sha`).
+
+| Rule | Result | Limit | |
+|---|---|---|---|
+| 1. `sparse_duplicates`, 1 thread | -8.8 % (layouts -8.7, -8.8, -9.0) | at most -4 % | holds |
+| 1. `sparse_duplicates`, 16 threads | -4.3 % | at most -0.3 % (layouts of `main`) | holds |
+| 2. other shapes, 1 thread | -1.3 % to +0.3 % | +1.5 % | holds |
+| 2. other shapes, 16 threads | -2.3 % to +0.4 % | +3 % | holds |
+| 3. TPC-H total, 1 / 16 threads | 0.997 / 0.992 | 1.005 | holds |
+| 4. TPC-H gate | 0 of 44 without a pass | | holds |
+| 5. correctness | source byte-identical to `f6dace4` | | the checks of E115 count |
+
+- Per query (`raw/judge-tpch.txt`): slowdowns from -1.3 % to +0.6 % with 1 thread and -1.3 % to +1.2 % with 16; the largest
+  upper end of an interval is +1.3 % (1 thread) and +2.5 % (16 threads).
+- Five queries got more rounds by the rule: `tpch19` with 1 thread and `tpch2`, `tpch16`, `tpch17`, `tpch20` with 16.
+- `tpch4` and `tpch6` with 16 threads, which rejected E115, are -0.2 % (by cycles, 251 rounds) and +0.3 % (by time, 274).
+- Shape changes are the trimmed means of `raw/summary-shapes.txt`; the shapes ran with fixed rounds and no validity
+  condition on their intervals, as the rules say.
+
+## Verdict
+
+All rules hold: the change is kept.
