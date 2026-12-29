@@ -50,3 +50,32 @@ One process start of query 4 (about 29 ms) is a poor sample:
 
 With 56 to 74 rounds the half width of the interval of new against old was about 1.4 %; 1 % needs about 110 to 140
 rounds.
+
+## Part B: rules, fixed before timing
+
+The source is E114's (63a6db9, tests ce3e976), byte-identical on this branch. All data is measured afresh; nothing
+measured in E114 or in part A enters the verdict. Queries are judged with the per-query gate of E117 (tool c909a5c, rules
+in `research/PROTOCOL.md`, "Per-query gate"), with its plan `plan-gate.csv`: at least 20 rounds, and a query without a
+verdict gets more rounds until its interval is narrow enough, at most 100 (1 thread) or 400 (16 threads).
+
+Binaries: the baseline `packed6` (the extension source of main) against the three code layouts of the new source
+(`e114-f1` to `f3`), which take turns. For the shapes and the memory also the three layouts of the old source
+(`packed6`, `e114-base2`, `e114-base3`). If main's source changes before the first timing, the branch is rebased, all
+six layouts are built again from the new main, and the checks of rule 6 are repeated.
+
+1. Queries 9 and 20: each at least 5 % faster than `packed6` with 1 thread, and not slower with 16, by the gate's
+   estimate (the 20 % trimmed mean of the paired ratios per layout, averaged over the layouts).
+2. Every TPC-H query passes the gate at both thread counts: at most 2 % (1 thread) or 3 % (16 threads) slower than
+   `packed6`, and a verdict. No exception for any query.
+3. TPC-H total at most 1.00 of `packed6` with both thread counts: per layout the median over the complete rounds of the
+   ratio of the summed query times, then the median of the layouts.
+4. No shape more than 1.5 % (1 thread) or 3 % (16 threads) slower: median of the three new layouts against the median of
+   the three old ones. A layout's change is the 20 % trimmed mean of the paired ratios to `packed6`. The ten shapes of
+   `run_shapes.sh`, in rounds that start all six binaries next to each other: 12 rounds with 1 thread (2 counted
+   executions per start), 30 with 16 (10), disturbed starts repeated as in the gate.
+5. Peak memory of queries 9 and 20 at most 4 % higher than with the old source: median of three runs per layout and
+   thread count, each new layout against the old one with the same padding.
+6. Correctness: the checks of E114 (ASan with UBSan, TSan, daily gate, linter) count if the source is byte-identical;
+   otherwise all are repeated.
+
+All hold: the change is kept. Otherwise it is rejected. No rule, plan or verdict changes after the timing.
