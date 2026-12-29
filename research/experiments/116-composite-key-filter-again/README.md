@@ -79,3 +79,16 @@ six layouts are built again from the new main, and the checks of rule 6 are repe
    otherwise all are repeated.
 
 All hold: the change is kept. Otherwise it is rejected. No rule, plan or verdict changes after the timing.
+
+### Amendment before the timing: the baseline includes E115
+
+E115's source (f6dace4) was kept after the rules above were committed. Before the first timing:
+
+- The source under test is f6dace4 with E114's two commits on top (dd28a71, 841cb21).
+- The baseline is `packed7`, built from f6dace4, with the control `packed7-control` (a copy) and the layouts
+  `e116-base2` and `e116-base3`. It takes the place of `packed6`, `e114-base2` and `e114-base3` in the rules. The new
+  layouts are `e116-f1` to `f3`.
+- Every limit stays the same. The gate's plan `plan-gate.csv` was calibrated on `packed6`; it is kept, and the rule for
+  more rounds covers differences.
+- E114's checks do not count, because the code that the source runs with changed: the comparisons of the extension under
+  ASan with UBSan and under TSan are run again on the combined source, before the verdict is final.
