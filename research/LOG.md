@@ -642,3 +642,11 @@ the baseline in the judged run; a later 12-round repeat outside the rules gave 1
 Rounds of query 4 vary from 25 to 40 ms even for a copy of the baseline, so the data neither shows nor excludes a 3 % loss.
 Lesson: before a ratio limit is set for a short query, check that its spread and the timer can resolve that limit.
 `experiments/114-composite-key-filter/`.
+
+## E115 The join type as a compile-time value in the match loops (2026-12-29): rejected by the per-query rule
+
+`sparse_duplicates` -9.1 % with 1 thread over three code layouts (-3.6 % with 16), no other shape above +0.3 / +1.2 %, TPC-H 1.002 and 0.987, results equal
+under the sanitizers. Rejected because `tpch4` and `tpch6` with 16 threads stay 3.4 and 3.6 % above the control after 32 rounds (limit 3 %); both equal the
+baseline in the median and `tpch6` has no join. The function with the loops needs `noinline` and `flatten`: with `noinline` alone the shape takes 14 % more
+than before. Lessons: a mutant showed that the first new test did not reach the semi join loop (DuckDB filtered the build side by the probe's key range); a
+per-query limit must be wider than what queries of 13 ms timed in steps of 1 ms can resolve. Source (`f6dace4`) not merged. `experiments/115-compile-time-join-type/`.
