@@ -1,0 +1,67 @@
+# E119: E113's filter in front of the bucket table, on top of the compile-time join type
+
+**State: prepared, not timed.** The question, expectations and rules below were committed before any time measurement.
+
+## Question
+
+E113's filter made joins with few matches much faster (`sparse_ten_percent_match` -46 % with 1 thread, -33 % with 16; TPC-H 0.984 and 0.989) and was
+rejected because `sparse_duplicates`, which does not use the filter, was 4.4 % slower with 1 thread: the compiler no longer moved the test of the join type
+out of the match loop of the unchained table. E115 removed that test (`f6dace4`, kept by E117). Does E113's filter pass on top of it?
+
+## Change
+
+E113's source (tip `15c1b09` of its source branch) on `main` with `f6dace4`, the filter unchanged. One conflict, in the join operator: E113's writing of the
+probe keys by index now sits in `probe_chunk` in front of the calls of `list_matches`.
+
+## Gate before timing: the loss of E113 is gone
+
+1 thread, user space, the candidate against `main` with `f6dace4`, mean of 3 runs (`raw/step2.sh`, `raw/counts.log`):
+
+| shape | instructions | cycles |
+|---|---|---|
+| `sparse_duplicates` | 0.970 | 0.981 |
+| `dense_duplicates` | 0.976 | 0.983 |
+| `dense_skewed` | 0.975 | 0.976 |
+| `sparse_ten_percent_match` | 0.881 | 0.584 |
+
+The machine code of the six `list_matches` functions is the same with and without the filter, addresses aside (`raw/step2.log`): the filter no longer changes
+how the match loops are compiled. Cycles are one-process counts, not a measurement of time.
+
+## Rules
+
+Baseline: `main` with `f6dace4`; if E116 is kept, `main` with `f6dace4` and E116, and the candidate is built on the same. All data is measured afresh; nothing
+of E113 enters the verdict.
+
+**Stage 1**, E113's required gain, unchanged (`raw/stage1.sh`, `raw/analyze.py`): the 64 cases with two key columns, the ten shapes and TPC-H Q9 and Q20 with
+1 and 16 threads, 4 rounds of baseline, its copy and candidate in rotating order, the median of the rounds.
+
+- (a) cases with 0 to 50 % matching (`sparse_ten_percent_match`, Q9 and Q20 among them): geometric mean at most 0.90 with both thread counts, no case more
+  than 3 % slower, or than the copy differs from the baseline.
+- (b) all other cases: geometric mean at most 1.02, no case more than 5 % slower, with the same exception.
+- (c) peak memory at most +4 % in every case (3 processes).
+
+**Stage 2**, only if stage 1 passes (`raw/stage2.sh`): three code layouts of baseline and candidate (E104), measured as in E117.
+
+1. No shape more than 1.5 % (1 thread) or 3 % (16 threads) slower: the median of the candidate's layouts against the median of the baseline's, each layout the
+   trimmed mean of its paired ratios to the baseline's first layout; 12 rounds with 1 thread, 30 with 16.
+2. `sparse_ten_percent_match` not slower at all, by the same measure.
+3. Every TPC-H query passes the per-query gate at both thread counts (`research/PROTOCOL.md`; plan of E117, extra rounds by its rule).
+4. TPC-H total at most 1.005 with both thread counts: per layout the median over the complete rounds of the ratio of the summed times, then the median of the
+   layouts.
+
+The limits of the gate hold here too (E117): no independent fresh A/A run of its extended form, and losses between its limit and 4 % are not proven to be
+caught. Its plan was made from A/A runs of an earlier `main`.
+
+**Stage 3**, correctness: the daily gate and lint; `raw/checks.sh`, the comparisons with DuckDB under ASan and UBSan with assertions with 0 failures, TSan
+with 0 reports and a control that does report, and a mutant whose filtered search finds nothing, which the comparisons must report. If they do not, the
+comparisons do not reach the filter, and a test that does is added first.
+
+All hold: the change is kept. Otherwise it is rejected. No rule or verdict changes after the timing.
+
+## Expected
+
+- Stage 1 (a): 0.50 with 1 thread and 0.60 with 16, within 0.03, as E113. (b): 0.97 to 1.00. (c): at most +1.6 %.
+- Shapes: `sparse_ten_percent_match` -40 to -46 % (1 thread); `sparse_duplicates` and the dense duplicate shapes 0 to 3 % faster; `sparse_one_column` and
+  `sparse_one_null` about 1 % faster.
+- TPC-H total 0.98 to 0.99; no query over its limit.
+- **Most likely to fail:** one case of (b) with 16 threads among the 16 MiB builds, or one short TPC-H query with 16 threads.
