@@ -1,0 +1,653 @@
+start round 1 threads 1 14:30:16 load 6.14 5.68 6.28
+end round 1 threads 1 14:31:59 discarded 1
+start round 1 threads 16 14:32:03 load 1.86 4.27 5.70
+end round 1 threads 16 14:32:47 discarded 4
+start round 2 threads 1 14:33:39 load 3.77 4.74 5.76
+end round 2 threads 1 14:35:23 discarded 6
+start round 2 threads 16 14:35:48 load 6.30 4.59 5.52
+end round 2 threads 16 14:36:28 discarded 7
+start round 3 threads 1 14:36:31 load 7.38 5.18 5.68
+end round 3 threads 1 14:38:15 discarded 9
+start round 3 threads 16 14:38:18 load 2.11 3.95 5.18
+end round 3 threads 16 14:39:01 discarded 11
+start round 4 threads 1 14:39:04 load 6.40 4.92 5.46
+end round 4 threads 1 14:40:50 discarded 13
+start round 4 threads 16 14:40:53 load 1.74 3.68 4.95
+end round 4 threads 16 14:41:35 discarded 14
+start round 5 threads 1 14:41:38 load 6.13 4.63 5.21
+end round 5 threads 1 14:43:23 discarded 16
+start round 5 threads 16 14:43:26 load 1.82 3.53 4.75
+end round 5 threads 16 14:44:08 discarded 18
+start round 6 threads 1 14:44:11 load 4.89 4.17 4.91
+end round 6 threads 1 14:45:53 discarded 19
+start round 6 threads 16 14:45:56 load 1.73 3.27 4.50
+end round 6 threads 16 14:46:37 discarded 20
+start round 7 threads 1 14:46:40 load 8.54 4.81 4.97
+end round 7 threads 1 14:48:26 discarded 22
+start round 7 threads 16 14:48:29 load 2.12 3.61 4.51
+end round 7 threads 16 14:49:11 discarded 24
+start round 8 threads 1 14:49:14 load 6.74 4.65 4.82
+end round 8 threads 1 14:50:56 discarded 25
+start round 8 threads 16 14:50:59 load 1.96 3.56 4.41
+end round 8 threads 16 14:51:40 discarded 26
+start round 9 threads 1 14:51:43 load 4.56 3.99 4.51
+end round 9 threads 1 14:53:28 discarded 28
+start round 9 threads 16 14:53:31 load 1.61 3.10 4.13
+end round 9 threads 16 14:54:12 discarded 29
+start round 10 threads 1 14:54:15 load 7.48 4.37 4.51
+end round 10 threads 1 14:55:57 discarded 30
+start round 10 threads 16 14:56:00 load 2.14 3.37 4.13
+end round 10 threads 16 14:56:39 discarded 31
+start round 11 threads 1 14:56:42 load 7.55 4.61 4.51
+end round 11 threads 1 14:58:26 discarded 33
+start round 11 threads 16 14:58:29 load 2.10 3.55 4.14
+end round 11 threads 16 14:59:08 discarded 33
+start round 12 threads 1 14:59:11 load 6.25 4.51 4.44
+end round 12 threads 1 15:00:57 discarded 35
+start round 12 threads 16 15:01:00 load 1.91 3.46 4.07
+end round 12 threads 16 15:01:40 discarded 36
+start round 13 threads 1 15:01:43 load 7.16 4.76 4.48
+end round 13 threads 1 15:01:55 discarded 36
+start round 13 threads 16 15:01:58 load 5.71 4.56 4.42
+end round 13 threads 16 15:02:38 discarded 37
+start round 14 threads 1 15:02:41 load 7.06 5.01 4.58
+end round 14 threads 1 15:02:53 discarded 37
+start round 14 threads 16 15:02:56 load 5.26 4.73 4.49
+end round 14 threads 16 15:03:37 discarded 38
+start round 15 threads 1 15:03:40 load 8.29 5.56 4.78
+end round 15 threads 1 15:03:52 discarded 38
+start round 15 threads 16 15:03:55 load 6.67 5.33 4.72
+end round 15 threads 16 15:04:36 discarded 40
+start round 16 threads 1 15:04:39 load 7.25 5.73 4.88
+end round 16 threads 1 15:04:51 discarded 40
+start round 16 threads 16 15:04:54 load 5.86 5.49 4.82
+end round 16 threads 16 15:05:36 discarded 42
+start round 17 threads 1 15:05:39 load 6.81 5.72 4.92
+end round 17 threads 1 15:05:52 discarded 42
+start round 17 threads 16 15:05:55 load 5.52 5.49 4.86
+end round 17 threads 16 15:06:36 discarded 44
+start round 18 threads 1 15:06:39 load 9.97 6.53 5.23
+end round 18 threads 1 15:06:52 discarded 44
+start round 18 threads 16 15:06:55 load 7.98 6.26 5.17
+end round 18 threads 16 15:07:35 discarded 45
+start round 19 threads 1 15:07:38 load 10.05 7.15 5.52
+end round 19 threads 1 15:07:50 discarded 45
+start round 19 threads 16 15:07:53 load 8.03 6.85 5.45
+end round 19 threads 16 15:08:35 discarded 47
+start round 20 threads 1 15:08:38 load 9.45 7.47 5.73
+end round 20 threads 1 15:08:40 discarded 47
+start round 20 threads 16 15:08:43 load 8.70 7.35 5.70
+end round 20 threads 16 15:09:23 discarded 48
+start round 21 threads 1 15:09:26 load 11.31 8.21 6.06
+end round 21 threads 1 15:09:28 discarded 48
+start round 21 threads 16 15:09:31 load 10.49 8.09 6.04
+end round 21 threads 16 15:10:09 discarded 48
+start round 22 threads 1 15:10:12 load 11.87 8.85 6.40
+end round 22 threads 1 15:10:14 discarded 48
+start round 22 threads 16 15:10:17 load 10.92 8.71 6.36
+end round 22 threads 16 15:10:58 discarded 49
+start round 23 threads 1 15:11:01 load 11.67 9.16 6.61
+end round 23 threads 1 15:11:03 discarded 49
+start round 23 threads 16 15:11:06 load 10.81 9.02 6.58
+end round 23 threads 16 15:11:46 discarded 50
+start round 24 threads 1 15:11:49 load 10.20 9.11 6.73
+end round 24 threads 1 15:11:51 discarded 50
+start round 24 threads 16 15:11:54 load 9.38 8.96 6.69
+end round 24 threads 16 15:12:34 discarded 52
+start round 25 threads 1 15:12:37 load 11.68 9.70 7.05
+end round 25 threads 1 15:12:39 discarded 52
+start round 25 threads 16 15:12:42 load 10.74 9.54 7.02
+end round 25 threads 16 15:13:17 discarded 53
+start round 26 threads 16 15:13:20 load 9.89 9.55 7.12
+end round 26 threads 16 15:13:54 discarded 54
+start round 27 threads 16 15:13:57 load 11.66 10.11 7.41
+end round 27 threads 16 15:14:32 discarded 55
+start round 28 threads 16 15:14:35 load 9.76 9.83 7.42
+end round 28 threads 16 15:15:07 discarded 55
+start round 29 threads 16 15:15:10 load 10.61 10.06 7.59
+end round 29 threads 16 15:15:49 discarded 57
+start round 30 threads 16 15:15:52 load 9.87 9.94 7.67
+end round 30 threads 16 15:16:27 discarded 59
+start round 31 threads 16 15:16:30 load 10.00 9.94 7.75
+end round 31 threads 16 15:17:03 discarded 59
+start round 32 threads 16 15:17:06 load 9.60 9.87 7.82
+end round 32 threads 16 15:17:41 discarded 60
+start round 33 threads 16 15:17:44 load 8.75 9.62 7.81
+end round 33 threads 16 15:18:17 discarded 60
+start round 34 threads 16 15:18:20 load 10.52 9.97 8.00
+end round 34 threads 16 15:18:52 discarded 61
+start round 35 threads 16 15:18:55 load 11.80 10.29 8.17
+end round 35 threads 16 15:19:28 discarded 63
+start round 36 threads 16 15:19:31 load 10.83 10.24 8.24
+end round 36 threads 16 15:20:00 discarded 63
+start round 37 threads 16 15:20:03 load 10.98 10.38 8.36
+end round 37 threads 16 15:20:35 discarded 65
+start round 38 threads 16 15:20:38 load 12.04 10.77 8.57
+end round 38 threads 16 15:21:06 discarded 65
+start round 39 threads 16 15:21:09 load 11.53 10.77 8.64
+end round 39 threads 16 15:21:38 discarded 67
+start round 40 threads 16 15:21:41 load 11.47 10.80 8.72
+end round 40 threads 16 15:22:04 discarded 67
+start round 41 threads 16 15:22:07 load 10.07 10.56 8.70
+end round 41 threads 16 15:22:31 discarded 68
+start round 42 threads 16 15:22:34 load 10.81 10.73 8.81
+end round 42 threads 16 15:22:56 discarded 68
+start round 43 threads 16 15:22:59 load 10.30 10.62 8.83
+end round 43 threads 16 15:23:21 discarded 68
+start round 44 threads 16 15:23:24 load 10.69 10.72 8.91
+end round 44 threads 16 15:23:46 discarded 68
+start round 45 threads 16 15:23:49 load 9.99 10.61 8.92
+end round 45 threads 16 15:24:11 discarded 68
+start round 46 threads 16 15:24:14 load 9.81 10.55 8.95
+end round 46 threads 16 15:24:40 discarded 70
+start round 47 threads 16 15:24:43 load 11.10 10.84 9.10
+end round 47 threads 16 15:25:07 discarded 71
+start round 48 threads 16 15:25:10 load 12.66 11.22 9.28
+end round 48 threads 16 15:25:34 discarded 72
+start round 49 threads 16 15:25:37 load 12.09 11.26 9.35
+end round 49 threads 16 15:25:59 discarded 72
+start round 50 threads 16 15:26:02 load 12.14 11.37 9.44
+end round 50 threads 16 15:26:28 discarded 74
+start round 51 threads 16 15:26:31 load 11.14 11.25 9.46
+end round 51 threads 16 15:26:52 discarded 74
+start round 52 threads 16 15:26:55 load 10.49 11.14 9.47
+end round 52 threads 16 15:27:19 discarded 75
+start round 53 threads 16 15:27:23 load 9.78 10.92 9.45
+end round 53 threads 16 15:27:46 discarded 76
+start round 54 threads 16 15:27:49 load 9.35 10.74 9.43
+end round 54 threads 16 15:28:11 discarded 76
+start round 55 threads 16 15:28:14 load 8.46 10.42 9.36
+end round 55 threads 16 15:28:38 discarded 77
+start round 56 threads 16 15:28:41 load 7.24 9.95 9.23
+end round 56 threads 16 15:29:04 discarded 77
+start round 57 threads 16 15:29:07 load 8.54 10.04 9.29
+end round 57 threads 16 15:29:31 discarded 78
+start round 58 threads 16 15:29:34 load 8.84 10.03 9.30
+end round 58 threads 16 15:29:56 discarded 78
+start round 59 threads 16 15:29:59 load 8.90 9.97 9.31
+end round 59 threads 16 15:30:21 discarded 78
+start round 60 threads 16 15:30:24 load 9.02 9.95 9.32
+end round 60 threads 16 15:30:48 discarded 79
+start round 61 threads 16 15:30:51 load 11.02 10.35 9.47
+end round 61 threads 16 15:31:13 discarded 79
+start round 62 threads 16 15:31:16 load 10.84 10.34 9.49
+end round 62 threads 16 15:31:40 discarded 80
+start round 63 threads 16 15:31:43 load 9.86 10.17 9.46
+end round 63 threads 16 15:32:04 discarded 80
+start round 64 threads 16 15:32:07 load 9.13 9.99 9.42
+end round 64 threads 16 15:32:31 discarded 82
+start round 65 threads 16 15:32:34 load 9.47 10.00 9.44
+end round 65 threads 16 15:32:55 discarded 82
+start round 66 threads 16 15:32:58 load 9.45 10.01 9.46
+end round 66 threads 16 15:33:17 discarded 82
+start round 67 threads 16 15:33:20 load 10.37 10.16 9.52
+end round 67 threads 16 15:33:41 discarded 83
+start round 68 threads 16 15:33:44 load 10.27 10.16 9.54
+end round 68 threads 16 15:34:05 discarded 84
+start round 69 threads 16 15:34:08 load 10.30 10.22 9.58
+end round 69 threads 16 15:34:31 discarded 86
+start round 70 threads 16 15:34:34 load 9.01 9.94 9.50
+end round 70 threads 16 15:34:55 discarded 87
+start round 71 threads 16 15:34:58 load 10.18 10.18 9.59
+end round 71 threads 16 15:35:17 discarded 87
+start round 72 threads 16 15:35:20 load 9.89 10.13 9.59
+end round 72 threads 16 15:35:41 discarded 88
+start round 73 threads 16 15:35:44 load 9.63 10.08 9.59
+end round 73 threads 16 15:36:03 discarded 88
+start round 74 threads 16 15:36:06 load 8.45 9.81 9.51
+end round 74 threads 16 15:36:27 discarded 89
+start round 75 threads 16 15:36:30 load 9.04 9.86 9.54
+end round 75 threads 16 15:36:51 discarded 90
+start round 76 threads 16 15:36:54 load 7.94 9.59 9.46
+end round 76 threads 16 15:37:13 discarded 90
+start round 77 threads 16 15:37:16 load 10.23 10.01 9.60
+end round 77 threads 16 15:37:38 discarded 91
+start round 78 threads 16 15:37:41 load 11.00 10.24 9.69
+end round 78 threads 16 15:38:00 discarded 91
+start round 79 threads 16 15:38:03 load 11.31 10.41 9.76
+end round 79 threads 16 15:38:22 discarded 91
+start round 80 threads 16 15:38:25 load 9.49 10.04 9.66
+end round 80 threads 16 15:38:45 discarded 92
+start round 81 threads 16 15:38:48 load 9.82 10.12 9.70
+end round 81 threads 16 15:39:09 discarded 93
+start round 82 threads 16 15:39:12 load 9.79 10.11 9.70
+end round 82 threads 16 15:39:32 discarded 94
+start round 83 threads 16 15:39:36 load 8.38 9.76 9.60
+end round 83 threads 16 15:39:53 discarded 94
+start round 84 threads 16 15:39:56 load 7.68 9.53 9.53
+end round 84 threads 16 15:40:11 discarded 94
+start round 85 threads 16 15:40:14 load 5.70 8.96 9.34
+end round 85 threads 16 15:40:28 discarded 94
+start round 86 threads 16 15:40:31 load 6.87 9.06 9.37
+end round 86 threads 16 15:40:47 discarded 95
+start round 87 threads 16 15:40:50 load 6.20 8.79 9.27
+end round 87 threads 16 15:41:07 discarded 96
+start round 88 threads 16 15:41:10 load 8.05 9.02 9.34
+end round 88 threads 16 15:41:25 discarded 96
+start round 89 threads 16 15:41:28 load 6.42 8.60 9.19
+end round 89 threads 16 15:41:45 discarded 97
+start round 90 threads 16 15:41:48 load 7.05 8.60 9.18
+end round 90 threads 16 15:42:03 discarded 97
+start round 91 threads 16 15:42:06 load 9.11 8.98 9.29
+end round 91 threads 16 15:42:22 discarded 98
+start round 92 threads 16 15:42:25 load 9.01 8.98 9.29
+end round 92 threads 16 15:42:42 discarded 99
+start round 93 threads 16 15:42:45 load 6.73 8.46 9.11
+end round 93 threads 16 15:43:00 discarded 99
+start round 94 threads 16 15:43:03 load 11.49 9.44 9.42
+end round 94 threads 16 15:43:18 discarded 99
+start round 95 threads 16 15:43:21 load 11.41 9.50 9.44
+end round 95 threads 16 15:43:39 discarded 101
+start round 96 threads 16 15:43:42 load 11.40 9.69 9.51
+end round 96 threads 16 15:43:57 discarded 101
+start round 97 threads 16 15:44:00 load 11.14 9.74 9.52
+end round 97 threads 16 15:44:15 discarded 101
+start round 98 threads 16 15:44:18 load 9.35 9.42 9.42
+end round 98 threads 16 15:44:33 discarded 101
+start round 99 threads 16 15:44:36 load 9.70 9.51 9.45
+end round 99 threads 16 15:44:52 discarded 102
+start round 100 threads 16 15:44:55 load 10.76 9.75 9.53
+end round 100 threads 16 15:45:10 discarded 102
+start round 101 threads 16 15:45:13 load 9.86 9.65 9.51
+end round 101 threads 16 15:45:27 discarded 102
+start round 102 threads 16 15:45:30 load 9.00 9.47 9.45
+end round 102 threads 16 15:45:45 discarded 103
+start round 103 threads 16 15:45:48 load 9.71 9.62 9.50
+end round 103 threads 16 15:46:01 discarded 103
+start round 104 threads 16 15:46:04 load 9.82 9.67 9.52
+end round 104 threads 16 15:46:18 discarded 103
+start round 105 threads 16 15:46:21 load 9.04 9.51 9.47
+end round 105 threads 16 15:46:36 discarded 104
+start round 106 threads 16 15:46:39 load 8.67 9.39 9.43
+end round 106 threads 16 15:46:54 discarded 105
+start round 107 threads 16 15:46:57 load 8.66 9.35 9.42
+end round 107 threads 16 15:47:10 discarded 105
+start round 108 threads 16 15:47:13 load 8.94 9.40 9.43
+end round 108 threads 16 15:47:26 discarded 105
+start round 109 threads 16 15:47:29 load 8.12 9.21 9.37
+end round 109 threads 16 15:47:44 discarded 106
+start round 110 threads 16 15:47:47 load 9.07 9.38 9.43
+end round 110 threads 16 15:47:57 discarded 106
+start round 111 threads 16 15:48:00 load 10.43 9.67 9.52
+end round 111 threads 16 15:48:10 discarded 106
+start round 112 threads 16 15:48:13 load 10.59 9.76 9.56
+end round 112 threads 16 15:48:23 discarded 106
+start round 113 threads 16 15:48:26 load 11.42 9.97 9.62
+end round 113 threads 16 15:48:37 discarded 107
+start round 114 threads 16 15:48:40 load 11.24 10.01 9.65
+end round 114 threads 16 15:48:50 discarded 107
+start round 115 threads 16 15:48:53 load 8.95 9.57 9.51
+end round 115 threads 16 15:49:03 discarded 107
+start round 116 threads 16 15:49:06 load 9.90 9.75 9.57
+end round 116 threads 16 15:49:16 discarded 107
+start round 117 threads 16 15:49:19 load 10.12 9.82 9.59
+end round 117 threads 16 15:49:32 discarded 109
+start round 118 threads 16 15:49:35 load 9.30 9.64 9.54
+end round 118 threads 16 15:49:45 discarded 109
+start round 119 threads 16 15:49:48 load 8.40 9.44 9.47
+end round 119 threads 16 15:49:58 discarded 109
+start round 120 threads 16 15:50:01 load 9.64 9.67 9.55
+end round 120 threads 16 15:50:11 discarded 109
+start round 121 threads 16 15:50:14 load 9.11 9.56 9.51
+end round 121 threads 16 15:50:22 discarded 109
+start round 122 threads 16 15:50:25 load 9.07 9.53 9.50
+end round 122 threads 16 15:50:33 discarded 109
+start round 123 threads 16 15:50:36 load 9.49 9.61 9.53
+end round 123 threads 16 15:50:46 discarded 110
+start round 124 threads 16 15:50:49 load 9.35 9.59 9.53
+end round 124 threads 16 15:50:57 discarded 110
+start round 125 threads 16 15:51:00 load 10.06 9.73 9.57
+end round 125 threads 16 15:51:08 discarded 110
+start round 126 threads 16 15:51:11 load 9.94 9.71 9.57
+end round 126 threads 16 15:51:20 discarded 110
+start round 127 threads 16 15:51:23 load 9.59 9.66 9.55
+end round 127 threads 16 15:51:31 discarded 110
+start round 128 threads 16 15:51:34 load 9.22 9.58 9.53
+end round 128 threads 16 15:51:45 discarded 112
+start round 129 threads 16 15:51:48 load 12.48 10.29 9.76
+end round 129 threads 16 15:51:56 discarded 112
+start round 130 threads 16 15:51:59 load 11.74 10.21 9.74
+end round 130 threads 16 15:52:06 discarded 112
+start round 131 threads 16 15:52:09 load 10.08 9.91 9.65
+end round 131 threads 16 15:52:16 discarded 112
+start round 132 threads 16 15:52:19 load 8.61 9.60 9.55
+end round 132 threads 16 15:52:26 discarded 112
+start round 133 threads 16 15:52:29 load 7.36 9.30 9.45
+end round 133 threads 16 15:52:36 discarded 112
+start round 134 threads 16 15:52:39 load 6.89 9.14 9.40
+end round 134 threads 16 15:52:45 discarded 112
+start round 135 threads 16 15:52:48 load 7.01 9.10 9.39
+end round 135 threads 16 15:52:55 discarded 112
+start round 136 threads 16 15:52:58 load 6.89 9.01 9.35
+end round 136 threads 16 15:53:07 discarded 114
+start round 137 threads 16 15:53:10 load 7.81 9.14 9.39
+end round 137 threads 16 15:53:17 discarded 114
+start round 138 threads 16 15:53:20 load 9.07 9.37 9.47
+end round 138 threads 16 15:53:28 discarded 115
+start round 139 threads 16 15:53:31 load 10.21 9.60 9.54
+end round 139 threads 16 15:53:40 discarded 116
+start round 140 threads 16 15:53:43 load 9.34 9.44 9.49
+end round 140 threads 16 15:53:50 discarded 116
+start round 141 threads 16 15:53:53 load 8.13 9.18 9.40
+end round 141 threads 16 15:54:00 discarded 116
+start round 142 threads 16 15:54:03 load 8.13 9.16 9.39
+end round 142 threads 16 15:54:08 discarded 116
+start round 143 threads 16 15:54:11 load 8.12 9.14 9.39
+end round 143 threads 16 15:54:18 discarded 117
+start round 144 threads 16 15:54:21 load 9.33 9.36 9.46
+end round 144 threads 16 15:54:26 discarded 117
+start round 145 threads 16 15:54:29 load 7.97 9.07 9.36
+end round 145 threads 16 15:54:34 discarded 117
+start round 146 threads 16 15:54:37 load 7.57 8.97 9.33
+end round 146 threads 16 15:54:43 discarded 118
+start round 147 threads 16 15:54:46 load 8.87 9.20 9.40
+end round 147 threads 16 15:54:52 discarded 118
+start round 148 threads 16 15:54:55 load 8.02 9.01 9.33
+end round 148 threads 16 15:55:00 discarded 118
+start round 149 threads 16 15:55:03 load 6.93 8.75 9.24
+end round 149 threads 16 15:55:11 discarded 120
+start round 150 threads 16 15:55:14 load 5.94 8.48 9.15
+end round 150 threads 16 15:55:19 discarded 120
+start round 151 threads 16 15:55:22 load 6.35 8.52 9.16
+end round 151 threads 16 15:55:26 discarded 120
+start round 152 threads 16 15:55:29 load 6.55 8.50 9.15
+end round 152 threads 16 15:55:33 discarded 120
+start round 153 threads 16 15:55:36 load 6.10 8.37 9.10
+end round 153 threads 16 15:55:41 discarded 121
+start round 154 threads 16 15:55:44 load 6.34 8.36 9.09
+end round 154 threads 16 15:55:48 discarded 121
+start round 155 threads 16 15:55:51 load 7.20 8.50 9.13
+end round 155 threads 16 15:55:55 discarded 121
+start round 156 threads 16 15:55:58 load 7.27 8.48 9.12
+end round 156 threads 16 15:56:02 discarded 121
+start round 157 threads 16 15:56:05 load 7.41 8.49 9.12
+end round 157 threads 16 15:56:09 discarded 121
+start round 158 threads 16 15:56:12 load 6.50 8.26 9.04
+end round 158 threads 16 15:56:16 discarded 121
+start round 159 threads 16 15:56:19 load 5.98 8.12 8.99
+end round 159 threads 16 15:56:23 discarded 121
+start round 160 threads 16 15:56:26 load 7.02 8.31 9.04
+end round 160 threads 16 15:56:30 discarded 121
+start round 161 threads 16 15:56:33 load 7.12 8.29 9.03
+end round 161 threads 16 15:56:37 discarded 121
+start round 162 threads 16 15:56:40 load 6.95 8.24 9.01
+end round 162 threads 16 15:56:44 discarded 121
+start round 163 threads 16 15:56:47 load 7.06 8.23 9.00
+end round 163 threads 16 15:56:51 discarded 121
+start round 164 threads 16 15:56:54 load 6.49 8.09 8.95
+end round 164 threads 16 15:56:58 discarded 121
+start round 165 threads 16 15:57:01 load 7.25 8.22 8.99
+end round 165 threads 16 15:57:05 discarded 121
+start round 166 threads 16 15:57:08 load 7.32 8.21 8.98
+end round 166 threads 16 15:57:12 discarded 121
+start round 167 threads 16 15:57:15 load 6.73 8.08 8.93
+end round 167 threads 16 15:57:19 discarded 121
+start round 168 threads 16 15:57:22 load 6.27 7.96 8.89
+end round 168 threads 16 15:57:26 discarded 121
+start round 169 threads 16 15:57:29 load 6.49 7.96 8.88
+end round 169 threads 16 15:57:32 discarded 121
+start round 170 threads 16 15:57:35 load 6.05 7.84 8.84
+end round 170 threads 16 15:57:42 discarded 123
+start round 171 threads 16 15:57:45 load 5.27 7.62 8.75
+end round 171 threads 16 15:57:50 discarded 123
+start round 172 threads 16 15:57:53 load 4.46 7.37 8.66
+end round 172 threads 16 15:57:55 discarded 123
+start round 173 threads 16 15:57:58 load 4.10 7.24 8.61
+end round 173 threads 16 15:58:01 discarded 123
+start round 174 threads 16 15:58:04 load 3.77 7.12 8.56
+end round 174 threads 16 15:58:07 discarded 123
+start round 175 threads 16 15:58:10 load 3.47 7.00 8.52
+end round 175 threads 16 15:58:14 discarded 124
+start round 176 threads 16 15:58:17 load 4.47 7.15 8.56
+end round 176 threads 16 15:58:19 discarded 124
+start round 177 threads 16 15:58:22 load 3.86 6.93 8.47
+end round 177 threads 16 15:58:25 discarded 124
+start round 178 threads 16 15:58:28 load 3.55 6.82 8.42
+end round 178 threads 16 15:58:31 discarded 124
+start round 179 threads 16 15:58:34 load 3.27 6.71 8.38
+end round 179 threads 16 15:58:36 discarded 124
+start round 180 threads 16 15:58:39 load 3.00 6.59 8.33
+end round 180 threads 16 15:58:42 discarded 124
+start round 181 threads 16 15:58:45 load 4.05 6.75 8.38
+end round 181 threads 16 15:58:48 discarded 124
+start round 182 threads 16 15:58:51 load 3.96 6.69 8.35
+end round 182 threads 16 15:58:54 discarded 124
+start round 183 threads 16 15:58:57 load 4.93 6.84 8.39
+end round 183 threads 16 15:59:00 discarded 124
+start round 184 threads 16 15:59:03 load 5.05 6.81 8.36
+end round 184 threads 16 15:59:05 discarded 124
+start round 185 threads 16 15:59:08 load 4.65 6.70 8.32
+end round 185 threads 16 15:59:11 discarded 124
+start round 186 threads 16 15:59:14 load 4.28 6.59 8.27
+end round 186 threads 16 15:59:17 discarded 124
+start round 187 threads 16 15:59:20 load 3.93 6.48 8.23
+end round 187 threads 16 15:59:22 discarded 124
+start round 188 threads 16 15:59:25 load 4.90 6.64 8.27
+end round 188 threads 16 15:59:28 discarded 124
+start round 189 threads 16 15:59:31 load 5.79 6.79 8.31
+end round 189 threads 16 15:59:34 discarded 124
+start round 190 threads 16 15:59:37 load 6.61 6.95 8.35
+end round 190 threads 16 15:59:39 discarded 124
+start round 191 threads 16 15:59:42 load 5.66 6.73 8.27
+end round 191 threads 16 15:59:45 discarded 124
+start round 192 threads 16 15:59:48 load 5.21 6.62 8.22
+end round 192 threads 16 15:59:51 discarded 124
+start round 193 threads 16 15:59:54 load 4.79 6.51 8.18
+end round 193 threads 16 15:59:57 discarded 124
+start round 194 threads 16 16:00:00 load 4.41 6.40 8.14
+end round 194 threads 16 16:00:02 discarded 124
+start round 195 threads 16 16:00:05 load 4.22 6.33 8.10
+end round 195 threads 16 16:00:08 discarded 124
+start round 196 threads 16 16:00:11 load 3.96 6.24 8.06
+end round 196 threads 16 16:00:13 discarded 124
+start round 197 threads 16 16:00:16 load 4.60 6.34 8.09
+end round 197 threads 16 16:00:19 discarded 124
+start round 198 threads 16 16:00:22 load 5.07 6.39 8.08
+end round 198 threads 16 16:00:25 discarded 124
+start round 199 threads 16 16:00:28 load 4.67 6.28 8.04
+end round 199 threads 16 16:00:30 discarded 124
+start round 200 threads 16 16:00:33 load 4.29 6.18 8.00
+end round 200 threads 16 16:00:38 discarded 125
+start round 201 threads 16 16:00:41 load 5.23 6.34 8.04
+end round 201 threads 16 16:00:43 discarded 125
+start round 202 threads 16 16:00:46 load 6.09 6.50 8.08
+end round 202 threads 16 16:00:49 discarded 125
+start round 203 threads 16 16:00:52 load 5.30 6.32 8.01
+end round 203 threads 16 16:00:55 discarded 125
+start round 204 threads 16 16:00:58 load 4.88 6.21 7.96
+end round 204 threads 16 16:01:00 discarded 125
+start round 205 threads 16 16:01:03 load 4.49 6.11 7.92
+end round 205 threads 16 16:01:06 discarded 125
+start round 206 threads 16 16:01:09 load 4.13 6.01 7.88
+end round 206 threads 16 16:01:12 discarded 125
+start round 207 threads 16 16:01:15 load 3.80 5.91 7.84
+end round 207 threads 16 16:01:17 discarded 125
+start round 208 threads 16 16:01:20 load 4.77 6.08 7.88
+end round 208 threads 16 16:01:23 discarded 125
+start round 209 threads 16 16:01:26 load 4.55 6.01 7.85
+end round 209 threads 16 16:01:29 discarded 125
+start round 210 threads 16 16:01:32 load 4.35 5.94 7.82
+end round 210 threads 16 16:01:34 discarded 125
+start round 211 threads 16 16:01:37 load 4.86 6.01 7.82
+end round 211 threads 16 16:01:40 discarded 125
+start round 212 threads 16 16:01:43 load 4.55 5.92 7.78
+end round 212 threads 16 16:01:46 discarded 125
+start round 213 threads 16 16:01:49 load 4.18 5.83 7.74
+end round 213 threads 16 16:01:51 discarded 125
+start round 214 threads 16 16:01:54 load 3.85 5.73 7.70
+end round 214 threads 16 16:01:57 discarded 125
+start round 215 threads 16 16:02:00 load 8.10 6.58 7.96
+end round 215 threads 16 16:02:03 discarded 125
+start round 216 threads 16 16:02:06 load 7.54 6.49 7.92
+end round 216 threads 16 16:02:09 discarded 125
+start round 217 threads 16 16:02:12 load 8.13 6.63 7.96
+end round 217 threads 16 16:02:16 discarded 126
+start round 218 threads 16 16:02:19 load 8.06 6.67 7.96
+end round 218 threads 16 16:02:22 discarded 126
+start round 219 threads 16 16:02:25 load 7.42 6.56 7.92
+end round 219 threads 16 16:02:27 discarded 126
+start round 220 threads 16 16:02:30 load 8.26 6.75 7.97
+end round 220 threads 16 16:02:33 discarded 126
+start round 221 threads 16 16:02:36 load 8.88 6.91 8.02
+end round 221 threads 16 16:02:39 discarded 126
+start round 222 threads 16 16:02:42 load 8.25 6.81 7.98
+end round 222 threads 16 16:02:45 discarded 126
+start round 223 threads 16 16:02:48 load 7.06 6.60 7.90
+end round 223 threads 16 16:02:50 discarded 126
+start round 224 threads 16 16:02:53 load 6.49 6.49 7.86
+end round 224 threads 16 16:02:56 discarded 126
+start round 225 threads 16 16:02:59 load 5.97 6.38 7.81
+end round 225 threads 16 16:03:02 discarded 126
+start round 226 threads 16 16:03:05 load 5.49 6.27 7.77
+end round 226 threads 16 16:03:07 discarded 126
+start round 227 threads 16 16:03:10 load 5.13 6.19 7.74
+end round 227 threads 16 16:03:13 discarded 126
+start round 228 threads 16 16:03:16 load 6.00 6.35 7.78
+end round 228 threads 16 16:03:19 discarded 126
+start round 229 threads 16 16:03:22 load 5.76 6.29 7.75
+end round 229 threads 16 16:03:25 discarded 126
+start round 230 threads 16 16:03:28 load 4.95 6.10 7.68
+end round 230 threads 16 16:03:30 discarded 126
+start round 231 threads 16 16:03:33 load 4.55 6.00 7.63
+end round 231 threads 16 16:03:36 discarded 126
+start round 232 threads 16 16:03:39 load 4.19 5.90 7.59
+end round 232 threads 16 16:03:44 discarded 127
+start round 233 threads 16 16:03:47 load 3.85 5.80 7.55
+end round 233 threads 16 16:03:50 discarded 127
+start round 234 threads 16 16:03:53 load 4.44 5.87 7.56
+end round 234 threads 16 16:03:55 discarded 127
+start round 235 threads 16 16:03:58 load 4.08 5.77 7.52
+end round 235 threads 16 16:04:01 discarded 127
+start round 236 threads 16 16:04:04 load 3.76 5.68 7.47
+end round 236 threads 16 16:04:07 discarded 127
+start round 237 threads 16 16:04:10 load 3.45 5.58 7.43
+end round 237 threads 16 16:04:12 discarded 127
+start round 238 threads 16 16:04:15 load 4.46 5.76 7.48
+end round 238 threads 16 16:04:18 discarded 127
+start round 239 threads 16 16:04:21 load 5.38 5.93 7.53
+end round 239 threads 16 16:04:24 discarded 127
+start round 240 threads 16 16:04:27 load 5.03 5.85 7.49
+end round 240 threads 16 16:04:29 discarded 127
+start round 241 threads 16 16:04:32 load 5.44 5.91 7.50
+end round 241 threads 16 16:04:37 discarded 128
+start round 242 threads 16 16:04:40 load 5.00 5.82 7.46
+end round 242 threads 16 16:04:44 discarded 129
+start round 243 threads 16 16:04:47 load 4.60 5.72 7.42
+end round 243 threads 16 16:04:49 discarded 129
+start round 244 threads 16 16:04:52 load 3.97 5.55 7.34
+end round 244 threads 16 16:04:55 discarded 129
+start round 245 threads 16 16:04:58 load 3.65 5.45 7.30
+end round 245 threads 16 16:05:01 discarded 129
+start round 246 threads 16 16:05:04 load 3.36 5.36 7.26
+end round 246 threads 16 16:05:07 discarded 129
+start round 247 threads 16 16:05:10 load 3.09 5.27 7.22
+end round 247 threads 16 16:05:12 discarded 129
+start round 248 threads 16 16:05:15 load 4.12 5.45 7.27
+end round 248 threads 16 16:05:18 discarded 129
+start round 249 threads 16 16:05:21 load 5.07 5.63 7.32
+end round 249 threads 16 16:05:24 discarded 129
+start round 250 threads 16 16:05:27 load 5.87 5.78 7.36
+end round 250 threads 16 16:05:29 discarded 129
+start round 251 threads 16 16:05:32 load 5.85 5.79 7.34
+end round 251 threads 16 16:05:35 discarded 129
+start round 252 threads 16 16:05:38 load 5.38 5.69 7.31
+end round 252 threads 16 16:05:39 discarded 129
+start round 253 threads 16 16:05:42 load 4.95 5.60 7.27
+end round 253 threads 16 16:05:45 discarded 130
+start round 254 threads 16 16:05:48 load 4.55 5.50 7.23
+end round 254 threads 16 16:05:49 discarded 130
+start round 255 threads 16 16:05:52 load 4.55 5.50 7.23
+end round 255 threads 16 16:05:53 discarded 130
+start round 256 threads 16 16:05:56 load 4.27 5.43 7.19
+end round 256 threads 16 16:05:57 discarded 130
+start round 257 threads 16 16:06:00 load 5.21 5.61 7.24
+end round 257 threads 16 16:06:02 discarded 130
+start round 258 threads 16 16:06:05 load 4.79 5.51 7.20
+end round 258 threads 16 16:06:06 discarded 130
+start round 259 threads 16 16:06:09 load 4.41 5.42 7.16
+end round 259 threads 16 16:06:10 discarded 130
+start round 260 threads 16 16:06:13 load 4.05 5.33 7.12
+end round 260 threads 16 16:06:15 discarded 130
+start round 261 threads 16 16:06:18 load 3.81 5.26 7.09
+end round 261 threads 16 16:06:19 discarded 130
+start round 262 threads 16 16:06:22 load 3.50 5.17 7.05
+end round 262 threads 16 16:06:24 discarded 130
+start round 263 threads 16 16:06:27 load 3.50 5.17 7.05
+end round 263 threads 16 16:06:28 discarded 130
+start round 264 threads 16 16:06:31 load 3.30 5.10 7.02
+end round 264 threads 16 16:06:32 discarded 130
+start round 265 threads 16 16:06:35 load 4.32 5.28 7.07
+end round 265 threads 16 16:06:37 discarded 130
+start round 266 threads 16 16:06:40 load 3.97 5.19 7.03
+end round 266 threads 16 16:06:41 discarded 130
+start round 267 threads 16 16:06:44 load 3.66 5.11 6.99
+end round 267 threads 16 16:06:45 discarded 130
+start round 268 threads 16 16:06:48 load 3.36 5.02 6.95
+end round 268 threads 16 16:06:50 discarded 130
+start round 269 threads 16 16:06:53 load 3.09 4.94 6.92
+end round 269 threads 16 16:06:54 discarded 130
+start round 270 threads 16 16:06:57 load 2.85 4.86 6.88
+end round 270 threads 16 16:06:59 discarded 130
+start round 271 threads 16 16:07:02 load 2.85 4.86 6.88
+end round 271 threads 16 16:07:03 discarded 130
+start round 272 threads 16 16:07:06 load 2.70 4.79 6.85
+end round 272 threads 16 16:07:07 discarded 130
+start round 273 threads 16 16:07:10 load 3.76 4.98 6.90
+end round 273 threads 16 16:07:12 discarded 130
+start round 274 threads 16 16:07:15 load 3.54 4.91 6.86
+end round 274 threads 16 16:07:16 discarded 130
+start round 275 threads 16 16:07:19 load 3.26 4.83 6.83
+end round 275 threads 16 16:07:19 discarded 130
+start round 276 threads 16 16:07:22 load 3.00 4.75 6.79
+end round 276 threads 16 16:07:23 discarded 130
+start round 277 threads 16 16:07:26 load 3.00 4.75 6.79
+end round 277 threads 16 16:07:26 discarded 130
+start round 278 threads 16 16:07:29 load 2.76 4.67 6.75
+end round 278 threads 16 16:07:30 discarded 130
+start round 279 threads 16 16:07:33 load 2.54 4.59 6.72
+end round 279 threads 16 16:07:33 discarded 130
+start round 280 threads 16 16:07:36 load 2.54 4.59 6.72
+end round 280 threads 16 16:07:37 discarded 130
+start round 281 threads 16 16:07:40 load 2.33 4.52 6.68
+end round 281 threads 16 16:07:40 discarded 130
+start round 282 threads 16 16:07:43 load 2.14 4.44 6.64
+end round 282 threads 16 16:07:44 discarded 130
+start round 283 threads 16 16:07:47 load 2.14 4.44 6.64
+end round 283 threads 16 16:07:47 discarded 130
+start round 284 threads 16 16:07:50 load 3.25 4.63 6.70
+end round 284 threads 16 16:07:51 discarded 130
+start round 285 threads 16 16:07:54 load 2.99 4.56 6.66
+end round 285 threads 16 16:07:54 discarded 130
+start round 286 threads 16 16:07:57 load 2.75 4.48 6.62
+end round 286 threads 16 16:07:58 discarded 130
+start round 287 threads 16 16:08:01 load 2.75 4.48 6.62
+end round 287 threads 16 16:08:01 discarded 130
+start round 288 threads 16 16:08:05 load 2.53 4.41 6.59
+end round 288 threads 16 16:08:05 discarded 130
+start round 289 threads 16 16:08:08 load 2.33 4.33 6.55
+end round 289 threads 16 16:08:09 discarded 130
+start round 290 threads 16 16:08:12 load 2.33 4.33 6.55
+end round 290 threads 16 16:08:12 discarded 130
+start round 291 threads 16 16:08:15 load 2.14 4.26 6.52
+end round 291 threads 16 16:08:16 discarded 130
+start round 292 threads 16 16:08:19 load 1.97 4.19 6.48
+end round 292 threads 16 16:08:19 discarded 130
+start round 293 threads 16 16:08:22 load 1.81 4.12 6.45
+end round 293 threads 16 16:08:23 discarded 130
+start round 294 threads 16 16:08:26 load 1.81 4.12 6.45
+end round 294 threads 16 16:08:26 discarded 130
+start round 295 threads 16 16:08:29 load 1.67 4.05 6.41
+end round 295 threads 16 16:08:30 discarded 130
+start round 296 threads 16 16:08:33 load 1.53 3.98 6.38
+end round 296 threads 16 16:08:33 discarded 130
+start round 297 threads 16 16:08:36 load 1.53 3.98 6.38
+end round 297 threads 16 16:08:37 discarded 130
+start round 298 threads 16 16:08:40 load 1.41 3.92 6.34
+end round 298 threads 16 16:08:40 discarded 130
+start round 299 threads 16 16:08:43 load 1.30 3.85 6.31
+end round 299 threads 16 16:08:44 discarded 130
+binary,discarded_starts
+e117-aa2,40
+e117-slow,43
+packed6,47
+gate measurement done

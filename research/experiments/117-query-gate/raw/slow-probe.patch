@@ -1,0 +1,24 @@
+--- a/duckdb_extension/src/physical_unchained_join.cpp
++++ b/duckdb_extension/src/physical_unchained_join.cpp
+@@ -1,5 +1,6 @@
+ #include "physical_unchained_join.h"
+ 
++#include <cstdlib>  // std::getenv
+ #include <algorithm>   // std::min, std::ranges::move, std::ranges::transform
+ #include <array>       // std::array
+ #include <bit>         // std::bit_cast
+@@ -267,6 +268,14 @@
+ template <typename Tuple>
+ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::span<const KeyColumn> key_columns,
+                  duckdb::JoinType join_type, ProbeState<Tuple>& state) {
++  // E117 test binary only: spin for `E117_SPINS` cycles per probe row, a known slowdown of the probe.
++  static const std::size_t spins_per_row = [] {
++    const char* const text = std::getenv("E117_SPINS");  // C interface of the environment.
++    return text == nullptr ? std::size_t{0} : static_cast<std::size_t>(std::strtoull(text, nullptr, 10));
++  }();
++  for (std::size_t spin = 0; spin < spins_per_row * input.size(); ++spin) {
++    asm volatile("");
++  }
+   if (has_unique_matches(table, join_type)) {
+     if (std::holds_alternative<BasicBucketTable<Tuple>>(table)) {
+       find_unique_matches(std::get<BasicBucketTable<Tuple>>(table), input, key_columns, join_type, state);
