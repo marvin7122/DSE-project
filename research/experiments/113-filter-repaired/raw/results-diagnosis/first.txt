@@ -1,0 +1,83 @@
+== packed6
+    66.88%          6497  packed6  packed6               [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operato
+     4.22%           450  packed6  packed6               [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     3.99%           388  packed6  packed6               [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, du
+# Samples: 13K of event 'cycles:u'
+# Event count (approx.): 2474531081
+== e113-f3
+    68.81%          6984  e113-f3  e113-f3               [.] void dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::monostate, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, dse::JoinKey> >, dse::BasicBuck
+     3.88%           395  e113-f3  e113-f3               [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, du
+     3.71%           420  e113-f3  e113-f3               [.] duckdb::Checksum(unsigned char const*, unsigned long)
+# Samples: 13K of event 'cycles:u'
+# Event count (approx.): 2592647860
+binary,process,event,value
+packed6,1,task-clock,618.90
+packed6,1,cycles:u,2363451168
+packed6,1,cycles:k,652902049
+packed6,1,instructions:u,3313345227
+packed6,1,branch-misses:u,14398528
+packed6,1,L1-dcache-load-misses,105095702
+packed6,1,page-faults,44598
+e113-f3,1,task-clock,624.00
+e113-f3,1,cycles:u,2628600165
+e113-f3,1,cycles:k,658225259
+e113-f3,1,instructions:u,3274991441
+e113-f3,1,branch-misses:u,14627952
+e113-f3,1,L1-dcache-load-misses,103198726
+e113-f3,1,page-faults,44562
+e113-f3,2,task-clock,589.74
+e113-f3,2,cycles:u,2575144864
+e113-f3,2,cycles:k,613913329
+e113-f3,2,instructions:u,3272760539
+e113-f3,2,branch-misses:u,14672561
+e113-f3,2,L1-dcache-load-misses,104640829
+e113-f3,2,page-faults,44386
+packed6,2,task-clock,577.32
+packed6,2,cycles:u,2489562831
+packed6,2,cycles:k,623918322
+packed6,2,instructions:u,3312281829
+packed6,2,branch-misses:u,14315156
+packed6,2,L1-dcache-load-misses,105276331
+packed6,2,page-faults,44342
+packed6,3,task-clock,576.85
+packed6,3,cycles:u,2496705973
+packed6,3,cycles:k,615273096
+packed6,3,instructions:u,3312773153
+packed6,3,branch-misses:u,14136208
+packed6,3,L1-dcache-load-misses,105497156
+packed6,3,page-faults,44371
+e113-f3,3,task-clock,588.43
+e113-f3,3,cycles:u,2576203546
+e113-f3,3,cycles:k,609270155
+e113-f3,3,instructions:u,3272860802
+e113-f3,3,branch-misses:u,14668368
+e113-f3,3,L1-dcache-load-misses,104519750
+e113-f3,3,page-faults,44355
+e113-f3,4,task-clock,589.16
+e113-f3,4,cycles:u,2575314747
+e113-f3,4,cycles:k,610335217
+e113-f3,4,instructions:u,3273073675
+e113-f3,4,branch-misses:u,14611435
+e113-f3,4,L1-dcache-load-misses,103187773
+e113-f3,4,page-faults,44371
+packed6,4,task-clock,583.96
+packed6,4,cycles:u,2531289522
+packed6,4,cycles:k,617001055
+packed6,4,instructions:u,3313713093
+packed6,4,branch-misses:u,14297990
+packed6,4,L1-dcache-load-misses,105435253
+packed6,4,page-faults,44348
+packed6,5,task-clock,572.87
+packed6,5,cycles:u,2476480989
+packed6,5,cycles:k,619509370
+packed6,5,instructions:u,3312689974
+packed6,5,branch-misses:u,14362151
+packed6,5,L1-dcache-load-misses,104964642
+packed6,5,page-faults,44382
+e113-f3,5,task-clock,593.88
+e113-f3,5,cycles:u,2588102837
+e113-f3,5,cycles:k,620093303
+e113-f3,5,instructions:u,3272667462
+e113-f3,5,branch-misses:u,14679889
+e113-f3,5,L1-dcache-load-misses,104079826
+e113-f3,5,page-faults,44370

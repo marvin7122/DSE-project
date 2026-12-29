@@ -1,0 +1,5 @@
+address/undefined: 0 failures, 368 ok, instrumented 12
+instrumented symbols: 37
+thread: 70 ok, 298 failed, reports 0
+control reports (must be above 0): 50
+checks done

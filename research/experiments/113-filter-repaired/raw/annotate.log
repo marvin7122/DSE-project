@@ -1,0 +1,31 @@
+start annotate 20:35:36 load 1.00 1.24 2.51
+end annotate 20:35:56
+cycles:u e113-f3 2,622.2M
+cycles:u e113-t1 2,607.4M
+cycles:u packed6 2,543.2M
+de_no_dispatch_per_slot.backend_stalls e113-f3 9,813.7M
+de_no_dispatch_per_slot.backend_stalls e113-t1 9,654.9M
+de_no_dispatch_per_slot.backend_stalls packed6 9,334.7M
+de_no_dispatch_per_slot.no_ops_from_frontend e113-f3 4,849.7M
+de_no_dispatch_per_slot.no_ops_from_frontend e113-t1 4,904.7M
+de_no_dispatch_per_slot.no_ops_from_frontend packed6 4,683.3M
+de_src_op_disp.decoder e113-f3 299.5M
+de_src_op_disp.decoder e113-t1 316.8M
+de_src_op_disp.decoder packed6 315.2M
+de_src_op_disp.op_cache e113-f3 4,353.9M
+de_src_op_disp.op_cache e113-t1 4,386.4M
+de_src_op_disp.op_cache packed6 4,369.2M
+ex_ret_brn_misp e113-f3 22.6M
+ex_ret_brn_misp e113-t1 22.7M
+ex_ret_brn_misp packed6 22.2M
+ls_bad_status2.stli_other e113-f3 17.5M
+ls_bad_status2.stli_other e113-t1 18.8M
+ls_bad_status2.stli_other packed6 22.3M
+ls_not_halted_cyc e113-f3 3,219.7M
+ls_not_halted_cyc e113-t1 3,211.0M
+ls_not_halted_cyc packed6 3,119.3M
+     0 results/e113-diagnosis/annotate-e113-f3.txt
+  3280 results/e113-diagnosis/annotate-e113-t1.txt
+  3103 results/e113-diagnosis/annotate-packed6.txt
+  6383 total
+annotated

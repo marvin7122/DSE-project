@@ -622,3 +622,13 @@ Against DuckDB's join: TPC-H 0.712 with 1 thread and 0.722 with 16, shapes 0.422
 bitmap for joins with several key columns (query 9 -6.8 %, query 20 -14 %), the `HAVING` inside the dense aggregation
 (query 18 -11.6 %), integers in the tuple beside the row for text (`dense_three_columns` about -28 %). Its two thirds
 from E109 are misses on stored rows, not on values. `experiments/112-fresh-profile/`.
+
+## E113 The adaptive filter with both compiler faults repaired (2026-12-28): rejected by one shape
+
+The filtered probe out of line, the unfiltered one as in main, probe keys written by index: the instruction gate and stage 1 pass (few matches 0.50 / 0.60 of
+the time with 1 / 16 threads, all match 1.00 / 0.97, `sparse_ten_percent_match` -46 %, TPC-H 0.984 and 0.989), but `sparse_duplicates` is 4.4 % slower with 1
+thread in three code layouts (limit 1.5 %). That shape uses the unchained table, not the filter: the same instructions take more cycles, because the compiler
+no longer moves the `SEMI` test out of the match loop. A throwaway with the test as a compile-time property gives 0.989 there and keeps the gain, but the same
+change makes main 8 % faster, and against that main E113 would still be 7.8 % slower. Source not merged; `bench/micro/extension_bench.cpp` needed a later
+adaptation (`15c1b09` on the source branch). Lesson: equal instruction counts do not rule out a loss; a loop whose speed depends on the compiler moving a test
+out of it should not contain the test. `experiments/113-filter-repaired/`.

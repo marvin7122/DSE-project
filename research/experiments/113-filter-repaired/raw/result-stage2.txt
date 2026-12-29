@@ -1,0 +1,27 @@
+== 1 threads: shape | old median of layouts | new | change | per layout | control
+  sparse_one_column              507.0   503.0  -0.79 % | -0.6 -0.8 -0.7 | +0.10
+  sparse_one_null                517.5   512.0  -1.06 % | -0.8 -1.1 -0.6 | +0.00
+  sparse_three_columns          1076.5  1077.0  +0.05 % | +0.1 -0.0 +0.1 | -0.05
+  sparse_text                    966.0   968.0  +0.21 % | -0.2 -0.6 +1.4 | +1.19
+  sparse_ten_percent_match       647.0   349.5 -45.98 % | -46.0 -46.1 -45.9 | -0.23
+  sparse_duplicates              413.0   431.0  +4.36 % | +4.2 +4.4 +4.8 | +0.00
+  dense_duplicates               282.5   279.5  -1.06 % | -1.1 -0.2 -1.8 | -0.35
+  dense_skewed                   244.5   240.5  -1.64 % | -1.6 -2.0 -1.0 | -0.20
+  dense_three_columns           1231.0  1231.5  +0.04 % | +0.2 +0.0 +0.3 | +0.08
+  dense_orders_three_columns     450.0   449.5  -0.11 % | +0.1 -0.3 -0.2 | +0.22
+== 16 threads: shape | old median of layouts | new | change | per layout | control
+  sparse_one_column               89.0    85.0  -4.49 % | -5.1 -4.5 -4.0 | -0.56
+  sparse_one_null                 91.5    87.0  -4.92 % | -3.8 -4.9 -6.0 | +0.55
+  sparse_three_columns           146.0   141.5  -3.08 % | -3.4 -3.4 -2.7 | +0.68
+  sparse_text                    157.5   153.5  -2.54 % | -2.2 -3.5 -2.5 | +0.64
+  sparse_ten_percent_match       100.0    67.5 -32.50 % | -33.5 -32.0 -32.8 | -0.50
+  sparse_duplicates               69.5    69.5  +0.00 % | -2.9 +0.0 +0.7 | +1.45
+  dense_duplicates                44.0    44.0  +0.00 % | +0.0 +0.0 -1.1 | -1.14
+  dense_skewed                    40.0    39.0  -2.50 % | -4.9 -3.7 -2.5 | -2.44
+  dense_three_columns            125.0   125.0  +0.00 % | -0.4 +0.0 +0.4 | -0.80
+  dense_orders_three_columns      60.5    61.0  +0.83 % | +2.5 +4.1 -0.8 | +2.52
+shapes over their limit: [('sparse_duplicates', 1, 4.36)]
+TPC-H, 1 threads, packed6-control/packed6 over 4 rounds: median 0.9996 min 0.9931 max 1.0043
+TPC-H, 1 threads, e113-f3/packed6 over 4 rounds: median 0.9843 min 0.9795 max 0.9889
+TPC-H, 16 threads, packed6-control/packed6 over 16 rounds: median 1.0058 min 0.8025 max 1.0924
+TPC-H, 16 threads, e113-f3/packed6 over 16 rounds: median 0.9888 min 0.7954 max 1.0857

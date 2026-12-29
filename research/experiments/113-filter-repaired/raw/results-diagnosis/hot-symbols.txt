@@ -1,0 +1,15 @@
+== packed6
+    65.52%    1539668067  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOp
+     4.58%     107556092  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     4.04%      94863241  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, du
+== e113-f3
+    68.61%    1791800504  [.] void dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::monostate, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, ds
+== e113-t1
+    68.85%    1790478842  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOp
+== e113-tm-old
+    68.42%    1764577702  [.] void dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::monostate, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, ds
+     4.06%     104692435  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, du
+== e113-tm-new
+    67.33%    1760466975  [.] void dse::(anonymous namespace)::probe_chunk<dse::SizedBuildTuple<16ul, dse::JoinKey> >(std::variant<std::monostate, dse::BasicDenseKeyTable<dse::SizedBuildTuple<16ul, ds
+== e113-f1
+    65.41%    1680282018  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOp

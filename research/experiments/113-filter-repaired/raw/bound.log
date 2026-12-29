@@ -1,0 +1,83 @@
+start build_both 08:44:14 load 0.08 0.04 0.00
+built e113-x0
+built e113-x1
+end build_both 08:44:53
+start count 08:45:01 load 6.98 2.06 0.70
+end count 08:45:12
+start time_round 1 08:45:20 load 5.27 1.99 0.71
+end time_round 1 08:46:08
+start time_round 2 08:46:16 load 2.62 1.80 0.72
+end time_round 2 08:47:04
+start time_round 3 08:47:36 load 1.24 1.56 0.73
+end time_round 3 08:48:23
+start time_round 4 08:48:35 load 1.60 1.57 0.79
+end time_round 4 08:49:23
+start time_round 5 08:49:35 load 3.55 1.99 0.97
+end time_round 5 08:50:22
+start time_round 6 08:51:04 load 1.37 1.69 0.97
+end time_round 6 08:51:52
+start time_round 7 08:52:04 load 1.40 1.63 1.00
+end time_round 7 08:52:51
+start time_round 8 08:53:03 load 1.14 1.51 1.00
+end time_round 8 08:53:51
+sparse_duplicates          packed6           413.0 ms  / packed6: 1.0000 [1.000 1.000]
+sparse_duplicates          packed6-control   414.0 ms  / packed6: 1.0012 [0.993 1.005]
+sparse_duplicates          e113-f3           431.0 ms  / packed6: 1.0435 [1.031 1.056]
+sparse_duplicates          e113-x0           379.5 ms  / packed6: 0.9178 [0.909 0.949]
+sparse_duplicates          e113-x1           409.0 ms  / packed6: 0.9891 [0.976 0.993]
+sparse_ten_percent_match   packed6           647.0 ms  / packed6: 1.0000 [1.000 1.000]
+sparse_ten_percent_match   packed6-control   646.0 ms  / packed6: 0.9985 [0.994 1.002]
+sparse_ten_percent_match   e113-f3           349.0 ms  / packed6: 0.5398 [0.538 0.543]
+sparse_ten_percent_match   e113-x0           648.0 ms  / packed6: 1.0015 [0.995 1.003]
+sparse_ten_percent_match   e113-x1           350.0 ms  / packed6: 0.5413 [0.539 0.543]
+dense_duplicates           packed6           280.0 ms  / packed6: 1.0000 [1.000 1.000]
+dense_duplicates           packed6-control   280.5 ms  / packed6: 1.0018 [0.993 1.007]
+dense_duplicates           e113-f3           276.0 ms  / packed6: 0.9875 [0.979 0.996]
+dense_duplicates           e113-x0           280.5 ms  / packed6: 1.0000 [0.989 1.025]
+dense_duplicates           e113-x1           275.5 ms  / packed6: 0.9821 [0.975 0.996]
+dense_skewed               packed6           240.5 ms  / packed6: 1.0000 [1.000 1.000]
+dense_skewed               packed6-control   242.0 ms  / packed6: 1.0021 [0.996 1.012]
+dense_skewed               e113-f3           236.5 ms  / packed6: 0.9834 [0.971 1.191]
+dense_skewed               e113-x0           243.0 ms  / packed6: 1.0083 [0.996 1.025]
+dense_skewed               e113-x1           238.0 ms  / packed6: 0.9896 [0.975 1.000]
+sparse_duplicates packed6 instructions:u 3,313M
+sparse_duplicates packed6 cycles:u 2,364M
+sparse_duplicates packed6-control instructions:u 3,315M
+sparse_duplicates packed6-control cycles:u 2,589M
+sparse_duplicates e113-f3 instructions:u 3,272M
+sparse_duplicates e113-f3 cycles:u 2,620M
+sparse_duplicates e113-x0 instructions:u 3,329M
+sparse_duplicates e113-x0 cycles:u 2,301M
+sparse_duplicates e113-x1 instructions:u 3,241M
+sparse_duplicates e113-x1 cycles:u 2,485M
+sparse_ten_percent_match packed6 instructions:u 4,361M
+sparse_ten_percent_match packed6 cycles:u 4,061M
+sparse_ten_percent_match packed6-control instructions:u 4,362M
+sparse_ten_percent_match packed6-control cycles:u 4,054M
+sparse_ten_percent_match e113-f3 instructions:u 3,844M
+sparse_ten_percent_match e113-f3 cycles:u 2,397M
+sparse_ten_percent_match e113-x0 instructions:u 4,362M
+sparse_ten_percent_match e113-x0 cycles:u 4,031M
+sparse_ten_percent_match e113-x1 instructions:u 3,841M
+sparse_ten_percent_match e113-x1 cycles:u 2,350M
+dense_duplicates packed6 instructions:u 4,079M
+dense_duplicates packed6 cycles:u 1,925M
+dense_duplicates packed6-control instructions:u 4,079M
+dense_duplicates packed6-control cycles:u 1,896M
+dense_duplicates e113-f3 instructions:u 3,975M
+dense_duplicates e113-f3 cycles:u 1,895M
+dense_duplicates e113-x0 instructions:u 4,047M
+dense_duplicates e113-x0 cycles:u 1,933M
+dense_duplicates e113-x1 instructions:u 3,943M
+dense_duplicates e113-x1 cycles:u 1,825M
+dense_skewed packed6 instructions:u 4,021M
+dense_skewed packed6 cycles:u 1,619M
+dense_skewed packed6-control instructions:u 4,021M
+dense_skewed packed6-control cycles:u 1,633M
+dense_skewed e113-f3 instructions:u 3,918M
+dense_skewed e113-f3 cycles:u 1,602M
+dense_skewed e113-x0 instructions:u 3,990M
+dense_skewed e113-x0 cycles:u 1,624M
+dense_skewed e113-x1 instructions:u 3,886M
+dense_skewed e113-x1 cycles:u 1,607M
+bound measured

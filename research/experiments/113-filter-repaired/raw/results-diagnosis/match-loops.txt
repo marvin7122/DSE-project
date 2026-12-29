@@ -1,0 +1,118 @@
+== packed6: per cent of the cycle samples of the probe symbol, address, instruction; the match loop
+ 0.00 28cdaee xchg %ax,%ax
+ 0.00 28cdaf0 mov (%r12),%rbx
+ 1.40 28cdaf4 mov $0x4,%edi
+ 0.05 28cdaf9 shlx %rdi,0x10(%r12),%r14
+ 0.54 28cdb00 shlx %rdi,0x8(%r12),%r13
+ 0.91 28cdb07 add %r8,%r14
+ 0.45 28cdb0a add %rbx,%r13
+ 0.00 28cdb0d mov (%r14),%r15
+ 1.13 28cdb10 cmp %rbx,%r13
+ 0.01 28cdb13 je 28cdb6b <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse:
+ 0.00 28cdb15 mov %r12,%r11
+ 0.07 28cdb18 mov %r14,%r10
+ 0.09 28cdb1b nopl 0x0(%rax,%rax,1)
+ 0.00 28cdb20 cmp %r15,(%rbx)
+25.56 28cdb23 jne 28cdb5f <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse
+ 0.00 28cdb25 mov 0x8(%rbx),%r14
+ 2.84 28cdb29 mov 0x8(%r10),%r12
+ 0.25 28cdb2d cmp %rax,-0x458(%rbp)
+ 1.20 28cdb34 je 28cdc68 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse:
+ 0.00 28cdb3a mov -0x460(%rbp),%rsi
+ 1.22 28cdb41 mov -0x450(%rbp),%rdx
+ 0.45 28cdb48 mov %r12d,(%rsi,%rax,4)
+18.93 28cdb4c mov %r14,(%rdx,%rax,8)
+ 6.75 28cdb50 addq $0x1,-0x4f0(%rbp)
+ 1.55 28cdb58 mov -0x4f0(%rbp),%rax
+ 2.18 28cdb5f add $0x10,%rbx
+ 2.55 28cdb63 cmp %rbx,%r13
+ 0.00 28cdb66 jne 28cdb20 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse
+ 0.00 28cdb68 mov %r11,%r12
+ 1.66 28cdb6b add $0x18,%r12
+ 0.26 28cdb6f cmp %r12,%rcx
+ 0.00 28cdb72 jne 28cdaf0 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse
+== e113-t1: per cent of the cycle samples of the probe symbol, address, instruction; the match loop
+ 0.07 28cd64f lea (%r11,%rax,1),%r9
+ 0.32 28cd653 mov (%r10),%r12
+ 1.12 28cd656 cmp %r9,%r11
+ 0.00 28cd659 je 28cd967 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse:
+ 0.00 28cd65f mov %r14,-0x5f0(%rbp)
+ 0.01 28cd666 mov %r11,%rbx
+ 0.49 28cd669 mov %r12,%r14
+ 0.00 28cd66c jmp 28cd6ac <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse
+ 0.00 28cd66e xchg %ax,%ax
+ 0.28 28cd670 cmp %rdx,-0x458(%rbp)
+ 1.28 28cd677 je 28cd6e0 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse:
+ 0.00 28cd679 mov -0x460(%rbp),%r13
+ 0.67 28cd680 mov -0x450(%rbp),%r15
+ 0.34 28cd687 mov %r12d,0x0(%r13,%rdx,4)
+25.26 28cd68c mov %rcx,(%r15,%rdx,8)
+ 4.07 28cd690 addq $0x1,-0x4f0(%rbp)
+ 1.42 28cd698 mov -0x4f0(%rbp),%rdx
+ 1.31 28cd69f add $0x10,%rbx
+ 1.91 28cd6a3 cmp %rbx,%r9
+ 0.00 28cd6a6 je 28cd960 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse:
+ 0.00 28cd6ac cmp (%rbx),%r14
+25.41 28cd6af jne 28cd69f <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse
+ 0.01 28cd6b1 cmpb $0x5,-0x5e0(%rbp)
+ 1.76 28cd6b8 mov 0x8(%rbx),%rcx
+ 0.37 28cd6bc mov 0x8(%r10),%r12
+ 2.08 28cd6c0 jne 28cd670 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse
+ 0.00 28cd6c2 test %rdx,%rdx
+ 0.00 28cd6c5 je 28cd670 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse:
+ 0.00 28cd6c7 mov -0x460(%rbp),%rax
+ 0.00 28cd6ce cmp %r12d,-0x4(%rax,%rdx,4)
+ 0.00 28cd6d3 je 28cd69f <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse:
+== e113-x0: per cent of the cycle samples of the probe symbol, address, instruction; the match loop
+ 2.05 28cf8ef cmp %r10,%rcx
+ 0.00 28cf8f2 jne 28cf8c0 <dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse
+ 0.00 28cf8f4 mov %r9,0x10(%rsp)
+ 0.01 28cf8f9 add %r9,%r15
+ 0.00 28cf8fc mov %r9,%rsi
+ 0.00 28cf8ff xor %ebx,%ebx
+ 0.00 28cf901 data16 cs nopw 0x0(%rax,%rax,1)
+ 0.00 28cf90c nopl 0x0(%rax)
+ 0.00 28cf910 mov 0x0(%rbp,%rsi,8),%rax
+ 0.00 28cf915 mov $0x10,%r10d
+ 0.07 28cf91b lea (%rbx,%rbx,2),%r9
+ 0.06 28cf91f shl $0x3,%r9
+ 0.09 28cf923 shrx %r13,%rax,%rcx
+ 0.04 28cf928 mov 0x8(%r11,%rcx,8),%r8
+17.54 28cf92d shrx %r10,(%r11,%rcx,8),%r10
+ 4.44 28cf933 shr $0x15,%eax
+ 0.01 28cf936 movzwl (%rdx,%rax,2),%eax
+ 0.21 28cf93a lea (%r14,%r9,1),%r12
+ 0.04 28cf93e mov %r8,%rcx
+ 0.05 28cf941 mov %r10,(%r12)
+ 0.26 28cf945 shr $0x10,%rcx
+== e113-x1: per cent of the cycle samples of the probe symbol, address, instruction; the match loop
+ 0.28 28e18ce shlx %rax,0x8(%r15),%r14
+ 1.02 28e18d4 add %r12,%r13
+ 0.35 28e18d7 add %rbx,%r14
+ 0.00 28e18da mov 0x0(%r13),%r8
+ 1.40 28e18de cmp %rbx,%r14
+ 0.00 28e18e1 je 28e194f <void dse::(anonymous namespace)::probe_chunk<dse::SizedBui
+ 0.00 28e18e3 mov %r12,%r9
+ 0.05 28e18e6 mov %r15,%r10
+ 0.00 28e18e9 mov %r13,%r12
+ 0.00 28e18ec mov %r14,%r15
+ 0.72 28e18ef mov %rbx,%r14
+ 0.00 28e18f2 data16 cs nopw 0x0(%rax,%rax,1)
+ 0.01 28e18fd nopl (%rax)
+ 0.00 28e1900 cmp (%r14),%r8
+28.61 28e1903 jne 28e1940 <void dse::(anonymous namespace)::probe_chunk<dse::SizedBu
+ 0.01 28e1905 mov 0x8(%r14),%rbx
+ 2.46 28e1909 mov 0x8(%r12),%r13
+ 0.22 28e190e mov -0x510(%rbp),%rax
+ 1.44 28e1915 cmp -0x458(%rbp),%rax
+ 3.61 28e191c je 28e1a20 <void dse::(anonymous namespace)::probe_chunk<dse::SizedBui
+ 0.00 28e1922 mov -0x460(%rbp),%rsi
+ 0.76 28e1929 mov -0x450(%rbp),%rcx
+ 0.11 28e1930 mov %r13d,(%rsi,%rax,4)
+ 7.00 28e1934 mov %rbx,(%rcx,%rax,8)
+17.71 28e1938 addq $0x1,-0x510(%rbp)
+ 0.74 28e1940 add $0x10,%r14
+ 2.15 28e1944 cmp %r14,%r15
+ 0.17 28e1947 jne 28e1900 <void dse::(anonymous namespace)::probe_chunk<dse::SizedBu
+ 0.00 28e1949 mov %r9,%r12
+ 1.93 28e194c mov %r10,%r15
