@@ -49,3 +49,50 @@ translation unit of the extension as in E104; the baseline is built with the sam
 executions after the first of one start, then of the rounds; a ratio over three layouts is the median of the three.
 The control spread of a query is how far `packed6-control` is from `packed6`. The build lock is held for one complete
 round of all binaries.
+
+## Results
+
+**Verdict: rejected, by rule 2 alone: query 4 with 16 threads is 1.037 against the control, the limit is 1.03.**
+
+| Rule | Verdict | Measured |
+|---|---|---|
+| 1 | holds | 1 thread: query 9 0.788 (820 to 646 ms), query 20 0.765 (365 to 279 ms) of packed6; 16 threads against the control: 0.869 and 0.819 |
+| 2 | **fails** | 1 thread: largest against the control is query 7 1.017. 16 threads: query 4 1.037. Totals 0.966 and 0.973 against the control. Query 5: 1.004 (1 thread), 0.941 (16) |
+| 3 | holds | largest against the control: 1.007 (1 thread), 1.013 (16 threads) |
+| 4 | holds | peak memory of queries 9 and 20 at most 1.001 of the baseline |
+| 5 | holds | see "Results equal" below |
+
+Query 4 has no join with several key columns. It takes about 27 ms and the timer counts whole milliseconds, so one step
+is 3.7 %. Against packed6 its median is 1.000, but the rule compares with the control, and the control is equal to
+packed6 for this query, so the clause for a repeat does not apply. The rule is not changed afterwards.
+
+**Repeat of query 4, outside the rules** (`q4-repeat/`, 12 rounds, 16 threads, same seven binaries, only this query):
+packed6 30.0 ms, control 30.0, the three layouts 32.0, 32.0 and 30.5; per layout against the baseline 1.067, 1.067 and
+0.968, median 1.067. It does not take the excess away. It is not the judged measurement and changes no verdict. The
+query executes the same number of instructions as before or fewer (`instructions.csv` 0.999, `instructions-final.csv`
+0.970), so the difference is not more work; code layout or noise is likely, but this was not shown.
+
+Screen (layout 1, 3 rounds, 1 thread): query 9 0.782, query 20 0.766, total 0.962.
+
+The gain is larger than the bound of E112 (query 9 -6.8 %, query 20 -14 %): the bound was a query rewrite, which pays
+for an extra semi join.
+
+Instructions, counted before timing (`instructions*.csv`): query 9 0.85, query 20 0.91 to 0.92, shapes within 0.6 %
+apart from noise. Query 19 (up to 1.07 in one run, noisy between repeats) runs DuckDB's own hash join with the same
+filters in both binaries.
+
+### Results equal
+
+Under ASan and UBSan, on the final tests: 408 comparisons ok, 0 failures. ThreadSanitizer, also on the final tests: 408 ok, 0 reports, the
+control with a removed lock gives 35 (`sanitizers-summary.txt`). Daily gate: 156 of 156 tests; linter clean.
+
+## Reading
+
+The idea does what E112 said it would and more; it is rejected on a few milliseconds of a short query that the change does
+not target. A new experiment would need a rule that is committed beforehand and can resolve a 30 ms query, for example
+a ratio limit that is never below one timer step, or a finer timer, and should find out why query 4 differs.
+
+## Data
+
+`tpch/`, `shapes/`, `screen/` (one CSV per binary, round and thread count), the `*-summary.txt` files
+(`evaluate.py`, `evaluate-screen.py`), `memory.csv`, `instructions*`, and the scripts as run on the build host.

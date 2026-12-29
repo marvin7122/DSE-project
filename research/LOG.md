@@ -632,3 +632,11 @@ no longer moves the `SEMI` test out of the match loop. A throwaway with the test
 change makes main 8 % faster, and against that main E113 would still be 7.8 % slower. Source not merged; `bench/micro/extension_bench.cpp` needed a later
 adaptation (`15c1b09` on the source branch). Lesson: equal instruction counts do not rule out a loss; a loop whose speed depends on the compiler moving a test
 out of it should not contain the test. `experiments/113-filter-repaired/`.
+
+## E114 A filter per key column for joins with several key columns (2026-12-29): rejected, one query 0.7 points over the limit
+
+Idea 68. Queries 9 and 20 take 0.788 and 0.765 of the baseline's time with 1 thread and 0.869 and 0.819 of the control's
+with 16; TPC-H total 0.966 and 0.973; no result differs under ASan, UBSan and TSan. Rejected because query 4, which has
+no such join, is 1.037 against the control with 16 threads (limit 1.03): a 27 ms query with a 1 ms timer, 1.000 against
+the baseline in the judged run; a later 12-round repeat outside the rules gave 1.067 with no more instructions. Lesson: a ratio limit for a short query must not be smaller than one timer step.
+`experiments/114-composite-key-filter/`.
