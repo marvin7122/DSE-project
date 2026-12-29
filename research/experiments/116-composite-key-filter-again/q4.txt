@@ -1,0 +1,13 @@
+== tpch4, 74 starts per binary
+binary           median_ms sd_starts_%  cold_ms start_ms   Mcyc_u  Mcyc_k  Minstr_u Minstr_k   ctxsw repeats
+packed6             28.750        5.76     70.7     1635    89263    6844    291448     2134   15303      11
+e114-base2          28.820        4.20     71.2     1647    90271    6821    291326     2121   15200      15
+e114-base3          28.678        5.78     70.4     1630    89230    6909    291379     2131   15178      31
+e114-f1             28.625        6.01     70.8     1630    89413    6910    291375     2125   15244      30
+e114-f2             28.766        5.82     70.0     1633    89417    6867    291260     2126   15248      21
+e114-f3             28.499        5.47     70.8     1622    89226    6819    291229     2116   15262      32
+packed6-control     28.830        5.26     70.8     1642    89881    6883    291287     2120   15309      26
+time: new/old 0.9956, 95 % interval 0.9823 to 1.0092; spread of the old layouts 1.0049, of the new 1.0094
+user cycles: new/old 1.0017, 95 % interval 0.9859 to 1.0091; spread of the old layouts 1.0117, of the new 1.0021
+user instructions: new/old 0.9996, 95 % interval 0.9990 to 1.0004; spread of the old layouts 1.0004, of the new 1.0005
+control/packed6 (same binary twice): 1.0028

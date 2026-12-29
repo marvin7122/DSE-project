@@ -1,0 +1,230 @@
+[
+ {
+  "children": [
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "children": [
+         {
+          "children": [
+           {
+            "children": [
+             {
+              "children": [
+               {
+                "children": [
+                 {
+                  "children": [
+                   {
+                    "children": [
+                     {
+                      "children": [
+                       {
+                        "children": [
+                         {
+                          "children": [
+                           {
+                            "children": [
+                             {
+                              "extra_info": {
+                               "Dynamic Filters": "((optional: ((TRY_CAST(l_orderkey AS INTEGER) IS NULL) OR (TRY_CAST(l_orderkey AS INTEGER) >= 193)) AND optional: ((TRY_CAST(l_orderkey AS INTEGER) IS NULL) OR (TRY_CAST(l_orderkey AS INTEGER) <= 59999970))) AND optional: l_orderkey IN PRF(o_orderkey))",
+                               "Estimated Cardinality": "59986052",
+                               "Filters": "",
+                               "Projections": [
+                                "l_orderkey",
+                                "l_commitdate",
+                                "l_receiptdate"
+                               ],
+                               "Table": "tpch.main.lineitem",
+                               "Type": "Sequential Scan"
+                              },
+                              "intermediate_rows": 2294856,
+                              "intermediate_size_bytes": 36717696,
+                              "name": "SEQ_SCAN",
+                              "row_groups_scanned": 489,
+                              "rows_scanned": 59986052,
+                              "total_row_groups_to_scan": 489,
+                              "type": "TABLE_SCAN"
+                             }
+                            ],
+                            "extra_info": {
+                             "Estimated Cardinality": "11997210",
+                             "Expression": "(l_commitdate < l_receiptdate)"
+                            },
+                            "intermediate_rows": 1450571,
+                            "intermediate_size_bytes": 23209136,
+                            "name": "FILTER",
+                            "type": "FILTER"
+                           }
+                          ],
+                          "extra_info": {
+                           "Estimated Cardinality": "11997210",
+                           "Projections": "#0"
+                          },
+                          "intermediate_rows": 1450571,
+                          "intermediate_size_bytes": 11604568,
+                          "name": "PROJECTION",
+                          "type": "PROJECTION"
+                         }
+                        ],
+                        "extra_info": {
+                         "Estimated Cardinality": "11997210",
+                         "Projections": "CAST(#0 AS INTEGER)"
+                        },
+                        "intermediate_rows": 1450571,
+                        "intermediate_size_bytes": 5802284,
+                        "name": "PROJECTION",
+                        "type": "PROJECTION"
+                       },
+                       {
+                        "children": [
+                         {
+                          "extra_info": {
+                           "Estimated Cardinality": "3000000",
+                           "Filters": "((o_orderdate >= '1993-07-01'::DATE) AND (o_orderdate < '1993-10-01'::DATE))",
+                           "Projections": [
+                            "o_orderkey",
+                            "o_orderpriority"
+                           ],
+                           "Table": "tpch.main.orders",
+                           "Type": "Sequential Scan"
+                          },
+                          "intermediate_rows": 573671,
+                          "intermediate_size_bytes": 15643048,
+                          "name": "SEQ_SCAN",
+                          "row_groups_scanned": 123,
+                          "rows_scanned": 15000000,
+                          "total_row_groups_to_scan": 123,
+                          "type": "TABLE_SCAN"
+                         }
+                        ],
+                        "extra_info": {
+                         "Estimated Cardinality": "3000000",
+                         "Projections": [
+                          "CAST(#0 AS INTEGER)",
+                          "__internal_compress_string_uhugeint(#1)"
+                         ]
+                        },
+                        "intermediate_rows": 573671,
+                        "intermediate_size_bytes": 13348364,
+                        "name": "PROJECTION",
+                        "type": "PROJECTION"
+                       }
+                      ],
+                      "extra_info": {
+                       "Conditions": "o_orderkey = o_orderkey",
+                       "Estimated Cardinality": "600000",
+                       "Join Type": "RIGHT_SEMI"
+                      },
+                      "intermediate_rows": 526040,
+                      "intermediate_size_bytes": 8416640,
+                      "name": "UNCHAINED_JOIN",
+                      "type": "EXTENSION"
+                     }
+                    ],
+                    "extra_info": {
+                     "Estimated Cardinality": "600000",
+                     "Projections": "__internal_decompress_string(#0)"
+                    },
+                    "intermediate_rows": 526040,
+                    "intermediate_size_bytes": 8416640,
+                    "name": "PROJECTION",
+                    "type": "PROJECTION"
+                   }
+                  ],
+                  "extra_info": {
+                   "Estimated Cardinality": "600000",
+                   "Projections": "__internal_compress_string_uhugeint(#0)"
+                  },
+                  "intermediate_rows": 526040,
+                  "intermediate_size_bytes": 8416640,
+                  "name": "PROJECTION",
+                  "type": "PROJECTION"
+                 }
+                ],
+                "extra_info": {
+                 "Estimated Cardinality": "600000",
+                 "Projections": "o_orderpriority"
+                },
+                "intermediate_rows": 526040,
+                "intermediate_size_bytes": 8416640,
+                "name": "PROJECTION",
+                "type": "PROJECTION"
+               }
+              ],
+              "extra_info": {
+               "Aggregates": "count_star()",
+               "Estimated Cardinality": "5",
+               "Groups": "#0"
+              },
+              "intermediate_rows": 5,
+              "intermediate_size_bytes": 120,
+              "name": "HASH_GROUP_BY",
+              "type": "HASH_GROUP_BY"
+             }
+            ],
+            "extra_info": {
+             "Estimated Cardinality": "5",
+             "Projections": [
+              "__internal_decompress_string(#0)",
+              "#1"
+             ]
+            },
+            "intermediate_rows": 5,
+            "intermediate_size_bytes": 120,
+            "name": "PROJECTION",
+            "type": "PROJECTION"
+           }
+          ],
+          "extra_info": {
+           "Estimated Cardinality": "5",
+           "Projections": [
+            "__internal_compress_string_uhugeint(#0)",
+            "#1"
+           ]
+          },
+          "intermediate_rows": 5,
+          "intermediate_size_bytes": 120,
+          "name": "PROJECTION",
+          "type": "PROJECTION"
+         }
+        ],
+        "extra_info": {
+         "Estimated Cardinality": "5",
+         "Order By": "o_orderpriority ASC"
+        },
+        "intermediate_rows": 5,
+        "intermediate_size_bytes": 120,
+        "name": "ORDER_BY",
+        "type": "ORDER_BY"
+       }
+      ],
+      "extra_info": {
+       "Estimated Cardinality": "5",
+       "Projections": [
+        "__internal_decompress_string(#0)",
+        "#1"
+       ]
+      },
+      "intermediate_rows": 5,
+      "intermediate_size_bytes": 120,
+      "name": "PROJECTION",
+      "type": "PROJECTION"
+     }
+    ],
+    "extra_info": {},
+    "intermediate_rows": 0,
+    "intermediate_size_bytes": 0,
+    "name": "EXPLAIN_ANALYZE",
+    "type": "EXPLAIN_ANALYZE"
+   }
+  ],
+  "extra_info": {},
+  "intermediate_rows": 0,
+  "intermediate_size_bytes": 0,
+  "name": "RESULT_COLLECTOR",
+  "type": "RESULT_COLLECTOR"
+ }
+]
