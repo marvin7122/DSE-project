@@ -1,0 +1,33 @@
+start tpch_round 16 17 12:27:19 load 25.14 18.70 12.25
+end tpch_round 16 17 12:28:02
+start tpch_round 16 18 12:35:40 load 5.51 11.93 12.43
+end tpch_round 16 18 12:36:22
+start tpch_round 16 19 12:36:40 load 10.21 12.25 12.51
+end tpch_round 16 19 12:37:23
+start tpch_round 16 20 12:37:41 load 8.70 11.48 12.23
+end tpch_round 16 20 12:38:24
+start tpch_round 16 21 12:38:48 load 9.71 11.14 12.06
+end tpch_round 16 21 12:39:31
+start tpch_round 16 22 12:39:50 load 10.06 10.95 11.93
+end tpch_round 16 22 12:40:33
+start tpch_round 16 23 12:40:57 load 9.08 10.62 11.76
+end tpch_round 16 23 12:41:41
+start tpch_round 16 24 12:42:01 load 9.41 10.52 11.65
+end tpch_round 16 24 12:42:44
+start tpch_round 16 25 12:43:07 load 8.92 10.22 11.48
+end tpch_round 16 25 12:43:50
+start tpch_round 16 26 12:44:14 load 12.50 10.94 11.64
+end tpch_round 16 26 12:44:58
+start tpch_round 16 27 12:45:26 load 9.88 10.61 11.47
+end tpch_round 16 27 12:46:08
+start tpch_round 16 28 12:46:31 load 9.16 10.34 11.33
+end tpch_round 16 28 12:47:13
+start tpch_round 16 29 12:47:32 load 9.71 10.35 11.27
+end tpch_round 16 29 12:48:15
+start tpch_round 16 30 12:48:36 load 10.20 10.49 11.27
+end tpch_round 16 30 12:49:19
+start tpch_round 16 31 12:49:40 load 9.64 10.35 11.17
+end tpch_round 16 31 12:50:24
+start tpch_round 16 32 12:50:45 load 8.47 10.04 11.02
+end tpch_round 16 32 12:51:28
+extra rounds done

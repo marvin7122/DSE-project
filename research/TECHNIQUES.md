@@ -64,6 +64,7 @@ The effects belong to the setup of their experiment and cannot be added up. "KPI
 | | Small work packages for the probe | Leis et al. 2014 | kept, E035: 6 to 12 times faster with 16 workers |
 | | At most one own build thread per core | E086 | kept, E088: shapes with 32 threads -1 to -13 %, TPC-H -4 % |
 | | One check of the capacity per match instead of `push_back` | E087 | kept, E089: sparse duplicates -14 % with one thread, -6 % with 16 |
+| | The join type as a template parameter of the match loop, so that no match is tested for a semi join | diagnosis of E113 | rejected by rule (E115): `sparse_duplicates` -9 % with one thread, but two TPC-H queries of 13 to 28 ms with 16 threads over the per-query limit, one of them without a join |
 | | One check of the capacity per chunk in the build | profile | kept, E090: lineitem with orders -3 to -5 % with one thread |
 | | Two threads per core | - | measured, E086: DuckDB -10 %, extension -5 %; the lead falls from 27 to 23 % |
 | | Number of partitions by the size of the build side | - | kept, E063: TPC-H from -1.6 to -4.7 % against DuckDB |

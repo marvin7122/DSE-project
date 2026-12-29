@@ -1,0 +1,66 @@
+start build f1 ~/autoresearch/duckdb/e115/v-f1 1 09:06:51 load 11.80 8.88 5.18
+built e115-f1 2d681ae402bd6bf0
+end build f1 ~/autoresearch/duckdb/e115/v-f1 1 09:08:55
+start build f2 ~/autoresearch/duckdb/e115/v-f2 1 09:09:16 load 16.25 13.70 7.63
+built e115-f2 7e285d77aa0c5bf1
+end build f2 ~/autoresearch/duckdb/e115/v-f2 1 09:09:35
+start build f3 ~/autoresearch/duckdb/e115/v-f3 1 09:10:01 load 14.40 13.52 7.86
+built e115-f3 4cbb9b7d9985e208
+end build f3 ~/autoresearch/duckdb/e115/v-f3 1 09:10:20
+start build mutant ~/autoresearch/duckdb/e115/v-mutant 1 09:10:46 load 11.98 13.03 7.96
+built e115-mutant 2291b590d5bad9c4
+end build mutant ~/autoresearch/duckdb/e115/v-mutant 1 09:11:05
+start compare 09:11:31 load 10.98 12.63 8.06
+f3: 0 failures, 370 ok
+mutant: 0 failures, 370 ok
+end compare 09:12:04
+start count 09:12:49 load 9.17 11.94 8.21
+end count 09:13:38
+start screen_round 1 09:14:04 load 6.03 10.16 7.87
+end screen_round 1 09:25:05
+start screen_round 2 09:25:34 load 3.68 2.57 4.47
+end screen_round 2 09:36:33
+start screen_round 3 09:37:01 load 4.41 1.97 2.92
+end screen_round 3 09:48:01
+shape | binary | instructions / packed6 | cycles / packed6 | screen: ms | ratio to packed6, paired by round
+sparse_one_column            packed6-control  0.9975 1.0130   510.0 1.0020
+sparse_one_column            e115-f1          0.9976 1.0220   511.0 1.0079
+sparse_one_column            e115-f2          0.9979 1.0139   510.0 1.0020
+sparse_one_column            e115-f3          0.9976 1.0136   511.0 1.0059
+sparse_one_null              packed6-control  0.9999 0.9908   519.0 1.0019
+sparse_one_null              e115-f1          1.0000 0.9919   519.0 1.0019
+sparse_one_null              e115-f2          1.0007 1.0092   520.0 1.0000
+sparse_one_null              e115-f3          1.0002 0.9926   520.0 1.0019
+sparse_three_columns         packed6-control  1.0000 1.0138  1079.0 1.0037
+sparse_three_columns         e115-f1          1.0001 0.9997  1080.0 1.0028
+sparse_three_columns         e115-f2          1.0000 1.0004  1077.0 1.0037
+sparse_three_columns         e115-f3          1.0000 1.0008  1078.0 1.0019
+sparse_text                  packed6-control  0.9999 0.9968   963.0 0.9666
+sparse_text                  e115-f1          1.0000 0.9958   971.0 0.9838
+sparse_text                  e115-f2          0.9999 0.9969   973.0 0.9959
+sparse_text                  e115-f3          0.9999 0.9959   957.0 0.9696
+sparse_ten_percent_match     packed6-control  0.9979 0.9955   649.0 1.0062
+sparse_ten_percent_match     e115-f1          0.9979 0.9940   646.0 1.0016
+sparse_ten_percent_match     e115-f2          0.9981 0.9936   647.0 1.0015
+sparse_ten_percent_match     e115-f3          0.9980 0.9934   647.0 1.0031
+sparse_duplicates            packed6-control  0.9999 0.9974   413.0 1.0000
+sparse_duplicates            e115-f1          0.9928 0.9138   384.0 0.9274
+sparse_duplicates            e115-f2          1.2169 1.1288   470.0 1.1380
+sparse_duplicates            e115-f3          0.9906 0.9099   376.0 0.9056
+dense_duplicates             packed6-control  1.0000 1.0064   281.0 0.9825
+dense_duplicates             e115-f1          0.9914 0.9769   281.0 0.9860
+dense_duplicates             e115-f2          0.9917 0.9178   283.0 1.0000
+dense_duplicates             e115-f3          0.9734 0.9410   279.0 0.9823
+dense_skewed                 packed6-control  0.9998 1.0216   244.0 0.9840
+dense_skewed                 e115-f1          0.9915 0.9794   244.0 0.9840
+dense_skewed                 e115-f2          0.9917 0.9857   247.0 1.0000
+dense_skewed                 e115-f3          0.9735 0.9625   245.0 0.9878
+dense_three_columns          packed6-control  0.9999 0.9811  1230.0 0.9984
+dense_three_columns          e115-f1          1.0000 0.9769  1241.0 1.0097
+dense_three_columns          e115-f2          0.9999 0.9839  1226.0 0.9967
+dense_three_columns          e115-f3          1.0000 0.9783  1240.0 1.0073
+dense_orders_three_columns   packed6-control  1.0001 1.0001   450.0 0.9978
+dense_orders_three_columns   e115-f1          1.0000 0.9890   450.0 0.9978
+dense_orders_three_columns   e115-f2          1.0000 0.9956   449.0 0.9956
+dense_orders_three_columns   e115-f3          1.0000 0.9870   450.0 0.9956
+gate done

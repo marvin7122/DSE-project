@@ -1,0 +1,74 @@
+== 1 threads: shape | old median of layouts | new | change | per layout | control
+  sparse_one_column              509.5   510.0  +0.10 % | +0.1 -0.1 +0.1 | +0.00
+  sparse_one_null                517.5   519.0  +0.29 % | +0.3 -0.3 +0.3 | +0.19
+  sparse_three_columns          1078.5  1077.5  -0.09 % | -0.1 +0.1 +0.4 | -0.05
+  sparse_text                    978.0   971.0  -0.72 % | -0.6 -1.8 -0.4 | +0.00
+  sparse_ten_percent_match       646.0   647.0  +0.15 % | +0.2 -0.2 +0.2 | +0.15
+  sparse_duplicates              414.0   376.5  -9.06 % | -8.9 -9.1 -9.1 | -0.24
+    new layouts against packed6: -8.94 -9.06 -9.30
+  dense_duplicates               281.5   279.0  -0.89 % | -0.2 -1.6 -1.6 | +0.00
+  dense_skewed                   244.5   244.5  +0.00 % | -0.6 +0.0 +0.0 | -0.41
+  dense_three_columns           1230.0  1232.0  +0.16 % | +0.4 -0.0 +0.0 | +0.49
+  dense_orders_three_columns     451.5   449.5  -0.44 % | -0.4 -0.1 -0.4 | -0.33
+== 16 threads: shape | old median of layouts | new | change | per layout | control
+  sparse_one_column               89.5    89.0  -0.56 % | +0.0 -0.6 -0.6 | -1.12
+  sparse_one_null                 90.5    91.5  +1.10 % | -1.6 +1.1 +0.6 | -0.54
+  sparse_three_columns           148.0   147.5  -0.34 % | -0.3 +1.0 -0.7 | -0.68
+  sparse_text                    158.0   157.5  -0.32 % | -0.6 +0.3 -0.3 | -0.63
+  sparse_ten_percent_match       100.0   100.0  +0.00 % | +0.0 +0.0 -0.5 | -1.00
+  sparse_duplicates               70.0    67.5  -3.57 % | -4.2 -4.3 -3.6 | -1.41
+  dense_duplicates                44.0    43.5  -1.14 % | -2.2 -3.4 +4.7 | -3.37
+  dense_skewed                    40.5    41.0  +1.23 % | +1.2 -2.4 +5.1 | +1.23
+  dense_three_columns            125.0   124.5  -0.40 % | +0.0 -1.2 +0.4 | -0.80
+  dense_orders_three_columns      60.5    61.0  +0.83 % | +0.8 +0.8 +0.8 | +0.83
+TPC-H, 1 threads, packed6-control/packed6 over 8 rounds: median 1.0004 min 0.9894 max 1.0092
+TPC-H, 1 threads, e115-final/packed6 over 8 rounds: median 1.0017 min 0.9844 max 1.0168
+  query | new/packed6 | control/packed6 | difference | control spread (limit 2 %)
+  tpch1   1.0082 1.0017  +0.66 %  3.16 %
+  tpch2   1.0000 1.0147  -1.47 %  2.94 %
+  tpch3   1.0078 1.0059  +0.19 %  1.95 %
+  tpch4   0.9981 0.9945  +0.37 %  1.29 %
+  tpch5   1.0000 1.0037  -0.37 %  2.00 %
+  tpch6   0.9971 1.0000  -0.29 %  1.18 %
+  tpch7   1.0016 0.9817  +1.99 %  4.94 %
+  tpch8   1.0036 1.0000  +0.36 %  2.24 %
+  tpch9   1.0110 1.0074  +0.36 %  2.22 %
+  tpch10  0.9976 0.9887  +0.89 %  1.59 %
+  tpch11  1.0098 1.0000  +0.98 %  1.92 %
+  tpch12  0.9875 0.9902  -0.28 %  2.74 %
+  tpch13  0.9982 0.9982  +0.00 %  0.61 %
+  tpch14  0.9981 1.0096  -1.15 % 12.07 %
+  tpch15  1.0056 0.9972  +0.84 %  0.98 %
+  tpch16  1.0028 0.9947  +0.81 % 12.89 %
+  tpch17  0.9967 0.9950  +0.16 %  1.88 %
+  tpch18  1.0031 0.9969  +0.61 %  1.11 %
+  tpch19  0.9981 1.0000  -0.19 %  2.44 %
+  tpch20  1.0041 1.0027  +0.14 %  0.21 %
+  tpch21  0.9993 1.0034  -0.41 %  3.20 %
+  tpch22  0.9824 1.0079  -2.55 %  4.92 %
+TPC-H, 16 threads, packed6-control/packed6 over 32 rounds: median 0.9913 min 0.8914 max 1.0974
+TPC-H, 16 threads, e115-final/packed6 over 32 rounds: median 0.9871 min 0.8617 max 1.0838
+  query | new/packed6 | control/packed6 | difference | control spread (limit 3 %)
+  tpch1   1.0000 1.0000  +0.00 %  7.86 %
+  tpch2   1.0000 1.0000  +0.00 % 10.00 %
+  tpch3   0.9692 0.9687  +0.05 % 17.02 %
+  tpch4   1.0000 0.9661  +3.39 % 13.06 %  OVER
+  tpch5   1.0000 1.0290  -2.90 % 16.67 %
+  tpch6   1.0000 0.9643  +3.57 % 21.30 %  OVER
+  tpch7   1.0000 1.0000  +0.00 %  7.93 %
+  tpch8   0.9868 0.9701  +1.67 % 16.76 %
+  tpch9   0.9794 0.9896  -1.03 %  6.24 %
+  tpch10  1.0199 0.9937  +2.62 %  6.25 %
+  tpch11  1.0000 1.0000  +0.00 % 14.29 %
+  tpch12  1.0000 1.0139  -1.39 % 16.02 %
+  tpch13  0.9888 1.0000  -1.12 %  7.58 %
+  tpch14  0.9844 1.0000  -1.56 % 10.62 %
+  tpch15  1.0000 1.0000  +0.00 % 14.05 %
+  tpch16  0.9778 0.9780  -0.02 %  8.19 %
+  tpch17  0.9688 1.0000  -3.12 % 12.43 %
+  tpch18  1.0078 1.0000  +0.78 %  5.35 %
+  tpch19  1.0000 1.0000  +0.00 %  7.51 %
+  tpch20  1.0000 0.9868  +1.32 %  7.55 %
+  tpch21  0.9872 0.9742  +1.30 % 11.10 %
+  tpch22  1.0000 0.9821  +1.79 % 16.11 %
+over the limit: [('rule 3', 'tpch4', 16, 3.39, 'spread', 13.06), ('rule 3', 'tpch6', 16, 3.57, 'spread', 21.3)]
