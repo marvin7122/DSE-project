@@ -62,6 +62,38 @@ Paper setup: 720'720 tuples of 32 bytes (Section 4; the "1" behind "720720" is a
 The figure benchmarks (`probe_multiplicity_bench`, `probe_selectivity_bench`, `filter_false_positive_bench`) are run
 for the baseline and again at the end, not per experiment.
 
+## Per-query gate (E117)
+
+A rule "no TPC-H query slower by more than x %" counts only if the measurement can resolve x %. Since E117 it is judged
+like this (`research/run_gate.sh` measures, `bench/query_gate.cpp` judges, `bench/gate_statistics.h` holds the rules):
+
+- Every start is one DuckDB process with one cold and several counted executions, timed in microseconds; 16 threads are
+  pinned. Its value is the median of the counted executions.
+- A round starts the baseline and a candidate next to each other, in rotating order; code layouts of the candidate take
+  turns. What is compared is the ratio of the pair, never "new against control".
+- Per query and number of threads: the slowdown is the 20 % trimmed mean of the paired log ratios, with a 95 % bootstrap
+  interval. The limit is 2 % with 1 thread and 3 % with 16. A verdict needs an interval half width of at most half the
+  limit; a query whose time is noisier is judged by the processor cycles of the whole start (all threads) under the same
+  rule. Without a verdict the query is not passed. No query is left out.
+- Rounds per query (at least 20) and what judges it are planned from A/A data (`query_gate plan`) before a candidate is
+  measured. A query without a verdict after its rounds gets more (`query_gate more`), as many as the width of its
+  interval asks for, up to 100 with 1 thread and 400 with 16; only the width decides this, never the slowdown.
+- A start during which other processes used more than 150 ms of processor time (or 5 % of the start's wall time, if
+  more) is discarded, listed in `discarded.csv` and repeated, for every binary alike; a machine that does not become
+  quiet stops the run.
+- A login during a measurement costs processor time: use one shared connection to the server and poll rarely.
+
+    QUERY_GATE=<path of query_gate> research/run_gate.sh plan.csv queries.tsv out layouts <baseline> <layouts...>
+    query_gate judge out/times.csv out/cycles.csv out/plan.csv <baseline name> <layout names...>
+
+The TPC-H plan and the A/A data are in `research/experiments/117-query-gate/raw/`. With them a whole gate takes about
+80 minutes. On A/A data 0.2 % of 1000 drawn evaluations objected anywhere; these are the rounds that led to the rule for
+more rounds, not a fresh run. A probe slowed on purpose was caught in every query that it slowed by 4 % or more, under the
+first form of the rule, without more rounds; smaller losses are not proven to be caught.
+
+`query_gate judge` counts the pairs of all candidates it is given as rounds. Give it several candidates only for data of
+the mode `layouts`, where each round has one pair; data of the mode `each` is judged with one candidate per call.
+
 ## Rules
 
 - Correctness before speed: no measurement of a candidate that fails the gate.

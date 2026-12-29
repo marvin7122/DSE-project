@@ -650,3 +650,12 @@ under the sanitizers. Rejected because `tpch4` and `tpch6` with 16 threads stay 
 baseline in the median and `tpch6` has no join. The function with the loops needs `noinline` and `flatten`: with `noinline` alone the shape takes 14 % more
 than before. Lessons: a mutant showed that the first new test did not reach the semi join loop (DuckDB filtered the build side by the probe's key range); a
 per-query limit must be wider than what queries of 13 ms timed in steps of 1 ms can resolve. Source (`f6dace4`) not merged. `experiments/115-compile-time-join-type/`.
+
+## E117 A per-query rule that the measurement resolves, and the compile-time join type judged by it (2026-12-29): kept
+
+The per-query rule of E115 asked for 3 % on queries of 13 ms timed in steps of 1 ms. Now: microseconds, several executions per start, ratios to the baseline
+paired by round, a verdict only if the interval's half width is at most half the limit (2 % / 3 %), more rounds until it is, processor cycles for queries
+whose time stays noisy, and starts beside foreign computing repeated (our own logins were a main source). About 80 minutes per candidate. On A/A rounds 0.2 %
+of drawn evaluations object anywhere, but from the rounds that led to the extended form, not from a fresh run; a slowed probe was caught at 4 % or more with
+the first form, smaller losses are not proven to be caught. Under this rule the source of E115 (`f6dace4`, unchanged) is kept: `sparse_duplicates` -8.8 % with 1
+thread, -4.3 % with 16, TPC-H 0.997 and 0.992, no query over its limit. `experiments/117-query-gate/`.
