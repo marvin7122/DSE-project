@@ -1,0 +1,24 @@
+1 threads: name, DuckDB ms, packed6 ms, control/packed6, new/base per layout, median, new/control
+dense_duplicates                741.5    287.5 0.979  0.988 1.009 0.995  0.995  1.005
+dense_orders_three_columns     1988.0    449.5 1.001  1.000 1.000 1.001  1.000  0.999
+dense_skewed                    692.0    243.0 1.012  1.006 1.004 1.008  1.006  0.994
+dense_three_columns            2812.0   1227.0 1.000  1.003 1.004 1.000  1.003  1.003
+sparse_duplicates               747.5    412.0 1.005  1.002 1.001 0.998  1.001  0.998
+sparse_one_column              1520.0    509.0 0.997  1.000 1.002 0.998  1.000  1.003
+sparse_one_null                1518.0    517.5 0.998  1.001 1.003 0.999  1.001  1.003
+sparse_ten_percent_match       1255.0    647.0 0.997  1.000 1.003 0.998  1.000  1.003
+sparse_text                    1851.5    975.0 0.994  1.001 0.990 1.008  1.001  1.007
+sparse_three_columns           1889.5   1077.0 0.998  1.000 1.000 0.997  1.000  1.000
+total 1.001 1.001 1.000  median 1.001  new/control 1.002 {'e114-base2': 6338.0, 'e114-base3': 6342.0, 'e114-f1': 6348.0, 'e114-f2': 6342.5, 'e114-f3': 6343.5, 'packed6': 6344.5, 'packed6-control': 6331.5}
+16 threads: name, DuckDB ms, packed6 ms, control/packed6, new/base per layout, median, new/control
+dense_duplicates                 90.0     43.0 1.035  1.012 0.978 0.945  0.978  0.978
+dense_orders_three_columns      197.0     60.0 1.008  1.008 0.984 0.992  0.992  1.000
+dense_skewed                     80.0     41.0 0.963  0.976 0.975 0.988  0.976  1.013
+dense_three_columns             227.5    124.0 1.000  1.012 0.992 0.996  0.996  1.004
+sparse_duplicates                97.0     69.5 1.000  0.993 0.986 0.993  0.993  1.000
+sparse_one_column               162.0     89.0 0.989  0.994 0.989 1.011  0.994  1.006
+sparse_one_null                 161.0     91.5 0.989  1.000 0.995 1.005  1.000  1.011
+sparse_ten_percent_match        146.0    100.0 0.995  0.990 0.985 0.995  0.990  0.995
+sparse_text                     195.5    157.0 1.003  1.000 1.000 0.991  1.000  0.997
+sparse_three_columns            193.5    147.5 1.027  0.986 0.983 0.990  0.986  0.960
+total 0.997 0.989 0.993  median 0.993  new/control 0.995 {'e114-base2': 927.0, 'e114-base3': 928.5, 'e114-f1': 920.0, 'e114-f2': 916.5, 'e114-f3': 922.0, 'packed6': 922.5, 'packed6-control': 925.0}

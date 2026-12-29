@@ -1,0 +1,3 @@
+16 threads: name, DuckDB ms, packed6 ms, control/packed6, new/base per layout, median, new/control
+tpch4                            44.0     30.0 1.000  1.067 1.067 0.968  1.067  1.067
+total 1.067 1.067 0.968  median 1.067  new/control 1.067 {'e114-base2': 30.0, 'e114-base3': 31.5, 'e114-f1': 32.0, 'e114-f2': 32.0, 'e114-f3': 30.5, 'packed6': 30.0, 'packed6-control': 30.0}
