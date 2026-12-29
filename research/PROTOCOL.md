@@ -87,8 +87,12 @@ like this (`research/run_gate.sh` measures, `bench/query_gate.cpp` judges, `benc
     query_gate judge out/times.csv out/cycles.csv out/plan.csv <baseline name> <layout names...>
 
 The TPC-H plan and the A/A data are in `research/experiments/117-query-gate/raw/`. With them a whole gate takes about
-80 minutes, and on A/A data 0.2 % of 1000 drawn evaluations objected anywhere; a probe slowed on purpose was caught in
-every query that it slowed by 4 % or more.
+80 minutes. On A/A data 0.2 % of 1000 drawn evaluations objected anywhere; these are the rounds that led to the rule for
+more rounds, not a fresh run. A probe slowed on purpose was caught in every query that it slowed by 4 % or more, under the
+first form of the rule, without more rounds; smaller losses are not proven to be caught.
+
+`query_gate judge` counts the pairs of all candidates it is given as rounds. Give it several candidates only for data of
+the mode `layouts`, where each round has one pair; data of the mode `each` is judged with one candidate per call.
 
 ## Rules
 
