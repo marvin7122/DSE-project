@@ -73,6 +73,9 @@ two_keys_too_wide|0|SELECT count(*) FROM value_rows a JOIN value_rows b ON a.i64
 semi_dense_duplicates|1|SELECT count(*), sum(id), sum(k) FROM probe_rows WHERE k IN (SELECT k FROM build_rows WHERE k IS NOT NULL)
 semi_sparse_duplicates|1|SELECT count(*), sum(p.id) FROM sparse_probe p WHERE EXISTS (SELECT 1 FROM (SELECT * FROM sparse_build UNION ALL SELECT * FROM sparse_build) b WHERE b.k = p.k)
 semi_many_duplicates|1|SELECT count(*), sum(a.id) FROM same_key a WHERE EXISTS (SELECT 1 FROM same_key b WHERE a.k = b.k)
+# Both sides hold both ends of the key type, which leaves no key free for the bucket table, so this semi join reads
+# the unchained table. Without the ends on the probe side, DuckDB filters them off the build side.
+semi_no_free_key|1|SELECT count(*), sum(p.id) FROM (SELECT CASE id WHEN 0 THEN -9223372036854775808 WHEN 1 THEN 9223372036854775807 ELSE k END AS k, id FROM probe_rows) p WHERE EXISTS (SELECT 1 FROM (SELECT CASE id WHEN 0 THEN -9223372036854775808 WHEN 1 THEN 9223372036854775807 ELSE k END AS k FROM build_rows) b WHERE b.k = p.k)
 semi_two_keys|any|SELECT count(*), sum(l_quantity), sum(l_orderkey) FROM lineitem WHERE EXISTS (SELECT 1 FROM partsupp WHERE l_partkey = ps_partkey AND l_suppkey = ps_suppkey AND ps_availqty < 500)
 semi_empty_side|any|SELECT count(*) FROM probe_rows p WHERE EXISTS (SELECT 1 FROM no_rows b WHERE p.k = b.k)
 right_semi|1|SELECT count(*), sum(id), sum(k) FROM build_rows b WHERE EXISTS (SELECT 1 FROM probe_rows p WHERE p.k = b.k)

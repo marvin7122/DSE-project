@@ -262,6 +262,68 @@ void grow_match_lists(ProbeState<Tuple>& state) {
   std::ranges::for_each(state.matched_values, [new_length](auto& value_list) { value_list.resize(new_length); });
 }
 
+// Represents the match lists of an inner join, which hold every match.
+struct ListEveryMatch {};
+
+// Represents the match lists of a semi join, which hold the first match of each probe row.
+struct ListFirstMatchOfEachRow {};
+
+// The kinds of match lists that the probe fills.
+template <typename T>
+concept MatchListKind = std::same_as<T, ListEveryMatch> || std::same_as<T, ListFirstMatchOfEachRow>;
+
+//______________________________________________________________________________________
+// Replace the matches in `state` by the matches of `state.probe_tuples` in `table`, listed as `Kind` says. Requires:
+// `table` is built, and no match of the current chunk was returned yet.
+//
+// Optimization E115: the kind of list is a template parameter, so the loop over the matches of an inner join holds no
+// test of the join type, and the function is compiled the same whatever its caller holds: it is not inlined, and every
+// call inside it is (`noinline`, `flatten`). Both are needed: with `noinline` alone the compiler stopped inlining the
+// call for each match, and `sparse_duplicates` took 1.14 of its earlier time with 1 thread, against 0.91 with both.
+// Source: the diagnosis in research/experiments/113-filter-repaired/.
+// Evidence: research/experiments/115-compile-time-join-type/.
+template <MatchListKind Kind, typename Tuple, typename Table>
+  requires std::same_as<Table, BasicDenseKeyTable<Tuple>> || std::same_as<Table, BasicUnchainedHashTable<Tuple>>
+[[gnu::noinline, gnu::flatten]] void list_matches(const Table& table, ProbeState<Tuple>& state) {
+  assert(state.returned_match_count == 0 && "list_matches() would replace matches of which a part was returned.");
+  using Values = BasicDenseKeyTable<Tuple>::Values;
+  // Optimization E089: all lists have the same length, which is checked once per match, and `match_count` says how many
+  // matches they hold. `push_back` would check and write the size of every list.
+  // Evidence: research/experiments/089-match-lists/.
+  if (state.matched_rows.empty()) {
+    grow_match_lists(state);
+  }
+  std::size_t match_count = 0;
+  MatchSpans<Tuple> spans = get_match_spans(state);
+  const auto append_match = [&state, &match_count, &spans](const ProbeTuple& probe_tuple, const Values& build_values) {
+    const auto row = static_cast<duckdb::sel_t>(probe_tuple.payload.bits);
+    if constexpr (std::same_as<Kind, ListFirstMatchOfEachRow>) {
+      // The matches of a row follow each other.
+      if (match_count > 0 && spans.rows[match_count - 1] == row) {
+        return;
+      }
+    }
+    if (match_count == spans.rows.size()) [[unlikely]] {
+      grow_match_lists(state);
+      spans = get_match_spans(state);
+    }
+    spans.rows[match_count] = row;
+    for (const auto& [value_span, value] : std::views::zip(spans.values, build_values)) {
+      value_span[match_count] = value;
+    }
+    ++match_count;
+  };
+  if constexpr (std::same_as<Table, BasicDenseKeyTable<Tuple>>) {
+    table.for_each_match_batched(state.probe_tuples, append_match);
+  } else {
+    table.for_each_tuple_match_batched(state.probe_tuples,
+                                       [&append_match](const ProbeTuple& probe_tuple, const Tuple& build_tuple) {
+                                         append_match(probe_tuple, collect_values(build_tuple));
+                                       });
+  }
+  state.match_count = match_count;
+}
+
 //______________________________________________________________________________________
 // Replace the matches in `state` by all matches of the keys of `input` in `table`. Requires: `table` is built.
 template <typename Tuple>
@@ -281,41 +343,15 @@ void probe_chunk(const JoinTable<Tuple>& table, duckdb::DataChunk& input, std::s
                   [&state](std::size_t row_index, JoinKey key) {
                     state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
                   });
-  using Values = BasicDenseKeyTable<Tuple>::Values;
-  // Optimization E089: all lists have the same length, which is checked once per match, and `match_count` says how many
-  // matches they hold. `push_back` would check and write the size of every list.
-  // Evidence: research/experiments/089-match-lists/.
-  if (state.matched_rows.empty()) {
-    grow_match_lists(state);
-  }
-  std::size_t match_count = 0;
-  MatchSpans<Tuple> spans = get_match_spans(state);
-  const auto append_match = [&state, &match_count, &spans, join_type](const ProbeTuple& probe_tuple,
-                                                                      const Values& build_values) {
-    const auto row = static_cast<duckdb::sel_t>(probe_tuple.payload.bits);
-    // The matches of a row follow each other. A semi join returns the row once.
-    if (join_type == duckdb::JoinType::SEMI && match_count > 0 && spans.rows[match_count - 1] == row) {
-      return;
-    }
-    if (match_count == spans.rows.size()) [[unlikely]] {
-      grow_match_lists(state);
-      spans = get_match_spans(state);
-    }
-    spans.rows[match_count] = row;
-    for (const auto& [value_span, value] : std::views::zip(spans.values, build_values)) {
-      value_span[match_count] = value;
-    }
-    ++match_count;
-  };
   if (std::holds_alternative<BasicDenseKeyTable<Tuple>>(table)) {
-    std::get<BasicDenseKeyTable<Tuple>>(table).for_each_match_batched(state.probe_tuples, append_match);
+    assert(join_type != duckdb::JoinType::SEMI &&
+           "A semi join reaches a dense table through `find_unique_matches`, see `has_unique_matches`.");
+    list_matches<ListEveryMatch>(std::get<BasicDenseKeyTable<Tuple>>(table), state);
+  } else if (join_type == duckdb::JoinType::SEMI) {
+    list_matches<ListFirstMatchOfEachRow>(std::get<BasicUnchainedHashTable<Tuple>>(table), state);
   } else {
-    std::get<BasicUnchainedHashTable<Tuple>>(table).for_each_tuple_match_batched(
-        state.probe_tuples, [&append_match](const ProbeTuple& probe_tuple, const Tuple& build_tuple) {
-          append_match(probe_tuple, collect_values(build_tuple));
-        });
+    list_matches<ListEveryMatch>(std::get<BasicUnchainedHashTable<Tuple>>(table), state);
   }
-  state.match_count = match_count;
 }
 
 //______________________________________________________________________________________
