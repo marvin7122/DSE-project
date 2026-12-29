@@ -1,0 +1,169 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 6K of event 'cycles:u'
+# Event count (approx.): 2416791172
+#
+#       Period  Symbol
+# ............  ............................................................................................................................................................................................................
+#
+    1581622018  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+     107736721  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+      93893159  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, duc
+      72894394  [.] duckdb::BloomFilter::InsertHashes(duckdb::Vector const&)
+      72478497  [.] void duckdb::(anonymous namespace)::ClusteredSumOperation<duckdb::BaseSumOperation<duckdb::(anonymous namespace)::SumSetOperation, duckdb::AddToHugeint>, duckdb::(anonymous namespace)::ClusteredAddOp<
+      66938735  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot_range<dse::BasicUnchainedHashTable<dse::SizedBuildTup
+      34499695  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::collect_ranges_in_parallel(std::sp
+      21319290  [.] duckdb::BloomFilter::LookupOne(unsigned long) const
+      19810820  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, duckdb::Vector&)
+      15506811  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+      14125173  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+      11099779  [.] duckdb::Checksum(unsigned long)
+      10430812  [.] malloc
+      10114973  [k] 0xffffffff8f06ed34
+       9881422  [.] dse::KeyRange::KeyRange(std::span<dse::JoinKey const, 18446744073709551615ul>)
+       9285387  [.] _int_malloc
+       8919248  [.] _int_free
+       8555485  [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+       8066253  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::(anonymous namespace)::MinMaxState<long>, long, duckdb::(anonymous namespace)::NumericMinMaxBase<duckdb::Min> >(duckdb::Vector&, duckdb::A
+       7844705  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::(anonymous namespace)::MinMaxState<long>, long, duckdb::(anonymous namespace)::NumericMinMaxBase<duckdb::Max> >(duckdb::Vector&, duckdb::A
+       7257095  [k] 0xffffffff8f200ba0
+
+
+# Samples: 6K of event 'instructions:u'
+# Event count (approx.): 3296338889
+#
+#       Period  Symbol
+# ............  ............................................................................................................................................................................................................
+#
+    1058724410  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+     402884552  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, duc
+     357371177  [.] void duckdb::(anonymous namespace)::ClusteredSumOperation<duckdb::BaseSumOperation<duckdb::(anonymous namespace)::SumSetOperation, duckdb::AddToHugeint>, duckdb::(anonymous namespace)::ClusteredAddOp<
+     217015572  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot_range<dse::BasicUnchainedHashTable<dse::SizedBuildTup
+     183783650  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     122235757  [.] duckdb::BloomFilter::InsertHashes(duckdb::Vector const&)
+     104586314  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::collect_ranges_in_parallel(std::sp
+      75843168  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+      46638061  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, duckdb::Vector&)
+      45734587  [.] void dse::call_with_key_type<dse::write_tuple_values<dse::SizedBuildTuple<16ul, dse::JoinKey> >(duckdb::Vector const&, duckdb::SelectionVector const&, unsigned long, std::span<dse::SizedBuildTuple<16u
+      33590084  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::(anonymous namespace)::MinMaxState<long>, long, duckdb::(anonymous namespace)::NumericMinMaxBase<duckdb::Min> >(duckdb::Vector&, duckdb::A
+      31201462  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+      28790499  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::(anonymous namespace)::MinMaxState<long>, long, duckdb::(anonymous namespace)::NumericMinMaxBase<duckdb::Max> >(duckdb::Vector&, duckdb::A
+      27027379  [.] dse::KeyRange::KeyRange(std::span<dse::JoinKey const, 18446744073709551615ul>)
+      26796623  [.] duckdb_fastpforlib::internal::__fastunpack23(unsigned int const*, unsigned long*)
+      25241906  [.] duckdb::VectorOperations::Hash(duckdb::Vector const&, duckdb::Vector&, unsigned long)
+      22780835  [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+      18745147  [.] _int_free
+      15878281  [.] malloc
+      14623990  [.] duckdb::VectorCacheEntry::ResetFromCache(duckdb::Vector&)
+      13551549  [.] duckdb::Checksum(unsigned long)
+      13130728  [.] duckdb_fastpforlib::internal::__fastunpack25(unsigned int const*, unsigned long*)
+      12819608  [.] duckdb::Vector::ConstReference(duckdb::Vector const&) const
+      10947111  [.] _int_malloc
+      10302528  [.] duckdb::StringUtil::CIHash(char const*, unsigned long)
+
+
+# Samples: 5K of event 'L1-dcache-load-misses'
+# Event count (approx.): 107244545
+#
+#       Period  Symbol
+# ............  ............................................................................................................................................................................................................
+#
+      45351559  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+      13648083  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot_range<dse::BasicUnchainedHashTable<dse::SizedBuildTup
+       8176353  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, duckdb::Vector&)
+       4483514  [.] duckdb::BloomFilter::InsertHashes(duckdb::Vector const&)
+       4240673  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::collect_ranges_in_parallel(std::sp
+       3497260  [.] void duckdb::(anonymous namespace)::ClusteredSumOperation<duckdb::BaseSumOperation<duckdb::(anonymous namespace)::SumSetOperation, duckdb::AddToHugeint>, duckdb::(anonymous namespace)::ClusteredAddOp<
+       2654128  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+       2134041  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+       1930515  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, duc
+       1782472  [.] void dse::call_with_key_type<dse::write_tuple_values<dse::SizedBuildTuple<16ul, dse::JoinKey> >(duckdb::Vector const&, duckdb::SelectionVector const&, unsigned long, std::span<dse::SizedBuildTuple<16u
+       1461513  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::(anonymous namespace)::visit_key_vectors<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::push_scan_filters<dse::SizedBuildTuple<16ul, ds
+       1226810  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+       1172730  [.] __memset_avx512_unaligned_erms
+       1161528  [.] duckdb::VectorOperations::Hash(duckdb::Vector const&, duckdb::Vector&, unsigned long)
+        728270  [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+        652460  [.] duckdb::VectorCacheEntry::ResetFromCache(duckdb::Vector&)
+        539835  [.] duckdb_fastpforlib::internal::__fastunpack23(unsigned int const*, unsigned long*)
+        528058  [.] dse::KeyRange::KeyRange(std::span<dse::JoinKey const, 18446744073709551615ul>)
+        516730  [k] 0xffffffff8f200ba0
+        458130  [.] duckdb::VectorBuffer::SetVectorSize(unsigned long)
+        446271  [.] duckdb::Vector::ConstReference(duckdb::Vector const&) const
+        400432  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<int, long, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::CastParameters&)
+        336935  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<long, int, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duckdb::CastParameters&)
+
+
+# Samples: 5K of event 'cache-misses:u'
+# Event count (approx.): 39203020
+#
+#       Period  Symbol
+# ............  ............................................................................................................................................................................................................
+#
+      29266117  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+       3469757  [.] duckdb::BloomFilter::InsertHashes(duckdb::Vector const&)
+        428073  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, duckdb::Vector&)
+        315006  [.] duckdb::BloomFilter::LookupOne(unsigned long) const
+        226525  [.] pthread_mutex_unlock@@GLIBC_2.2.5
+        192455  [.] std::_Function_handler<void (unsigned long, unsigned long), dse::BasicPartitionedBuildSide<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedCollectionPolicy>::collect_ranges_in_parallel(std::sp
+        181236  [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+        164847  [.] duckdb::BitpackingScanState<long, long>::LoadGroup(unsigned long)
+        142346  [.] _int_free
+        127732  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot_range<dse::BasicUnchainedHashTable<dse::SizedBuildTup
+
+
+# Samples: 2K of event 'dTLB-load-misses'
+# Event count (approx.): 245779
+#
+#       Period  Symbol
+# ............  ............................................................................................................................................................................................................
+#
+         46597  [k] 0xffffffff8f200ba0
+         38607  [k] 0xffffffff8f06ed34
+         15349  [k] 0xffffffff8f200bb9
+         13840  [.] duckdb::BloomFilter::LookupOne(unsigned long) const
+         13801  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator
+         10830  [k] 0xffffffff8f06ed2b
+          5296  [k] 0xffffffff8f06ed28
+          4855  [.] void duckdb::AggregateExecutor::ExecuteUnaryClustered<duckdb::SumState<duckdb::hugeint_t>, long, duckdb::(anonymous namespace)::SumToHugeintOperation>(duckdb::Vector&, duckdb::AggregateInputData&, duc
+          4320  [.] _int_free
+          2867  [.] __memset_avx512_unaligned_erms
+          2681  [.] dse::PhysicalUnchainedJoin<dse::SizedBuildTuple<16ul, dse::JoinKey> >::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+          2395  [.] void duckdb::shared_ptr<duckdb::ShreddedVectorBuffer, true>::__enable_weak_this<duckdb::VectorBuffer, duckdb::ShreddedVectorBuffer, 0>(duckdb::enable_shared_from_this<duckdb::VectorBuffer> const*, duc
+          2153  [.] pthread_mutex_trylock@@GLIBC_2.34
+          1912  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+          1855  [k] 0xffffffff8f06a583
+          1841  [.] pthread_mutex_unlock@@GLIBC_2.2.5
+          1742  [.] malloc
+          1533  [.] __memmove_avx512_unaligned_erms
+          1506  [.] cfree@GLIBC_2.2.5
+          1486  [.] duckdb::VectorBuffer::SetVectorSize(unsigned long)
+          1486  [.] unlink_chunk.isra.0
+          1473  [.] void duckdb::FixedSizeScanPartial<long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, unsigned long)
+          1428  [.] memset
+          1399  [.] malloc_consolidate
+          1386  [.] dse::write_values(std::span<unsigned long const, 18446744073709551615ul>, std::optional<dse::Payload>, duckdb::Vector&)
+          1382  [k] 0xffffffff8f200bc2
+          1373  [.] _int_malloc
+          1371  [k] 0xffffffff8f200080
+          1261  [.] duckdb::ExpressionExecutor::Execute(duckdb::Expression const&, duckdb::ExpressionState*, duckdb::SelectionVector const*, unsigned long, duckdb::Vector&)
+          1181  [.] duckdb::FileBuffer::Read(duckdb::QueryContext, duckdb::FileHandle&, unsigned long)
+          1162  [.] duckdb::StringUtil::CIHash(char const*, unsigned long)
+          1149  [k] 0xffffffff8f200bac
+          1087  [.] duckdb::BloomFilter::InsertHashes(duckdb::Vector const&)
+          1043  [.] duckdb_fastpforlib::internal::__fastunpack23(unsigned int const*, unsigned long*)
+          1004  [.] __strlen_evex
+           912  [.] __pthread_clockjoin_ex
+           912  [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+           900  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+           874  [k] 0xffffffff8f06a581
+           832  [.] void dse::BasicUnchainedHashTable<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::OptimizedBuildPolicy, dse::OptimizedCollectionPolicy>::build_slot_range<dse::BasicUnchainedHashTable<dse::SizedBuildTup
+           797  [.] void dse::call_with_key_type<dse::write_tuple_values<dse::SizedBuildTuple<16ul, dse::JoinKey> >(duckdb::Vector const&, duckdb::SelectionVector const&, unsigned long, std::span<dse::SizedBuildTuple<16u
+           792  [.] duckdb::BitpackingScanState<long, long>::LoadGroup(unsigned long)
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

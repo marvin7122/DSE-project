@@ -1,0 +1,10 @@
+packed6  cycles:u               build    28.89  probe   395.41  rest   123.77
+packed6  instructions:u         build    99.63  probe   264.68  rest   365.75
+packed6  L1-dcache-load-misses  build     5.95  probe    11.34  rest     7.10
+packed6  cache-misses:u         build     0.08  probe     7.32  rest     1.23
+packed6  dTLB-load-misses       build     0.00  probe     0.00  rest     0.05
+e113-f3  cycles:u               build    31.91  probe   448.76  rest   118.95
+e113-f3  instructions:u         build   102.87  probe   264.47  rest   349.22
+e113-f3  L1-dcache-load-misses  build     5.89  probe    11.48  rest     7.19
+e113-f3  cache-misses:u         build     0.08  probe     7.40  rest     1.11
+e113-f3  dTLB-load-misses       build     0.00  probe     0.01  rest     0.09
