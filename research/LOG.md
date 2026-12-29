@@ -638,5 +638,7 @@ out of it should not contain the test. `experiments/113-filter-repaired/`.
 Idea 68. Queries 9 and 20 take 0.788 and 0.765 of the baseline's time with 1 thread and 0.869 and 0.819 of the control's
 with 16; TPC-H total 0.966 and 0.973; no result differs under ASan, UBSan and TSan. Rejected because query 4, which has
 no such join, is 1.037 against the control with 16 threads (limit 1.03): a 27 ms query with a 1 ms timer, 1.000 against
-the baseline in the judged run; a later 12-round repeat outside the rules gave 1.067 with no more instructions. Lesson: a ratio limit for a short query must not be smaller than one timer step.
+the baseline in the judged run; a later 12-round repeat outside the rules gave 1.067 with no more instructions.
+Rounds of query 4 vary from 25 to 40 ms even for a copy of the baseline, so the data neither shows nor excludes a 3 % loss.
+Lesson: before a ratio limit is set for a short query, check that its spread and the timer can resolve that limit.
 `experiments/114-composite-key-filter/`.

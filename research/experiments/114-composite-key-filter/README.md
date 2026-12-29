@@ -72,6 +72,12 @@ packed6 30.0 ms, control 30.0, the three layouts 32.0, 32.0 and 30.5; per layout
 query executes the same number of instructions as before or fewer (`instructions.csv` 0.999, `instructions-final.csv`
 0.970), so the difference is not more work; code layout or noise is likely, but this was not shown.
 
+**How far the data resolves query 4** (added in the review, from the same files): the median per process start varies from
+25 to 40 ms between the 12 rounds of the repeat, and from 26 to 40 ms for `packed6-control` alone, a copy of the
+baseline. New against old (median of the three layout medians each) is 1.067 with a 95 % bootstrap interval of 0.92 to
+1.13; the judged run gives 1.018, 0.93 to 1.17. The data neither shows nor excludes a loss of 3 %. This does not change
+the verdict; a new experiment has to lower the spread first.
+
 Screen (layout 1, 3 rounds, 1 thread): query 9 0.782, query 20 0.766, total 0.962.
 
 The gain is larger than the bound of E112 (query 9 -6.8 %, query 20 -14 %): the bound was a query rewrite, which pays
