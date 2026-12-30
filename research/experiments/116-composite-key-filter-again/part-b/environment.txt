@@ -1,0 +1,11 @@
+2026-12-29T19:10:30+00:00
+6.8.0-151-generic
+/sys/kernel/mm/transparent_hugepage/enabled:always [madvise] never
+/sys/kernel/mm/transparent_hugepage/defrag:always defer defer+madvise [madvise] never
+50388e55cd4a08d990b0c7113a53cfc39d3b08c539135e9b2804a3007d138dc4  packed7
+efbe90115f63e5d0599dfce9b3b7a0387a6aba048078729297c31d35c3fdbcd0  e116-base2
+42c124c42f2b7c03c1859fb2979f2c15e9768b7cf480d62c6c975351a96c417c  e116-base3
+314bbf72689510a8f606de0ca4224637da3bc70b0b03a657561d4ea73642c9ad  e116-f1
+c6b100af69a868c0dbdb2b1ac1ecfe0d05abd86a803dded5e94dd1e708a60b24  e116-f2
+ae113c843e5d7c41c62cbc00b4dc5cac9a4ad348b06a1fffeb8ab73bc92d064a  e116-f3
+50388e55cd4a08d990b0c7113a53cfc39d3b08c539135e9b2804a3007d138dc4  packed7-control

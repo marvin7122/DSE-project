@@ -1,0 +1,31 @@
+rule 3, TPC-H total against packed7 (limit 1.00)
+  1 threads: layouts [0.9631, 0.9659, 0.9673], median 0.9659 holds
+  16 threads: layouts [0.9784, 0.9753, 0.9808], median 0.9784 holds
+rule 4, shapes: median of the new layouts / median of the old layouts (limit 1.015 and 1.03)
+   1 dense_duplicates             0.9998 holds
+   1 dense_orders_three_columns   1.0020 holds
+   1 dense_skewed                 1.0041 holds
+   1 dense_three_columns          1.0003 holds
+   1 sparse_duplicates            1.0004 holds
+   1 sparse_one_column            0.9999 holds
+   1 sparse_one_null              0.9996 holds
+   1 sparse_ten_percent_match     1.0038 holds
+   1 sparse_text                  0.9978 holds
+   1 sparse_three_columns         1.0001 holds
+  16 dense_duplicates             0.9975 holds
+  16 dense_orders_three_columns   0.9950 holds
+  16 dense_skewed                 0.9911 holds
+  16 dense_three_columns          1.0004 holds
+  16 sparse_duplicates            1.0051 holds
+  16 sparse_one_column            0.9987 holds
+  16 sparse_one_null              1.0007 holds
+  16 sparse_ten_percent_match     1.0000 holds
+  16 sparse_text                  1.0020 holds
+  16 sparse_three_columns         1.0031 holds
+  largest with 1: 1.0041 dense_skewed
+  largest with 16: 1.0051 sparse_duplicates
+rule 5, peak memory new / old with the same padding (limit 1.04)
+  q9  1 threads: [1.0012, 1.0002, 1.0001] holds
+  q9 16 threads: [1.0002, 1.0005, 1.0005] holds
+  q20  1 threads: [0.9961, 0.9985, 0.9987] holds
+  q20 16 threads: [0.9964, 0.9969, 0.997] holds
