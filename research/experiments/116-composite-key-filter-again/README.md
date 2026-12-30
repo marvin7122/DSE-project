@@ -109,6 +109,9 @@ E115's source (f6dace4) was kept after the rules above were committed. Before th
 `make lint` does not cover `duckdb_extension/`, so clang-tidy also ran on `scan_filters.cpp` and both join operators,
 for f6dace4 and for the combined source: no finding in either (a planted violation is reported).
 
+On `main` the commits have other hashes, because they were moved onto the published history: 8fef2af (dd28a71) and
+72bf78b (841cb21), and d58a0bf for f6dace4.
+
 E114's verdict stays: it compared with a control under its own committed rule. The gate pairs each start of a candidate
 with a start of the baseline next to it and says what it can resolve; with it query 4 is within its limit.
 
