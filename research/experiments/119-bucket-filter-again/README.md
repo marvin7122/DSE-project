@@ -1,6 +1,9 @@
 # E119: E113's filter in front of the bucket table, on top of the compile-time join type
 
-**State: prepared, not timed.** The question, expectations and rules below were committed before any time measurement.
+**Verdict: rejected by rule in stage 1.** With 16 threads one case with few matches and one other case are over their case limits (1.036 and 1.079 of the
+baseline); every other rule of stage 1 holds, and stage 2 was not run. In the second case a byte-identical copy of the baseline was itself at 1.038, so the
+rule could not resolve that case against its limit of 1.05. The source (branch `exp/e119-bucket-filter-again`) is not merged. The question, expectations and
+rules below were committed before the first time measurement.
 
 ## Question
 
@@ -81,3 +84,43 @@ Before the timing (`raw/prepare.sh`, `raw/prepare.log`):
   search and no test was added. The candidate passes all 410.
 - Instructions and cycles of the gate before timing, on the new base: `sparse_duplicates` 0.968 and 0.996, `dense_duplicates` 0.974 and 1.013,
   `dense_skewed` 0.974 and 0.975, `sparse_ten_percent_match` 0.881 and 0.587 (`raw/counts-rebased.log`).
+
+## Stage 1: failed
+
+`raw/stage1.sh`, `raw/results/`, `raw/result-stage1.txt`; 4 rounds and 3 memory rounds complete (4,608 and 576 rows), all 128 checked results match DuckDB.
+
+| rule | limit | copy of the baseline | candidate |
+|---|---|---|---|
+| (a) geometric mean, 1 / 16 threads | 0.90 | 1.001 / 0.984 | 0.766 / 0.802 |
+| (a) cases over 1.03 | 0 | 0 / 0 | 0 / **1** |
+| (b) geometric mean, 1 / 16 threads | 1.02 | 0.999 / 1.005 | 0.991 / 0.987 |
+| (b) cases over 1.05 | 0 | 0 / 0 | 0 / **1** |
+| (c) largest peak memory ratio | 1.04 | 1.004 | 1.013 |
+
+The two cases, both with 16 threads; ratios to the baseline and the medians of the four rounds in ms:
+
+| case | candidate | copy | baseline rounds | candidate rounds |
+|---|---|---|---|---|
+| narrow, 2^18 buckets, 629,145 rows, no match (a, limit 1.03) | 1.036 | 0.976 | 15.6 16.3 17.5 16.7 | 16.0 17.8 18.7 15.2 |
+| wide, 2^18 buckets, 251,658 rows, all match (b, limit 1.05) | 1.079 | **1.038** | 31.6 34.2 31.9 33.6 | 34.9 33.1 36.1 37.4 |
+
+Both are probes of a few tens of milliseconds whose rounds overlap. In the second, the byte-identical copy of the baseline was 3.8 % slower than the
+baseline, so a limit of 5 % could not be resolved there. That explains the rejection; it does not overturn it: the rules judge the measured values, and no
+rule changes after the timing.
+
+`sparse_ten_percent_match` takes 0.540 / 0.670 of the baseline's time (1 / 16 threads), `sparse_duplicates`, which failed E113, 0.995 / 0.992, TPC-H Q9
+0.995 / 0.976 and Q20 0.995 / 0.952.
+
+Against the expectations: (a) was expected at 0.50 / 0.60 and is 0.766 / 0.802; (b) 0.991 / 0.987 and memory 1.3 % are as expected. The expected failure was a
+case of (b) with 16 threads among the 16 MiB builds, and one of the two is that.
+
+## Correctness
+
+The mutant fails 11 of the comparisons and the candidate passes all 410 (`raw/prepare.log`). The daily gate passed. `extension_bench.cpp` compiles against the
+system's Google Benchmark; the server cannot download the version that CodSpeed uses. The runs under ASan, UBSan and TSan (`raw/checks.sh`) were stopped
+when the change was rejected, during their first build, so there is no result.
+
+## Verdict
+
+Rules (a) and (b) of stage 1 each have one case over its limit: the change is rejected.
+

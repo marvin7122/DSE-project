@@ -667,3 +667,12 @@ whose time stays noisy, and starts beside foreign computing repeated (our own lo
 of drawn evaluations object anywhere, but from the rounds that led to the extended form, not from a fresh run; a slowed probe was caught at 4 % or more with
 the first form, smaller losses are not proven to be caught. Under this rule the source of E115 (`f6dace4`, unchanged) is kept: `sparse_duplicates` -8.8 % with 1
 thread, -4.3 % with 16, TPC-H 0.997 and 0.992, no query over its limit. `experiments/117-query-gate/`.
+
+## E119 E113's filter on the compile-time join type (2026-12-30): rejected by two cases of stage 1
+
+The loss that rejected E113 is gone: with `f6dace4` the match loops compile to the same code with and without the filter, and `sparse_duplicates` takes 0.995
+of the baseline's time. Few matches: geometric mean 0.766 / 0.802 (1 / 16 threads), `sparse_ten_percent_match` 0.54 / 0.67. Rejected because two builds of
+15 to 35 ms with 16 threads are over their case limits (1.036 for 1.03, 1.079 for 1.05); in the second the byte-identical copy of the baseline was itself at
+1.038, so the rule could not resolve it. Lesson, again: check that a per-case limit is wider than the copy's spread before using it.
+`experiments/119-bucket-filter-again/`.
+

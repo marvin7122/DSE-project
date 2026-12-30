@@ -1,0 +1,17 @@
+query,unchained,repetition,seconds
+tpch9,true,0,1.229
+tpch9,false,0,1.594
+tpch9,true,1,0.653
+tpch9,false,1,1.600
+tpch9,true,2,0.646
+tpch9,false,2,1.625
+tpch9,true,3,0.655
+tpch9,false,3,1.627
+tpch20,true,0,0.369
+tpch20,false,0,0.365
+tpch20,true,1,0.279
+tpch20,false,1,0.360
+tpch20,true,2,0.279
+tpch20,false,2,0.359
+tpch20,true,3,0.281
+tpch20,false,3,0.358
