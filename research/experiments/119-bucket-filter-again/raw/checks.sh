@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# E119, on the server in ~/autoresearch/duckdb, each part from a source copy of its own and under the build lock: a
-# mutant whose filtered search finds nothing, which the comparisons must report; the comparisons with DuckDB under
+# E119, on the server in ~/autoresearch/duckdb, each part from a source copy of its own and under the build lock:
+# the comparisons with DuckDB under
 # AddressSanitizer, UndefinedBehaviorSanitizer and assertions; then under ThreadSanitizer with a control that it must
 # report. The builds are removed at the end of each part, because the disk is full.
 cd ~/autoresearch/duckdb
@@ -23,16 +23,6 @@ compare() { # <purpose> <output>
   $e/project-$1/duckdb_extension/test/compare_joins.sh $e/build-$1/duckdb $work > $2 2>&1
   rm -rf $work
 }
-
-flock 9
-copy_project mutant $e/v-cand
-f=$e/project-mutant/src/bucket_table.h
-sed -i 's/static_cast<std::size_t>(filters_.could_contain(first_buckets\[step_index\], tags\[step_index\]));/0;/' $f
-! grep -q "filters_.could_contain" $f || { echo "MUTANT NOT CHANGED"; exit 1; }
-build_in mutant -DCMAKE_BUILD_TYPE=Release
-compare mutant $r/mutant.txt
-echo "mutant, failures must be above 0: $(grep -c FAILED $r/mutant.txt)"
-rm -rf $e/build-mutant; flock -u 9; sleep 5
 
 flock 9
 copy_project check $e/v-cand

@@ -1,0 +1,13 @@
+duckdb-mutant: 11 failures, 399 ok, 11 FAILED lines
+built e119-r1 2ef9d173f4ebf32a
+built e119-r2 6fefb0eec03144c4
+built e119-r3 3e6063d7c5b75a40
+e119-r1: 0 failures, 410 ok, 0 FAILED lines
+dense_duplicates cycles:u 1.0131
+dense_duplicates instructions:u 0.9740
+dense_skewed cycles:u 0.9753
+dense_skewed instructions:u 0.9736
+sparse_duplicates cycles:u 0.9962
+sparse_duplicates instructions:u 0.9677
+sparse_ten_percent_match cycles:u 0.5865
+sparse_ten_percent_match instructions:u 0.8808

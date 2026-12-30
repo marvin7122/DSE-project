@@ -65,3 +65,19 @@ All hold: the change is kept. Otherwise it is rejected. No rule or verdict chang
   `sparse_one_null` about 1 % faster.
 - TPC-H total 0.98 to 0.99; no query over its limit.
 - **Most likely to fail:** one case of (b) with 16 threads among the 16 MiB builds, or one short TPC-H query with 16 threads.
+
+## Amendment before the timing: the baseline includes E116
+
+E116 was kept after the rules above were committed. Before the first timing, only the baseline changes:
+
+- Baseline: `main` with `f6dace4` and E116's two commits (`dd28a71`, `841cb21`), in the three code layouts that E116 measured (`e116-f1`, `e116-f2`,
+  `e116-f3`; their source copy equals this base in all 83 files of `src/` and `duckdb_extension/`). They take the place of `e115-final`, `e115-new2` and
+  `e115-new3`, and `e116-f1` is the baseline of stage 1 with its copy as control. The candidate is E113's source on the same base, layouts `e119-r1` to `r3`.
+- Every rule, limit and the gate's plan stay as they are.
+
+Before the timing (`raw/prepare.sh`, `raw/prepare.log`):
+
+- The mutant whose filtered search finds nothing fails 11 comparisons with DuckDB (joins with several key columns), so the comparisons reach the filtered
+  search and no test was added. The candidate passes all 410.
+- Instructions and cycles of the gate before timing, on the new base: `sparse_duplicates` 0.968 and 0.996, `dense_duplicates` 0.974 and 1.013,
+  `dense_skewed` 0.974 and 0.975, `sparse_ten_percent_match` 0.881 and 0.587 (`raw/counts-rebased.log`).

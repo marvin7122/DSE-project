@@ -6,8 +6,8 @@ import sys
 
 # E119 stage 1: analyze.py <results/e119>. Prints the ratios to the baseline and applies rules (a) to (c) of the README.
 directory = sys.argv[1]
-BASELINE, CONTROL = "e115-final", "e119-control"
-VARIANTS = ["e119-cand"]
+BASELINE, CONTROL = "e116-f1", "e119-control"
+VARIANTS = ["e119-r1"]
 REFERENCES = []
 times = {}  # times[group, case][binary] = the counted executions, or the round medians.
 for row in csv.DictReader(open(directory + "/times.csv")):
