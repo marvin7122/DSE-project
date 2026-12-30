@@ -1,0 +1,417 @@
+┌───────────────┐
+│ setseed(0.42) │
+│    "null"     │
+├───────────────┤
+│ NULL          │
+└───────────────┘
+ok aggregate-clustered_keys, 1 threads, 1 new operators, 150000 rows
+ok aggregate-clustered_keys, 8 threads, 1 new operators, 150000 rows
+ok aggregate-decimals, 1 threads, 1 new operators, 150000 rows
+ok aggregate-decimals, 8 threads, 1 new operators, 150000 rows
+ok aggregate-distinct_values, 1 threads, 1 new operators, 400000 rows
+ok aggregate-distinct_values, 8 threads, 1 new operators, 400000 rows
+ok aggregate-empty_input, 1 threads, 0 new operators, 0 rows
+ok aggregate-empty_input, 8 threads, 0 new operators, 0 rows
+ok aggregate-few_groups, 1 threads, 0 new operators, 100 rows
+ok aggregate-few_groups, 8 threads, 0 new operators, 100 rows
+ok aggregate-filtered_groups, 1 threads, 1 new operators, 8431 rows
+ok aggregate-filtered_groups, 8 threads, 1 new operators, 8431 rows
+ok aggregate-filtered_input, 1 threads, 0 new operators, 116187 rows
+ok aggregate-filtered_input, 8 threads, 0 new operators, 116187 rows
+ok aggregate-filter_clause, 1 threads, 0 new operators, 400000 rows
+ok aggregate-filter_clause, 8 threads, 0 new operators, 400000 rows
+ok aggregate-join_above, 1 threads, 1 new operators, 1 rows
+ok aggregate-join_above, 8 threads, 1 new operators, 1 rows
+ok aggregate-join_below, 1 threads, 1 new operators, 192293 rows
+ok aggregate-join_below, 8 threads, 1 new operators, 192293 rows
+ok aggregate-keys_in_small_range, 1 threads, 0 new operators, 59890 rows
+ok aggregate-keys_in_small_range, 8 threads, 0 new operators, 59890 rows
+ok aggregate-key_only, 1 threads, 1 new operators, 400000 rows
+ok aggregate-key_only, 8 threads, 1 new operators, 400000 rows
+ok aggregate-large_sums, 1 threads, 1 new operators, 150000 rows
+ok aggregate-large_sums, 8 threads, 1 new operators, 150000 rows
+ok aggregate-long_runs, 1 threads, 1 new operators, 100001 rows
+ok aggregate-long_runs, 8 threads, 1 new operators, 100001 rows
+ok aggregate-negative_keys, 1 threads, 1 new operators, 400000 rows
+ok aggregate-negative_keys, 8 threads, 1 new operators, 400000 rows
+ok aggregate-nullable_values, 1 threads, 1 new operators, 200000 rows
+ok aggregate-nullable_values, 8 threads, 1 new operators, 200000 rows
+ok aggregate-only_null_groups, 1 threads, 1 new operators, 150000 rows
+ok aggregate-only_null_groups, 8 threads, 1 new operators, 150000 rows
+ok aggregate-other_functions, 1 threads, 0 new operators, 400000 rows
+ok aggregate-other_functions, 8 threads, 0 new operators, 400000 rows
+ok aggregate-overflowing_sums, 1 threads, 1 new operators, 100000 rows
+ok aggregate-overflowing_sums, 8 threads, 1 new operators, 100000 rows
+ok aggregate-random_keys, 1 threads, 1 new operators, 59890 rows
+ok aggregate-random_keys, 8 threads, 1 new operators, 59890 rows
+ok aggregate-sparse_keys, 1 threads, 0 new operators, 900000 rows
+ok aggregate-sparse_keys, 8 threads, 0 new operators, 900000 rows
+ok aggregate-too_many_possible_keys, 1 threads, 0 new operators, 200000 rows
+ok aggregate-too_many_possible_keys, 8 threads, 0 new operators, 200000 rows
+ok aggregate-tpch1, 1 threads, 0 new operators, 4 rows
+ok aggregate-tpch1, 8 threads, 0 new operators, 4 rows
+ok aggregate-tpch2, 1 threads, 0 new operators, 44 rows
+ok aggregate-tpch2, 8 threads, 0 new operators, 44 rows
+ok aggregate-tpch3, 1 threads, 0 new operators, 10 rows
+ok aggregate-tpch3, 8 threads, 0 new operators, 10 rows
+ok aggregate-tpch4, 1 threads, 0 new operators, 5 rows
+ok aggregate-tpch4, 8 threads, 0 new operators, 5 rows
+ok aggregate-tpch5, 1 threads, 0 new operators, 5 rows
+ok aggregate-tpch5, 8 threads, 0 new operators, 5 rows
+ok aggregate-tpch6, 1 threads, 0 new operators, 1 rows
+ok aggregate-tpch6, 8 threads, 0 new operators, 1 rows
+ok aggregate-tpch7, 1 threads, 0 new operators, 4 rows
+ok aggregate-tpch7, 8 threads, 0 new operators, 4 rows
+ok aggregate-tpch8, 1 threads, 0 new operators, 2 rows
+ok aggregate-tpch8, 8 threads, 0 new operators, 2 rows
+ok aggregate-tpch9, 1 threads, 0 new operators, 175 rows
+ok aggregate-tpch9, 8 threads, 0 new operators, 175 rows
+ok aggregate-tpch10, 1 threads, 0 new operators, 20 rows
+ok aggregate-tpch10, 8 threads, 0 new operators, 20 rows
+ok aggregate-tpch11, 1 threads, 0 new operators, 2541 rows
+ok aggregate-tpch11, 8 threads, 0 new operators, 2541 rows
+ok aggregate-tpch12, 1 threads, 0 new operators, 2 rows
+ok aggregate-tpch12, 8 threads, 0 new operators, 2 rows
+ok aggregate-tpch13, 1 threads, 0 new operators, 37 rows
+ok aggregate-tpch13, 8 threads, 0 new operators, 37 rows
+ok aggregate-tpch14, 1 threads, 0 new operators, 1 rows
+ok aggregate-tpch14, 8 threads, 0 new operators, 1 rows
+ok aggregate-tpch15, 1 threads, 0 new operators, 1 rows
+ok aggregate-tpch15, 8 threads, 0 new operators, 1 rows
+ok aggregate-tpch16, 1 threads, 0 new operators, 2762 rows
+ok aggregate-tpch16, 8 threads, 0 new operators, 2762 rows
+ok aggregate-tpch17, 1 threads, 0 new operators, 1 rows
+ok aggregate-tpch17, 8 threads, 0 new operators, 1 rows
+ok aggregate-tpch18, 1 threads, 1 new operators, 5 rows
+ok aggregate-tpch18, 8 threads, 1 new operators, 5 rows
+ok aggregate-tpch19, 1 threads, 0 new operators, 1 rows
+ok aggregate-tpch19, 8 threads, 0 new operators, 1 rows
+ok aggregate-tpch20, 1 threads, 0 new operators, 9 rows
+ok aggregate-tpch20, 8 threads, 0 new operators, 9 rows
+ok aggregate-tpch21, 1 threads, 0 new operators, 47 rows
+ok aggregate-tpch21, 8 threads, 0 new operators, 47 rows
+ok aggregate-tpch22, 1 threads, 0 new operators, 7 rows
+ok aggregate-tpch22, 8 threads, 0 new operators, 7 rows
+ok aggregate-two_aggregates, 1 threads, 2 new operators, 37 rows
+ok aggregate-two_aggregates, 8 threads, 2 new operators, 37 rows
+ok aggregate-two_keys, 1 threads, 0 new operators, 400000 rows
+ok aggregate-two_keys, 8 threads, 0 new operators, 400000 rows
+ok change-own_insert_dense, 1 threads, 0 new operators
+ok change-own_insert_dense, 8 threads, 0 new operators
+ok change-own_insert_packed, 1 threads, 1 new operators
+ok change-own_insert_packed, 8 threads, 1 new operators
+ok change-own_insert_two_keys, 1 threads, 0 new operators
+ok change-own_insert_two_keys, 8 threads, 0 new operators
+ok change-own_update_packed, 1 threads, 1 new operators
+ok change-own_update_packed, 8 threads, 1 new operators
+ok change-prepared_dense, 1 threads, 1 new operators
+ok change-prepared_dense, 8 threads, 1 new operators
+ok change-prepared_packed, 1 threads, 1 new operators
+ok change-prepared_packed, 8 threads, 1 new operators
+ok change-prepared_two_keys, 1 threads, 1 new operators
+ok change-prepared_two_keys, 8 threads, 1 new operators
+ok change-uncommitted_packed, 1 threads, 1 new operators
+ok change-uncommitted_packed, 8 threads, 1 new operators
+ok change-uncommitted_two_keys, 1 threads, 1 new operators
+ok change-uncommitted_two_keys, 8 threads, 1 new operators
+ok join-bloom_filter, 1 threads, 1 new operators, 1 rows
+ok join-bloom_filter, 8 threads, 1 new operators, 1 rows
+ok join-build_key_between_columns, 1 threads, 1 new operators, 361080 rows
+ok join-build_key_between_columns, 8 threads, 1 new operators, 361080 rows
+ok join-build_key_only, 1 threads, 1 new operators, 361080 rows
+ok join-build_key_only, 8 threads, 1 new operators, 361080 rows
+ok join-count, 1 threads, 1 new operators, 1 rows
+ok join-count, 8 threads, 1 new operators, 1 rows
+ok join-date, 1 threads, 1 new operators, 1 rows
+ok join-date, 8 threads, 1 new operators, 1 rows
+ok join-empty_side, 1 threads, 1 new operators, 1 rows
+ok join-empty_side, 8 threads, 1 new operators, 1 rows
+ok join-filter-anti_join, 1 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-anti_join, 8 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-bloom_filter_column, 1 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-bloom_filter_column, 8 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-build_keys_all_null, 1 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-build_keys_all_null, 8 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-cast_of_the_probe_keys, 1 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-cast_of_the_probe_keys, 8 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-dense_columns_without_filter, 1 threads, 1 new operators, 1 rows, 0 filters
+ok join-filter-dense_columns_without_filter, 8 threads, 1 new operators, 1 rows, 0 filters
+ok join-filter-dense_column_without_filter, 1 threads, 1 new operators, 1 rows, 1 filters
+ok join-filter-dense_column_without_filter, 8 threads, 1 new operators, 1 rows, 1 filters
+ok join-filter-empty_build_side, 1 threads, 1 new operators, 1 rows, 0 filters
+ok join-filter-empty_build_side, 8 threads, 1 new operators, 1 rows, 0 filters
+ok join-filter-equal_and_less, 1 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-equal_and_less, 8 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-equal_and_not_distinct_from, 1 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-equal_and_not_distinct_from, 8 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-left_join, 1 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-left_join, 8 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-not_distinct_from, 1 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-not_distinct_from, 8 threads, 0 new operators, 1 rows, 0 filters
+ok join-filter-semi_join, 1 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-semi_join, 8 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-signed_and_unsigned, 1 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-signed_and_unsigned, 8 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-single_value_column, 1 threads, 1 new operators, 1 rows, 1 filters
+ok join-filter-single_value_column, 8 threads, 1 new operators, 1 rows, 1 filters
+ok join-filter-three_columns, 1 threads, 1 new operators, 1 rows, 3 filters
+ok join-filter-three_columns, 8 threads, 1 new operators, 1 rows, 3 filters
+ok join-filter-try_cast_of_the_probe_keys, 1 threads, 1 new operators, 1 rows, 1 filters
+ok join-filter-try_cast_of_the_probe_keys, 8 threads, 1 new operators, 1 rows, 1 filters
+ok join-filter-two_columns, 1 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-two_columns, 8 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-two_columns_rows, 1 threads, 1 new operators, 1382 rows, 2 filters
+ok join-filter-two_columns_rows, 8 threads, 1 new operators, 1382 rows, 2 filters
+ok join-filter-two_conditions_on_one_column, 1 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-two_conditions_on_one_column, 8 threads, 1 new operators, 1 rows, 2 filters
+ok join-filter-two_joins_on_one_scan, 1 threads, 2 new operators, 1 rows, 3 filters
+ok join-filter-two_joins_on_one_scan, 8 threads, 2 new operators, 1 rows, 3 filters
+ok join-int8, 1 threads, 1 new operators, 1 rows
+ok join-int8, 8 threads, 1 new operators, 1 rows
+ok join-int16, 1 threads, 1 new operators, 1 rows
+ok join-int16, 8 threads, 1 new operators, 1 rows
+ok join-int32, 1 threads, 1 new operators, 1 rows
+ok join-int32, 8 threads, 1 new operators, 1 rows
+ok join-int128_not_replaced, 1 threads, 0 new operators, 1 rows
+ok join-int128_not_replaced, 8 threads, 0 new operators, 1 rows
+ok join-large_build, 1 threads, 1 new operators, 1 rows
+ok join-large_build, 8 threads, 1 new operators, 1 rows
+ok join-large_build_without_rows, 1 threads, 1 new operators, 1 rows
+ok join-large_build_without_rows, 8 threads, 1 new operators, 1 rows
+ok join-left_join_not_replaced, 1 threads, 0 new operators, 1 rows
+ok join-left_join_not_replaced, 8 threads, 0 new operators, 1 rows
+ok join-limit_stops_early, 1 threads, 1 new operators, 1 rows
+ok join-limit_stops_early, 8 threads, 1 new operators, 1 rows
+ok join-many_matches, 1 threads, 1 new operators, 1 rows
+ok join-many_matches, 8 threads, 1 new operators, 1 rows
+ok join-no_build_column, 1 threads, 1 new operators, 1 rows
+ok join-no_build_column, 8 threads, 1 new operators, 1 rows
+ok join-packed_computed_values, 1 threads, 1 new operators, 1 rows
+ok join-packed_computed_values, 8 threads, 1 new operators, 1 rows
+ok join-packed_ends_of_bigint, 1 threads, 1 new operators, 1 rows
+ok join-packed_ends_of_bigint, 8 threads, 1 new operators, 1 rows
+ok join-packed_filtered_build, 1 threads, 1 new operators, 1 rows
+ok join-packed_filtered_build, 8 threads, 1 new operators, 1 rows
+ok join-packed_full_range, 1 threads, 1 new operators, 1 rows
+ok join-packed_full_range, 8 threads, 1 new operators, 1 rows
+ok join-packed_full_unsigned, 1 threads, 1 new operators, 1 rows
+ok join-packed_full_unsigned, 8 threads, 1 new operators, 1 rows
+ok join-packed_group_keys, 1 threads, 1 new operators, 1 rows
+ok join-packed_group_keys, 8 threads, 1 new operators, 1 rows
+ok join-packed_int_date, 1 threads, 1 new operators, 1 rows
+ok join-packed_int_date, 8 threads, 1 new operators, 1 rows
+ok join-packed_null_below_build, 1 threads, 1 new operators, 1 rows
+ok join-packed_null_below_build, 8 threads, 1 new operators, 1 rows
+ok join-packed_one_and_only_null, 1 threads, 1 new operators, 1 rows
+ok join-packed_one_and_only_null, 8 threads, 1 new operators, 1 rows
+ok join-packed_one_nullable_column, 1 threads, 1 new operators, 1 rows
+ok join-packed_one_nullable_column, 8 threads, 1 new operators, 1 rows
+ok join-packed_rare_null, 1 threads, 1 new operators, 1 rows
+ok join-packed_rare_null, 8 threads, 1 new operators, 1 rows
+ok join-packed_rows_in_order, 1 threads, 1 new operators, 19002 rows
+ok join-packed_rows_in_order, 8 threads, 1 new operators, 19002 rows
+ok join-packed_small_types, 1 threads, 1 new operators, 1 rows
+ok join-packed_small_types, 8 threads, 1 new operators, 1 rows
+ok join-packed_two_keys, 1 threads, 1 new operators, 1 rows
+ok join-packed_two_keys, 8 threads, 1 new operators, 1 rows
+ok join-packed_unsigned, 1 threads, 1 new operators, 1 rows
+ok join-packed_unsigned, 8 threads, 1 new operators, 1 rows
+ok join-packed_without_nulls, 1 threads, 1 new operators, 1 rows
+ok join-packed_without_nulls, 8 threads, 1 new operators, 1 rows
+ok join-packed_with_nulls, 1 threads, 1 new operators, 1 rows
+ok join-packed_with_nulls, 8 threads, 1 new operators, 1 rows
+ok join-right_anti, 1 threads, 1 new operators, 1 rows
+ok join-right_anti, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_difference_first, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_difference_first, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_different, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_different, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_distinct, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_distinct, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_null_equal, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_null_equal, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_null_equal_different, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_null_equal_different, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_null_equal_distinct, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_null_equal_distinct, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_sparse, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_sparse, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_sparse_unique, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_sparse_unique, 8 threads, 1 new operators, 1 rows
+ok join-right_anti_text_different, 1 threads, 1 new operators, 1 rows
+ok join-right_anti_text_different, 8 threads, 1 new operators, 1 rows
+ok join-right_semi, 1 threads, 1 new operators, 1 rows
+ok join-right_semi, 8 threads, 1 new operators, 1 rows
+ok join-right_semi_different, 1 threads, 1 new operators, 1 rows
+ok join-right_semi_different, 8 threads, 1 new operators, 1 rows
+ok join-right_semi_distinct, 1 threads, 1 new operators, 1 rows
+ok join-right_semi_distinct, 8 threads, 1 new operators, 1 rows
+ok join-right_semi_null_equal, 1 threads, 1 new operators, 1 rows
+ok join-right_semi_null_equal, 8 threads, 1 new operators, 1 rows
+ok join-right_semi_null_equal_different, 1 threads, 1 new operators, 1 rows
+ok join-right_semi_null_equal_different, 8 threads, 1 new operators, 1 rows
+ok join-right_semi_null_equal_distinct, 1 threads, 1 new operators, 1 rows
+ok join-right_semi_null_equal_distinct, 8 threads, 1 new operators, 1 rows
+ok join-right_semi_sparse, 1 threads, 1 new operators, 1 rows
+ok join-right_semi_sparse, 8 threads, 1 new operators, 1 rows
+ok join-right_semi_text, 1 threads, 1 new operators, 1 rows
+ok join-right_semi_text, 8 threads, 1 new operators, 1 rows
+ok join-rows, 1 threads, 1 new operators, 361080 rows
+ok join-rows, 8 threads, 1 new operators, 361080 rows
+ok join-semi_dense_duplicates, 1 threads, 1 new operators, 1 rows
+ok join-semi_dense_duplicates, 8 threads, 1 new operators, 1 rows
+ok join-semi_empty_side, 1 threads, 1 new operators, 1 rows
+ok join-semi_empty_side, 8 threads, 1 new operators, 1 rows
+ok join-semi_many_duplicates, 1 threads, 1 new operators, 1 rows
+ok join-semi_many_duplicates, 8 threads, 1 new operators, 1 rows
+ok join-semi_no_free_key, 1 threads, 1 new operators, 1 rows
+ok join-semi_no_free_key, 8 threads, 1 new operators, 1 rows
+ok join-semi_sparse_duplicates, 1 threads, 1 new operators, 1 rows
+ok join-semi_sparse_duplicates, 8 threads, 1 new operators, 1 rows
+ok join-semi_two_keys, 1 threads, 1 new operators, 1 rows
+ok join-semi_two_keys, 8 threads, 1 new operators, 1 rows
+ok join-text_and_key, 1 threads, 1 new operators, 1 rows
+ok join-text_and_key, 8 threads, 1 new operators, 1 rows
+ok join-text_and_number, 1 threads, 1 new operators, 1 rows
+ok join-text_and_number, 8 threads, 1 new operators, 1 rows
+ok join-text_blob, 1 threads, 1 new operators, 1 rows
+ok join-text_blob, 8 threads, 1 new operators, 1 rows
+ok join-text_empty_and_null, 1 threads, 1 new operators, 1 rows
+ok join-text_empty_and_null, 8 threads, 1 new operators, 1 rows
+ok join-text_long, 1 threads, 1 new operators, 1 rows
+ok join-text_long, 8 threads, 1 new operators, 1 rows
+ok join-text_many_duplicates, 1 threads, 1 new operators, 1 rows
+ok join-text_many_duplicates, 8 threads, 1 new operators, 1 rows
+ok join-text_mixed, 1 threads, 1 new operators, 1 rows
+ok join-text_mixed, 8 threads, 1 new operators, 1 rows
+ok join-text_null_and_number_null, 1 threads, 1 new operators, 1 rows
+ok join-text_null_and_number_null, 8 threads, 1 new operators, 1 rows
+ok join-text_semi, 1 threads, 1 new operators, 1 rows
+ok join-text_semi, 8 threads, 1 new operators, 1 rows
+ok join-text_short, 1 threads, 1 new operators, 1 rows
+ok join-text_short, 8 threads, 1 new operators, 1 rows
+ok join-text_sparse_keys, 1 threads, 1 new operators, 1 rows
+ok join-text_sparse_keys, 8 threads, 1 new operators, 1 rows
+ok join-text_unique_keys, 1 threads, 1 new operators, 1 rows
+ok join-text_unique_keys, 8 threads, 1 new operators, 1 rows
+ok join-text_values_blob, 1 threads, 1 new operators, 18996 rows
+ok join-text_values_blob, 8 threads, 1 new operators, 18996 rows
+ok join-text_values_empty_and_null, 1 threads, 1 new operators, 18996 rows
+ok join-text_values_empty_and_null, 8 threads, 1 new operators, 18996 rows
+ok join-text_values_mixed, 1 threads, 1 new operators, 18996 rows
+ok join-text_values_mixed, 8 threads, 1 new operators, 18996 rows
+ok join-three_keys_mixed_types, 1 threads, 1 new operators, 1 rows
+ok join-three_keys_mixed_types, 8 threads, 1 new operators, 1 rows
+ok join-tpch1, 1 threads, 0 new operators, 4 rows
+ok join-tpch1, 8 threads, 0 new operators, 4 rows
+ok join-tpch2, 1 threads, 4 new operators, 44 rows
+ok join-tpch2, 8 threads, 4 new operators, 44 rows
+ok join-tpch3, 1 threads, 2 new operators, 10 rows
+ok join-tpch3, 8 threads, 2 new operators, 10 rows
+ok join-tpch4, 1 threads, 1 new operators, 5 rows
+ok join-tpch4, 8 threads, 1 new operators, 5 rows
+ok join-tpch5, 1 threads, 5 new operators, 5 rows
+ok join-tpch5, 8 threads, 5 new operators, 5 rows
+ok join-tpch6, 1 threads, 0 new operators, 1 rows
+ok join-tpch6, 8 threads, 0 new operators, 1 rows
+ok join-tpch7, 1 threads, 4 new operators, 4 rows
+ok join-tpch7, 8 threads, 4 new operators, 4 rows
+ok join-tpch8, 1 threads, 7 new operators, 2 rows
+ok join-tpch8, 8 threads, 7 new operators, 2 rows
+ok join-tpch9, 1 threads, 5 new operators, 175 rows
+ok join-tpch9, 8 threads, 5 new operators, 175 rows
+ok join-tpch10, 1 threads, 3 new operators, 20 rows
+ok join-tpch10, 8 threads, 3 new operators, 20 rows
+ok join-tpch11, 1 threads, 2 new operators, 2541 rows
+ok join-tpch11, 8 threads, 2 new operators, 2541 rows
+ok join-tpch12, 1 threads, 1 new operators, 2 rows
+ok join-tpch12, 8 threads, 1 new operators, 2 rows
+ok join-tpch13, 1 threads, 0 new operators, 37 rows
+ok join-tpch13, 8 threads, 0 new operators, 37 rows
+ok join-tpch14, 1 threads, 1 new operators, 1 rows
+ok join-tpch14, 8 threads, 1 new operators, 1 rows
+ok join-tpch15, 1 threads, 1 new operators, 1 rows
+ok join-tpch15, 8 threads, 1 new operators, 1 rows
+ok join-tpch16, 1 threads, 1 new operators, 2762 rows
+ok join-tpch16, 8 threads, 1 new operators, 2762 rows
+ok join-tpch17, 1 threads, 2 new operators, 1 rows
+ok join-tpch17, 8 threads, 2 new operators, 1 rows
+ok join-tpch18, 1 threads, 2 new operators, 5 rows
+ok join-tpch18, 8 threads, 2 new operators, 5 rows
+ok join-tpch19, 1 threads, 0 new operators, 1 rows
+ok join-tpch19, 8 threads, 0 new operators, 1 rows
+ok join-tpch20, 1 threads, 3 new operators, 9 rows
+ok join-tpch20, 8 threads, 3 new operators, 9 rows
+ok join-tpch21, 1 threads, 5 new operators, 47 rows
+ok join-tpch21, 8 threads, 5 new operators, 47 rows
+ok join-tpch22, 1 threads, 1 new operators, 7 rows
+ok join-tpch22, 8 threads, 1 new operators, 7 rows
+ok join-two_builds_at_once, 1 threads, 2 new operators, 1 rows
+ok join-two_builds_at_once, 8 threads, 2 new operators, 1 rows
+ok join-two_joins, 1 threads, 2 new operators, 1 rows
+ok join-two_joins, 8 threads, 2 new operators, 1 rows
+ok join-two_keys, 1 threads, 1 new operators, 1 rows
+ok join-two_keys, 8 threads, 1 new operators, 1 rows
+ok join-two_keys_duplicates, 1 threads, 1 new operators, 1 rows
+ok join-two_keys_duplicates, 8 threads, 1 new operators, 1 rows
+ok join-two_keys_null_and_negative, 1 threads, 1 new operators, 1 rows
+ok join-two_keys_null_and_negative, 8 threads, 1 new operators, 1 rows
+ok join-two_keys_outside_of_range, 1 threads, 1 new operators, 1 rows
+ok join-two_keys_outside_of_range, 8 threads, 1 new operators, 1 rows
+ok join-two_keys_too_wide, 1 threads, 0 new operators, 1 rows
+ok join-two_keys_too_wide, 8 threads, 0 new operators, 1 rows
+ok join-two_keys_unique, 1 threads, 1 new operators, 1 rows
+ok join-two_keys_unique, 8 threads, 1 new operators, 1 rows
+ok join-uint32, 1 threads, 1 new operators, 1 rows
+ok join-uint32, 8 threads, 1 new operators, 1 rows
+ok join-uint64, 1 threads, 1 new operators, 1 rows
+ok join-uint64, 8 threads, 1 new operators, 1 rows
+ok join-value_amount, 1 threads, 1 new operators, 1 rows
+ok join-value_amount, 8 threads, 1 new operators, 1 rows
+ok join-value_and_key, 1 threads, 1 new operators, 361080 rows
+ok join-value_and_key, 8 threads, 1 new operators, 361080 rows
+ok join-value_day, 1 threads, 1 new operators, 1 rows
+ok join-value_day, 8 threads, 1 new operators, 1 rows
+ok join-value_f32, 1 threads, 1 new operators, 1 rows
+ok join-value_f32, 8 threads, 1 new operators, 1 rows
+ok join-value_f64, 1 threads, 1 new operators, 1 rows
+ok join-value_f64, 8 threads, 1 new operators, 1 rows
+ok join-value_flag, 1 threads, 1 new operators, 1 rows
+ok join-value_flag, 8 threads, 1 new operators, 1 rows
+ok join-value_four_columns, 1 threads, 1 new operators, 1 rows
+ok join-value_four_columns, 8 threads, 1 new operators, 1 rows
+ok join-value_i8, 1 threads, 1 new operators, 1 rows
+ok join-value_i8, 8 threads, 1 new operators, 1 rows
+ok join-value_i16, 1 threads, 1 new operators, 1 rows
+ok join-value_i16, 8 threads, 1 new operators, 1 rows
+ok join-value_i32, 1 threads, 1 new operators, 1 rows
+ok join-value_i32, 8 threads, 1 new operators, 1 rows
+ok join-value_i64, 1 threads, 1 new operators, 1 rows
+ok join-value_i64, 8 threads, 1 new operators, 1 rows
+ok join-value_long_text, 1 threads, 1 new operators, 1 rows
+ok join-value_long_text, 8 threads, 1 new operators, 1 rows
+ok join-value_moment, 1 threads, 1 new operators, 1 rows
+ok join-value_moment, 8 threads, 1 new operators, 1 rows
+ok join-value_null_f64, 1 threads, 1 new operators, 1 rows
+ok join-value_null_f64, 8 threads, 1 new operators, 1 rows
+ok join-value_null_flag, 1 threads, 1 new operators, 1 rows
+ok join-value_null_flag, 8 threads, 1 new operators, 1 rows
+ok join-value_null_i64, 1 threads, 1 new operators, 1 rows
+ok join-value_null_i64, 8 threads, 1 new operators, 1 rows
+ok join-value_one_null, 1 threads, 1 new operators, 1 rows
+ok join-value_one_null, 8 threads, 1 new operators, 1 rows
+ok join-value_only_null, 1 threads, 1 new operators, 1 rows
+ok join-value_only_null, 8 threads, 1 new operators, 1 rows
+ok join-value_small_build_with_null, 1 threads, 1 new operators, 54234 rows
+ok join-value_small_build_with_null, 8 threads, 1 new operators, 54234 rows
+ok join-value_three_columns_and_key, 1 threads, 1 new operators, 1 rows
+ok join-value_three_columns_and_key, 8 threads, 1 new operators, 1 rows
+ok join-value_three_columns_sparse, 1 threads, 1 new operators, 1 rows
+ok join-value_three_columns_sparse, 8 threads, 1 new operators, 1 rows
+ok join-value_two_columns, 1 threads, 1 new operators, 1 rows
+ok join-value_two_columns, 8 threads, 1 new operators, 1 rows
+ok join-value_u8, 1 threads, 1 new operators, 1 rows
+ok join-value_u8, 8 threads, 1 new operators, 1 rows
+ok join-value_u64, 1 threads, 1 new operators, 1 rows
+ok join-value_u64, 8 threads, 1 new operators, 1 rows
+0 failures

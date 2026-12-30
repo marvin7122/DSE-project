@@ -1,6 +1,9 @@
 # E120: E113's filter judged by a rule that the measurement resolves
 
-**State: rules committed after the A/A pilot and before any candidate was timed.**
+**Verdict: kept.** Both timing stages hold.
+The comparisons with DuckDB under ASan with UBSan and under TSan on the final source are clean.
+This is a new trial of E119's source, with rules fixed before its measurement: the verdict of E119 stands, and nothing of its data is used here. The
+rules below were committed after the A/A pilot and before any candidate was timed, and they raise the cap of rounds with 16 threads from 400 to 1000.
 
 ## Question
 
@@ -48,3 +51,51 @@ up to 4.4 % (interval +0.6 to +6.8 %), and
 the widest case (`narrow-18-629145-0`) asks for 406 rounds. That is above the cap of 400 of E117, so the cap with 16
 threads is raised to 1000 here, before any candidate is timed; the number of executions per start is unchanged. Rounds
 are cheap for exactly these queries. Stage 1 takes about 110 minutes by the plan, more with extensions.
+
+## Stage 1: holds
+
+`raw/stage1/`, `raw/stage1.log`; `result.txt` and `judge.txt` hold the verdicts. All 88 queries are within their limits, none is without a verdict, and all
+256 checked results (the baseline and the three layouts) match DuckDB.
+
+| rule | limit | candidate |
+|---|---|---|
+| (a) geometric mean, 1 / 16 threads | 0.90 | **0.768 / 0.805** |
+| (b) geometric mean, 1 / 16 threads | 1.02 | 0.994 / 0.978 |
+| queries over their limit or without a verdict | 0 | 0 |
+| (c) largest peak memory ratio | 1.04 | 1.012 |
+
+The largest slowdown of a query in (a) is +2.1 % (`wide-18-272629-0`, 16 threads, 128 rounds, interval +1.0 to +3.4 %, limit 3 %), in (b) +2.3 %
+(`dense_orders_three_columns`, 16 threads, limit 5 %). The two cases that rejected E119, both with 16 threads:
+
+| case | E119, median of 4 rounds | E120 | rounds | interval |
+|---|---|---|---|---|
+| `narrow-18-629145-0` (limit 3 %) | +3.6 % | -0.6 % | 406 | -1.4 to +0.2 % |
+| `wide-18-251658-100` (limit 5 %) | +7.9 % | -1.1 % | 68 | -2.6 to +0.7 % |
+
+`sparse_ten_percent_match` is 45.9 % faster with 1 thread and 32.1 % with 16; `sparse_duplicates`, which failed E113, is 0.7 and 5.0 % faster; TPC-H Q9
+-0.1 / +0.7 % and Q20 +0.2 / +0.1 %.
+
+## Stage 2: holds
+
+`raw/stage2/`, `raw/stage2.log`. Ten shapes, median of three code layouts of each source, change against `e116-f1`; candidate minus baseline is within
+1.5 % (1 thread) and 3 % (16 threads) for every shape. The largest increases are `sparse_text` +0.3 % with 1 thread and none with 16.
+`sparse_ten_percent_match` is -46.0 and -32.3 % against the baseline's layouts. TPC-H by the per-query gate: no objection among 44 queries. The total is
+1.0014 of the baseline with 1 thread and 1.0017 with 16 (median of the three layouts, limit 1.005; with 16 threads the single layouts are at 1.0017,
+0.9976 and 1.0087).
+
+## What the gain is and is not
+
+The filter pays where keys miss: on the single joins and shapes above. TPC-H does not move in total, and Q9 and Q20 do not move either.
+
+## Correctness
+
+`raw/checks.sh`, `raw/checks.log`, `raw/sanitizers/`. ASan with UBSan and assertions: 410 of 410 comparisons with DuckDB, no failure. TSan: 410 of 410, no
+report; the control without the build side's lock is reported (41 reports). The source is E119's: its mutant of the filtered search fails 11 comparisons
+(`experiments/119-bucket-filter-again/`), and `extension_bench.cpp` compiled there. The published source differs from the measured one only in the
+evidence lines of comments.
+
+## Run
+
+10:49 to 13:41 server time for stage 1, 13:41 to 16:12 for stage 2. The tool change that gives a query its own limit is in `bench/query_gate.cpp`
+(`raw/limits.csv`).
+

@@ -1,0 +1,7 @@
+queries judged: 88 (expected 88)
+(a) threads=1: 27 queries, geometric mean 0.768 (limit 0.9), 0 over their limit or without a verdict: []
+(a) threads=16: 27 queries, geometric mean 0.805 (limit 0.9), 0 over their limit or without a verdict: []
+(b) threads=1: 17 queries, geometric mean 0.994 (limit 1.02), 0 over their limit or without a verdict: []
+(b) threads=16: 17 queries, geometric mean 0.978 (limit 1.02), 0 over their limit or without a verdict: []
+(c) largest peak memory ratio 1.012 (limit 1.04) in ('wide', '22', '4362076', '50', '16'), 64 cases (expected 64)
+stage 1 holds

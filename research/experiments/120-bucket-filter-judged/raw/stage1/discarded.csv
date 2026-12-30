@@ -1,0 +1,14 @@
+threads,query,round,binary,other_ms,wall_ms
+1,sparse_text,4,e116-f1,260,3368
+16,sparse_ten_percent_match,4,e116-f1,156,1200
+16,sparse_ten_percent_match,4,e119-r1,168,857
+16,sparse_text,10,e119-r1,162,1843
+16,tpch9,11,e116-f1,155,1131
+1,dense_three_columns,16,e119-r1,2601,4257
+1,dense_three_columns,16,e119-r1,626,4153
+16,sparse_text,17,e116-f1,156,1868
+16,sparse_ten_percent_match,18,e116-f1,154,1209
+16,tpch20,20,e119-r2,171,487
+16,tpch20,32,e119-r2,158,463
+16,narrow-22-10066329-10,35,e119-r2,163,797
+16,narrow-18-629145-0,343,e119-r1,151,278
