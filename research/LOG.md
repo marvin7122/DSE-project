@@ -668,6 +668,13 @@ of drawn evaluations object anywhere, but from the rounds that led to the extend
 the first form, smaller losses are not proven to be caught. Under this rule the source of E115 (`f6dace4`, unchanged) is kept: `sparse_duplicates` -8.8 % with 1
 thread, -4.3 % with 16, TPC-H 0.997 and 0.992, no query over its limit. `experiments/117-query-gate/`.
 
+## E118 HAVING inside the dense aggregation (2026-12-30): rejected
+
+Query 18 never took the new path: its filter compares `finalize(sum(l_quantity))`, a finalized aggregate state, and only
+plain columns moved. The README's claim about query 18 was wrong. Comparisons 472 ok and all nine deliberate faults
+noticed, but no gain (0.488 s against 0.500 s, 1 thread, same plan), so the gate was not run.
+`experiments/118-having-in-aggregation/`.
+
 ## E119 E113's filter on the compile-time join type (2026-12-30): rejected by two cases of stage 1
 
 The loss that rejected E113 is gone: with `f6dace4` the match loops compile to the same code with and without the filter, and `sparse_duplicates` takes 0.995

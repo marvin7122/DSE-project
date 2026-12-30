@@ -1,0 +1,9 @@
+TPC-H SF10, query 18, 1 thread, both settings of the extension on, e118-new1. Operators from the root, and the lines
+that matter (EXPLAIN and EXPLAIN ANALYZE).
+
+TOP_N, PROJECTION, PROJECTION, HASH_GROUP_BY (combine_aggr, finalize), PROJECTION, PROJECTION, UNCHAINED_JOIN,
+  SEQ_SCAN customer, UNCHAINED_JOIN, SEQ_SCAN orders,
+  FILTER  finalize(sum(l_quantity)) > 300.00          15,000,000 rows in, 624 rows out
+  PROJECTION
+  DENSE_AGGREGATE                                     no "Group Conditions"
+  PROJECTION, PROJECTION, SEQ_SCAN lineitem           59,986,052 rows
