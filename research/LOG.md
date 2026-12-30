@@ -683,3 +683,9 @@ of the baseline's time. Few matches: geometric mean 0.766 / 0.802 (1 / 16 thread
 1.038, so the rule could not resolve it. Lesson, again: check that a per-case limit is wider than the copy's spread before using it.
 `experiments/119-bucket-filter-again/`.
 
+## E121 HAVING on a finalized state (2026-12-30): stopped at the bound
+
+The condition on `finalize(state)` moves into the dense aggregation in query 18, and `having.txt` passes (68 ok). Bound
+with 1 thread at SF10: 0.491 s to 0.466 s, 5.1 % faster, where more than 8 % was asked for; no rules, layouts or gate.
+E112's throwaway gave 11.6 %; why is E122. `experiments/121-having-on-states/`.
+
