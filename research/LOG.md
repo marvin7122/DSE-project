@@ -651,6 +651,14 @@ baseline in the median and `tpch6` has no join. The function with the loops need
 than before. Lessons: a mutant showed that the first new test did not reach the semi join loop (DuckDB filtered the build side by the probe's key range); a
 per-query limit must be wider than what queries of 13 ms timed in steps of 1 ms can resolve. Source (`f6dace4`) not merged. `experiments/115-compile-time-join-type/`.
 
+## E116 A filter per key column, judged again (2026-12-30): kept
+
+Part A: the query 4 difference that rejected E114 is not reproduced (new against old layouts 0.996, 95 % 0.982 to 1.009,
+same plans and filters); single starts of a 30 ms query with 16 threads differ by 4 to 7 %. Part B, on main with E115's
+source, with the per-query gate of E117: query 9 -21.6 % and query 20 -23.8 % with 1 thread, -13.1 % and -15.0 % with
+16; no query objected to; TPC-H total 0.966 and 0.978; shapes and memory unchanged; no result differs under ASan, UBSan
+and TSan. `experiments/116-composite-key-filter-again/`.
+
 ## E117 A per-query rule that the measurement resolves, and the compile-time join type judged by it (2026-12-29): kept
 
 The per-query rule of E115 asked for 3 % on queries of 13 ms timed in steps of 1 ms. Now: microseconds, several executions per start, ratios to the baseline

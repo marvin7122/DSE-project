@@ -1,0 +1,20 @@
+condition      median_ms  sd_starts_%  min..max_ms  sd_within_%  cold_ms  GHz  cpus  ctxsw  migr  faults (per exec)
+free               29.89       7.40  27.57..35.73    10.90     70.8  5.04  12.3     291   33.4    3456
+one_half           39.22       3.02  38.18..42.03     7.37     79.7  4.95  12.8     361   34.8    3789
+one_per_core       30.03      10.27  27.90..36.91    14.86     72.5  4.98  10.4     381   48.0    3583
+keep_memory        29.22       5.13  28.27..33.96    10.81     70.5  5.04  12.2     289   36.4    3407
+pin_threads        29.03       4.00  28.33..31.76    10.83     73.1  5.04  12.2     286   32.8    3398
+keep_cores         29.25       4.21  28.20..32.50    11.25     71.7  5.07  10.8     374   46.7    3517
+condition      median_ms  sd_starts_%  min..max_ms  sd_within_%  cold_ms  GHz  cpus  ctxsw  migr  faults (per exec)
+free               29.36       4.00  28.51..32.74    11.05     71.5  5.03  12.2     286   30.0    3485
+               other processes: median 5 ms, max 272 ms per start; correlation with the start median -0.32
+pin                29.14       3.43  28.26..31.16    11.17     71.5  5.03  12.2     286   30.7    3390
+               other processes: median 60 ms, max 1299 ms per start; correlation with the start median 0.51
+pin_keep           28.94       6.75  28.11..34.69    11.10     71.1  5.03  12.3     287   29.5    3384
+               other processes: median 203 ms, max 2428 ms per start; correlation with the start median -0.06
+pin_keep_noaslr     29.06       5.36  27.74..33.70    10.61     70.2  5.04  12.3     284   30.4    3348
+               other processes: median 342 ms, max 2716 ms per start; correlation with the start median 0.15
+cores_keep_noaslr     31.01       6.42  27.74..35.45    15.69     68.7  5.06  10.3     374   44.1    3584
+               other processes: median -29 ms, max 259 ms per start; correlation with the start median -0.39
+noaslr             29.56       2.52  28.20..30.71    11.46     71.7  5.03  12.2     286   31.9    3470
+               other processes: median 211 ms, max 729 ms per start; correlation with the start median -0.10
