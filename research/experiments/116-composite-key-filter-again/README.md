@@ -92,3 +92,25 @@ E115's source (f6dace4) was kept after the rules above were committed. Before th
   more rounds covers differences.
 - E114's checks do not count, because the code that the source runs with changed: the comparisons of the extension under
   ASan with UBSan and under TSan are run again on the combined source, before the verdict is final.
+
+## Part B: results
+
+**Verdict: kept. All six rules hold.**
+
+| Rule | Measured | Verdict |
+|---|---|---|
+| 1 | query 9: -21.6 % (1 thread), -13.1 % (16); query 20: -23.8 % and -15.0 % | holds |
+| 2 | 0 objections in 44 verdicts; query 4 -0.01 % and +0.47 %, query 5 +0.19 % and -0.57 % | holds |
+| 3 | TPC-H total 0.966 (1 thread), 0.978 (16) | holds |
+| 4 | largest shape ratio, new against old layouts: 1.004 (`dense_skewed`, 1 thread), 1.005 (`sparse_duplicates`, 16) | holds |
+| 5 | peak memory of queries 9 and 20 at most 1.0012 | holds |
+| 6 | on the combined source: ASan with UBSan 410 ok, 0 failures; TSan 410 ok, 0 reports, the control with a removed lock 50; daily gate 156 of 156; `make lint` exit 0 | holds |
+
+`make lint` does not cover `duckdb_extension/`, so clang-tidy also ran on `scan_filters.cpp` and both join operators,
+for f6dace4 and for the combined source: no finding in either (a planted violation is reported).
+
+E114's verdict stays: it compared with a control under its own committed rule. The gate pairs each start of a candidate
+with a start of the baseline next to it and says what it can resolve; with it query 4 is within its limit.
+
+`part-b/`: the gate's times, cycles, plan and discarded starts for TPC-H and the shapes, `judge-tpch.txt`, the
+summaries, `rules.py` with its output `rules.txt`, `memory.csv`, and the scripts as run on the build host.
