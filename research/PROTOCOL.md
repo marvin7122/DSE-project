@@ -97,6 +97,8 @@ the mode `layouts`, where each round has one pair; data of the mode `each` is ju
 ## Rules
 
 - Correctness before speed: no measurement of a candidate that fails the gate.
+- Before the rules of an experiment are committed, show in the plan of the target query that the change takes effect
+  there (E118).
 - One change per experiment; no retuning of the decision rule after seeing results.
 - Negative results are logged like positive ones.
 - A change of a shape without a reason in the changed code is compared against a build with an unrelated change (E092).

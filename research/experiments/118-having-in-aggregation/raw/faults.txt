@@ -1,0 +1,68 @@
+== none: 62 ok, 0 failed
+== null_passes: 56 ok, 6 failed
+FAILED having-null_sum_less with 1 threads: the results differ
+FAILED having-null_sum_less with 8 threads: the results differ
+FAILED having-null_sum_not_equal with 1 threads: the results differ
+FAILED having-null_sum_not_equal with 8 threads: the results differ
+FAILED having-only_null_values with 1 threads: the results differ
+FAILED having-only_null_values with 8 threads: the results differ
+== greater_is_or_equal: 46 ok, 16 failed
+FAILED having-column_dropped_above with 1 threads: the results differ
+FAILED having-column_dropped_above with 8 threads: the results differ
+FAILED having-compared_with_key with 1 threads: the results differ
+FAILED having-compared_with_key with 8 threads: the results differ
+FAILED having-condition_and_either with 1 threads: the results differ
+FAILED having-condition_and_either with 8 threads: the results differ
+FAILED having-constant_first with 1 threads: the results differ
+FAILED having-constant_first with 8 threads: the results differ
+FAILED having-decimal_sum with 1 threads: the results differ
+FAILED having-decimal_sum with 8 threads: the results differ
+FAILED having-greater with 1 threads: the results differ
+FAILED having-greater with 8 threads: the results differ
+FAILED having-in_subquery with 1 threads: the results differ
+FAILED having-in_subquery with 8 threads: the results differ
+FAILED having-two_aggregations with 1 threads: the results differ
+FAILED having-two_aggregations with 8 threads: the results differ
+== truncated_sum: 58 ok, 4 failed
+FAILED having-below_64_bits with 1 threads: the results differ
+FAILED having-below_64_bits with 8 threads: the results differ
+FAILED having-beyond_64_bits with 1 threads: the results differ
+FAILED having-beyond_64_bits with 8 threads: the results differ
+== wrong_function: 54 ok, 8 failed
+FAILED having-count_of_no_value with 1 threads: the results differ
+FAILED having-count_of_no_value with 8 threads: the results differ
+FAILED having-only_null_values with 1 threads: the results differ
+FAILED having-only_null_values with 8 threads: the results differ
+FAILED having-two_aggregations with 1 threads: the results differ
+FAILED having-two_aggregations with 8 threads: the results differ
+FAILED having-two_conditions with 1 threads: the results differ
+FAILED having-two_conditions with 8 threads: the results differ
+== cast_ignored: 58 ok, 4 failed
+FAILED having-count_and_fraction with 1 threads: the results differ
+FAILED having-count_and_fraction with 8 threads: the results differ
+FAILED having-other_scale with 1 threads: the results differ
+FAILED having-other_scale with 8 threads: the results differ
+== or_as_and: 58 ok, 4 failed
+FAILED having-condition_and_either with 1 threads: the results differ
+FAILED having-condition_and_either with 8 threads: the results differ
+FAILED having-either_condition with 1 threads: the results differ
+FAILED having-either_condition with 8 threads: the results differ
+== rest_dropped: 58 ok, 4 failed
+FAILED having-compared_with_key with 1 threads: the results differ
+FAILED having-compared_with_key with 8 threads: the results differ
+FAILED having-condition_and_either with 1 threads: the results differ
+FAILED having-condition_and_either with 8 threads: the results differ
+== distinct_as_not_equal: 60 ok, 2 failed
+FAILED having-distinct_from with 1 threads: the results differ
+FAILED having-distinct_from with 8 threads: the results differ
+== filter_always_removed: 52 ok, 10 failed
+FAILED having-count_of_no_value: 0 filters in the plan, expected 1
+FAILED having-count_of_no_value: 0 filters in the plan, expected 1
+FAILED having-in_subquery: 0 filters in the plan, expected 1
+FAILED having-in_subquery: 0 filters in the plan, expected 1
+FAILED having-only_null_values: 0 filters in the plan, expected 1
+FAILED having-only_null_values: 0 filters in the plan, expected 1
+FAILED having-two_aggregations: 0 filters in the plan, expected 1
+FAILED having-two_aggregations: 0 filters in the plan, expected 1
+FAILED having-two_conditions: 0 filters in the plan, expected 1
+FAILED having-two_conditions: 0 filters in the plan, expected 1

@@ -185,7 +185,7 @@ code and profiles.
 | 66 | Address translation | Tables below the mmap threshold on huge pages | E098 | 55 % of the TLB misses of query 9 with one thread, but only 1.4 % of its time |
 | 67 | Probe | Short string keys as integers: if every build key has at most 7 bytes, key and length fit into 64 bits, and a longer probe string cannot match | E105 | open, bound: q22 -16 % with one thread if the join were free; chance low, effort high |
 | 68 | Before the join | A bitmap of one key column for the scan when the join has several key columns | E112 | E114: rejected by one rule; E116: kept, query 9 -22 % and query 20 -24 % with 1 thread |
-| 69 | Aggregation | The dense aggregation returns only the groups that pass the `HAVING` | E112 | open, bound by a throwaway: query 18 -11.6 % with 1 thread, nothing with 16; chance high, effort medium |
+| 69 | Aggregation | The dense aggregation returns only the groups that pass the `HAVING` | E112 | E118: rejected, query 18 filters a finalized aggregate state, so nothing moved; conditions on states: E121 |
 | 70 | Data size | Integer build columns stay in the tuple beside a row number for the text columns | E112 | open, bound: `dense_three_columns` about -28 % with 1 thread; chance medium, effort medium to high |
 | 71 | Before the join | SIMD (AVX-512) lookup in the pushed bitmap filter | E112 | out: 2.5 times slower than DuckDB's scalar loop (microbenchmark) |
 | 72 | Before the join | Choose per join whether to send the bitmap filter | E112 | out: the best choice per query gains at most 0.5 % of TPC-H |
