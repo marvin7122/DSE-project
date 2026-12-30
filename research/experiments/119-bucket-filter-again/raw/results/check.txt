@@ -1,0 +1,3 @@
+start check_round 07:52:58 load 0.08 0.41 1.75
+checked 128, wrong 0
+end check_round 07:54:10

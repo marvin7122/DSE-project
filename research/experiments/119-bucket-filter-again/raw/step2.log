@@ -1,0 +1,14 @@
+build starts 19:05:57
+build ends 19:07:59
+symbols: 6 without, 6 with the filter
+same instruction counts per symbol
+differing lines: 0
+dense_duplicates cycles:u 0.9831
+dense_duplicates instructions:u 0.9757
+dense_skewed cycles:u 0.9757
+dense_skewed instructions:u 0.9754
+sparse_duplicates cycles:u 0.9810
+sparse_duplicates instructions:u 0.9702
+sparse_ten_percent_match cycles:u 0.5835
+sparse_ten_percent_match instructions:u 0.8808
+step 2 done

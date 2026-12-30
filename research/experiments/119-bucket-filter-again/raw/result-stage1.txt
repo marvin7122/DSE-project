@@ -1,0 +1,103 @@
+group case baseline_ms e119-control e119-r1
+a narrow 18 503316 0 1 108.1 0.997 0.998
+a narrow 18 503316 0 16 16.6 0.889 0.935
+a narrow 18 503316 10 1 179.2 0.989 0.983
+a narrow 18 503316 10 16 22.4 0.899 0.979
+a narrow 18 503316 50 1 353.4 0.998 0.762
+a narrow 18 503316 50 16 33.3 1.038 0.882
+a narrow 18 629145 0 1 116.7 0.995 0.990
+a narrow 18 629145 0 16 16.5 0.976 1.036
+a narrow 18 629145 10 1 185.4 1.001 0.993
+a narrow 18 629145 10 16 25.2 0.921 0.949
+a narrow 18 629145 50 1 415.8 0.997 0.704
+a narrow 18 629145 50 16 37.1 1.031 0.830
+a narrow 22 10066329 0 1 376.6 1.008 1.017
+a narrow 22 10066329 0 16 104.5 1.001 0.961
+a narrow 22 10066329 10 1 491.1 1.035 1.023
+a narrow 22 10066329 10 16 119.4 0.984 0.933
+a narrow 22 10066329 50 1 956.0 1.001 0.643
+a narrow 22 10066329 50 16 142.7 1.003 0.755
+a narrow 22 8053064 0 1 307.4 1.002 1.008
+a narrow 22 8053064 0 16 82.5 1.015 0.975
+a narrow 22 8053064 10 1 741.8 1.004 0.478
+a narrow 22 8053064 10 16 105.7 0.993 0.622
+a narrow 22 8053064 50 1 898.4 0.998 0.772
+a narrow 22 8053064 50 16 138.9 0.983 0.834
+a sparse_ten_percent_match 1 648.0 0.998 0.540
+a sparse_ten_percent_match 16 100.0 1.000 0.670
+a tpch20 1 281.0 1.000 0.995
+a tpch20 16 31.0 0.952 0.952
+a tpch9 1 642.0 1.012 0.995
+a tpch9 16 85.0 0.988 0.976
+a wide 18 251658 0 1 96.1 1.011 1.012
+a wide 18 251658 0 16 14.1 1.013 1.027
+a wide 18 251658 10 1 187.7 0.999 0.990
+a wide 18 251658 10 16 21.7 0.992 1.018
+a wide 18 251658 50 1 461.4 0.999 0.713
+a wide 18 251658 50 16 41.9 1.022 0.758
+a wide 18 272629 0 1 100.8 0.992 0.984
+a wide 18 272629 0 16 16.2 0.971 0.914
+a wide 18 272629 10 1 189.9 1.002 0.999
+a wide 18 272629 10 16 23.7 0.952 0.926
+a wide 18 272629 50 1 490.6 0.999 0.682
+a wide 18 272629 50 16 46.0 0.955 0.745
+a wide 22 4026531 0 1 287.9 0.995 0.995
+a wide 22 4026531 0 16 66.3 1.013 0.956
+a wide 22 4026531 10 1 426.1 1.000 0.994
+a wide 22 4026531 10 16 79.4 0.992 0.983
+a wide 22 4026531 50 1 1309.1 1.000 0.675
+a wide 22 4026531 50 16 163.7 1.009 0.724
+a wide 22 4362076 0 1 1389.1 1.002 0.225
+a wide 22 4362076 0 16 180.9 0.998 0.295
+a wide 22 4362076 10 1 1397.9 1.000 0.293
+a wide 22 4362076 10 16 177.9 1.005 0.360
+a wide 22 4362076 50 1 1370.9 1.000 0.524
+a wide 22 4362076 50 16 175.6 1.001 0.511
+b dense_duplicates 1 278.0 1.009 0.986
+b dense_duplicates 16 42.5 1.035 1.000
+b dense_orders_three_columns 1 449.0 1.002 1.000
+b dense_orders_three_columns 16 60.5 1.025 0.992
+b dense_skewed 1 246.0 0.986 0.970
+b dense_skewed 16 40.0 1.000 1.025
+b dense_three_columns 1 1230.0 1.002 0.999
+b dense_three_columns 16 124.5 1.012 0.996
+b narrow 18 503316 100 1 210.4 0.998 0.989
+b narrow 18 503316 100 16 25.6 0.917 0.975
+b narrow 18 629145 100 1 236.2 0.994 0.989
+b narrow 18 629145 100 16 27.4 0.934 0.981
+b narrow 22 10066329 100 1 697.9 1.001 0.996
+b narrow 22 10066329 100 16 114.3 1.004 0.979
+b narrow 22 8053064 100 1 585.7 1.003 0.997
+b narrow 22 8053064 100 16 93.3 0.999 0.954
+b sparse_duplicates 1 377.0 1.000 0.995
+b sparse_duplicates 16 66.5 1.030 0.992
+b sparse_one_column 1 510.5 0.998 0.987
+b sparse_one_column 16 89.0 1.000 0.944
+b sparse_one_null 1 519.0 1.003 0.987
+b sparse_one_null 16 91.0 1.011 0.951
+b sparse_text 1 988.5 0.975 0.976
+b sparse_text 16 157.0 1.006 0.975
+b sparse_three_columns 1 1079.0 0.998 1.000
+b sparse_three_columns 16 143.5 1.049 0.993
+b wide 18 251658 100 1 341.1 1.001 1.003
+b wide 18 251658 100 16 32.5 1.038 1.079
+b wide 18 272629 100 1 354.6 1.003 0.999
+b wide 18 272629 100 16 34.5 1.025 0.999
+b wide 22 4026531 100 1 1036.7 1.003 0.989
+b wide 22 4026531 100 16 133.9 0.999 0.976
+b wide 22 4362076 100 1 1024.9 1.004 0.990
+b wide 22 4362076 100 16 112.4 1.009 0.976
+== e119-control
+  (a) threads=1: 27 cases, geometric mean 1.001 (limit 0.9), min 0.989, max 1.035, 0 over the case limit: []
+  (a) threads=16: 27 cases, geometric mean 0.984 (limit 0.9), min 0.889, max 1.038, 0 over the case limit: []
+  (b) threads=1: 17 cases, geometric mean 0.999 (limit 1.02), min 0.975, max 1.009, 0 over the case limit: []
+  (b) threads=16: 17 cases, geometric mean 1.005 (limit 1.02), min 0.917, max 1.049, 0 over the case limit: []
+  (c) largest peak memory ratio 1.004 in ('narrow', 22, 10066329, 50, 16)
+  geometric mean over all cases of (a) and (b): 0.996
+== e119-r1
+  (a) threads=1: 27 cases, geometric mean 0.766 (limit 0.9), min 0.225, max 1.023, 0 over the case limit: []
+  (a) threads=16: 27 cases, geometric mean 0.802 (limit 0.9), min 0.295, max 1.036, 1 over the case limit: [('narrow', 18, 629145, 0, 16)]
+  (b) threads=1: 17 cases, geometric mean 0.991 (limit 1.02), min 0.970, max 1.003, 0 over the case limit: []
+  (b) threads=16: 17 cases, geometric mean 0.987 (limit 1.02), min 0.944, max 1.079, 1 over the case limit: [('wide', 18, 251658, 100, 16)]
+  (c) largest peak memory ratio 1.013 in ('wide', 22, 4362076, 10, 16)
+  geometric mean over all cases of (a) and (b): 0.858
