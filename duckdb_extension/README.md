@@ -29,7 +29,7 @@ cmake --build duckdb/build
 duckdb_extension/test/compare_joins.sh duckdb/build/duckdb /tmp/unchained-test
 ```
 
-The test runs 107 queries for joins, 9 that change tables (`changes.txt`), 24 for aggregations, and the 22 TPC-H queries for both, each with 1 and 8 threads and with the replacement on and off.
+The test runs 108 queries for joins, 9 that change tables (`changes.txt`), 20 that send filters to scans (`filters.txt`), 24 for aggregations, and the 22 TPC-H queries for both, each with 1 and 8 threads and with the replacement on and off.
 It compares the results and, for the first two groups, the number of replaced operators. `make daily` does not build the extension.
 
 ## How it works
@@ -48,7 +48,8 @@ It compares the results and, for the first two groups, the number of replaced op
 6. `tuple_values.cpp`: stores the values of the build columns in the tuples and reads them back, also with NULL.
 7. `logical_dense_aggregate.cpp`, `physical_dense_aggregate.cpp`, `dense_groups.h`: the aggregation on dense keys.
 8. `scan_filters.cpp`: sends the range of the build keys, and a bitmap or a Bloom filter of them, to the scan of the probe side, by the
-   rules of DuckDB's own join.
+   rules of DuckDB's own join. With several key columns, every column gets its own bitmap or Bloom filter, unless its values are more
+   than half of their range; DuckDB's own join sends only the ranges then (E114).
 
 The join chooses the table when it knows all build keys:
 

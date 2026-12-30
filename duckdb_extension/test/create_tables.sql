@@ -51,4 +51,18 @@ CREATE TABLE text_rows AS
          CASE i % 4 WHEN 0 THEN NULL WHEN 1 THEN ''::BLOB WHEN 2 THEN repeat('\x00'::BLOB, i % 30)
            ELSE '\x00ab\x00'::BLOB || encode('row ' || i) END AS zero_blob
   FROM range(200000) AS r(i);
+-- Joins on several key columns, for filters.txt. The build side has few of the values of `k1`, `k2` and `day`, so that
+-- a filter per column removes probe rows, and rows of the probe side that pass every filter can still be without a
+-- match. Both sides have NULL in one column, in another one and in several.
+CREATE TABLE several_probe AS
+  SELECT CASE WHEN i % 37 <> 0 THEN (i * 7919 % 20011 - 10000)::BIGINT END AS k1,
+         CASE WHEN i % 41 <> 0 THEN (i * 104729 % 5003 - 2500)::INTEGER END AS k2,
+         DATE '2000-01-01' + (i % 9973)::INTEGER AS day, (i % 100000)::UBIGINT AS wide, (i % 7)::TINYINT AS tiny,
+         (i % 5)::TINYINT AS tiny2,
+         (i * 7919 % 900000) * 1000003 AS far, i AS id
+  FROM range(600000) AS r(i);
+CREATE TABLE several_build AS
+  SELECT CASE WHEN id % 53 <> 0 THEN k1 END AS k1, CASE WHEN id % 59 <> 0 THEN k2 END AS k2, day, wide, tiny, tiny2, far, id,
+         k1 AS k1_again
+  FROM several_probe WHERE id % 397 = 0;
 CALL dbgen(sf = 0.1);

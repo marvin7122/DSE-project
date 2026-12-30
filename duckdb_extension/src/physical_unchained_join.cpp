@@ -109,8 +109,8 @@ struct BuildSideState : public duckdb::GlobalSinkState {
   // `null_markers[v]` = the number that stands for NULL in value `v`, if a tuple has NULL there.
   std::array<std::optional<Payload>, kValueCount<Tuple>> null_markers{};
   duckdb::unique_ptr<duckdb::JoinFilterGlobalState> filter_state{};  // The key range; null if no scan can be filtered.
-  duckdb::unique_ptr<duckdb::PrefixRangeFilter> key_bitmap{};        // The bitmap that the scans refer to; can be null.
-  JoinTable<Tuple> table{};                                          // The table; `Finalize` builds it.
+  std::vector<duckdb::unique_ptr<duckdb::PrefixRangeFilter>> key_bitmaps{};  // The bitmaps that the scans refer to.
+  JoinTable<Tuple> table{};                                                  // The table; `Finalize` builds it.
 
   //______________________________________________________________________________________
   // Construct an empty build side for rows with columns of the types `row_types`, or without rows if there is none.
@@ -573,9 +573,12 @@ duckdb::SinkFinalizeType PhysicalUnchainedJoin<Tuple>::Finalize(duckdb::Pipeline
          "Every build tuple needs exactly one row.");
   WorkerTeam team = make_build_team(context, row_count);
   if (build_side.filter_state != nullptr && row_count > 0) {
-    build_side.key_bitmap =
-        push_scan_filters(context, *this, *build_side.filter_state,
-                          BuildKeys<Tuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count}, team);
+    std::vector<KeyPart> key_parts{};
+    std::ranges::transform(join_columns_.key_columns, std::back_inserter(key_parts),
+                           [](const KeyColumn& key_column) { return key_column.part; });
+    build_side.key_bitmaps = push_scan_filters(
+        context, *this, *build_side.filter_state,
+        BuildKeys<Tuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count, .key_parts = key_parts}, team);
   }
   std::size_t value_index = 0;
   for (const auto& [positions, marker] : std::views::zip(build_side.null_positions, build_side.null_markers)) {

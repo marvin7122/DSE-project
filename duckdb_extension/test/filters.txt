@@ -1,0 +1,25 @@
+# name|expected number of unchained joins|expected number of bitmaps and Bloom filters that reach a scan, or any|query.
+# The results are compared with the ones of DuckDB's own join, which sends no such filter for several key columns. A
+# filter that removes a row with a match changes the result.
+two_columns|1|2|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.k2 = b.k2
+two_columns_rows|1|2|SELECT p.id, p.k1, p.k2, b.id FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.k2 = b.k2 ORDER BY ALL
+three_columns|1|3|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.k2 = b.k2 AND p.day = b.day
+signed_and_unsigned|1|2|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE wide < 30000) b ON p.wide = b.wide AND p.k2 = b.k2
+single_value_column|1|1|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE id % 7 = 3) b ON p.k1 = b.k1 AND p.tiny = b.tiny
+dense_column_without_filter|1|1|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.tiny = b.tiny
+dense_columns_without_filter|1|0|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.tiny = b.tiny AND p.tiny2 = b.tiny2
+bloom_filter_column|1|2|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE k2 < 0) b ON p.far = b.far AND p.k2 = b.k2
+semi_join|1|2|SELECT count(*), sum(p.id) FROM several_probe p WHERE EXISTS (SELECT 1 FROM several_build b WHERE p.k1 = b.k1 AND p.k2 = b.k2)
+two_conditions_on_one_column|1|2|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.k1 = b.k1_again
+two_joins_on_one_scan|2|3|SELECT count(*), sum(p.id), sum(a.id), sum(b.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE id % 2 = 0) a ON p.k1 = a.k1 AND p.k2 = a.k2 JOIN (SELECT * FROM several_build WHERE id % 3 = 0) b ON p.id = b.id
+cast_of_the_probe_keys|1|any|SELECT count(*), sum(p.id), sum(b.id) FROM (SELECT k2::BIGINT AS k2_wide, k1, id FROM several_probe) p JOIN several_build b ON p.k2_wide = b.k1 AND p.k1 = b.k1
+try_cast_of_the_probe_keys|1|any|SELECT count(*), sum(p.id), sum(b.id) FROM (SELECT TRY_CAST(k1 AS TINYINT) AS narrow, k2, id FROM several_probe) p JOIN (SELECT TRY_CAST(k1 AS TINYINT) AS narrow, k2 FROM several_build) c ON p.narrow = c.narrow AND p.k2 = c.k2 JOIN several_build b ON b.id = p.id
+empty_build_side|any|any|SELECT count(*), sum(p.id) FROM several_probe p JOIN (SELECT * FROM several_build WHERE id < 0) b ON p.k1 = b.k1 AND p.k2 = b.k2
+build_keys_all_null|any|any|SELECT count(*), sum(p.id) FROM several_probe p JOIN (SELECT k1, CASE WHEN id < 0 THEN k2 END AS k2 FROM several_build) b ON p.k1 = b.k1 AND p.k2 = b.k2
+# Joins that must return probe rows without a match, or that compare with something other than `=`, stay DuckDB's and
+# send no bitmap.
+left_join|0|0|SELECT count(*), sum(p.id), count(b.id) FROM several_probe p LEFT JOIN several_build b ON p.k1 = b.k1 AND p.k2 = b.k2
+anti_join|0|0|SELECT count(*), sum(p.id) FROM several_probe p WHERE NOT EXISTS (SELECT 1 FROM several_build b WHERE p.k1 = b.k1 AND p.k2 = b.k2)
+not_distinct_from|0|any|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 IS NOT DISTINCT FROM b.k1 AND p.k2 IS NOT DISTINCT FROM b.k2
+equal_and_not_distinct_from|0|any|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.k2 IS NOT DISTINCT FROM b.k2
+equal_and_less|0|any|SELECT count(*), sum(p.id), sum(b.id) FROM several_probe p JOIN several_build b ON p.k1 = b.k1 AND p.k2 = b.k2 AND p.id < b.id + 100000

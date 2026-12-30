@@ -148,7 +148,7 @@ struct RightBuildSide : public duckdb::GlobalSinkState {
   std::mutex null_key_mutex{};             // Protects `null_key_probe_rows` while the probe side runs.
   NullKeyProbeRows null_key_probe_rows{};  // The probe rows with a NULL key, if such rows match each other.
   duckdb::unique_ptr<duckdb::JoinFilterGlobalState> filter_state{};  // The key range; null if no scan can be filtered.
-  duckdb::unique_ptr<duckdb::PrefixRangeFilter> key_bitmap{};        // The bitmap that the scans refer to; can be null.
+  std::vector<duckdb::unique_ptr<duckdb::PrefixRangeFilter>> key_bitmaps{};  // The bitmaps that the scans refer to.
 
   //______________________________________________________________________________________
   // Return value `value_index` of the build row at `position` for the condition `DifferentValues`.
@@ -443,9 +443,11 @@ duckdb::SinkFinalizeType PhysicalRightJoin::Finalize(duckdb::Pipeline& /*pipelin
   const std::vector<std::span<WideTuple>> blocks(rows.blocks.begin(), rows.blocks.end());
   if (build_side.filter_state != nullptr) {
     const std::vector<std::span<const WideTuple>> tuple_ranges(rows.blocks.begin(), rows.blocks.end());
-    build_side.key_bitmap =
-        push_scan_filters(context, *this, *build_side.filter_state,
-                          BuildKeys<WideTuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count}, team);
+    // The join has one key column, whose values the keys hold unchanged.
+    const std::array<KeyPart, 1> key_parts{};
+    build_side.key_bitmaps = push_scan_filters(
+        context, *this, *build_side.filter_state,
+        BuildKeys<WideTuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count, .key_parts = key_parts}, team);
   }
   std::size_t value_index = 0;
   for (const auto& [positions, marker] : std::views::zip(rows.null_values, build_side.null_markers)) {
