@@ -690,6 +690,14 @@ with 1 thread at SF10: 0.491 s to 0.466 s, 5.1 % faster, where more than 8 % was
 E112's throwaway gave 11.6 %; why is E122. `experiments/121-having-on-states/`.
 
 
+## E120 E113's filter judged by a rule that the measurement resolves (2026-12-30): kept
+
+E119's source, unchanged, in a new trial with rules fixed before its measurement; the verdict of E119 stands. All 88 queries of E113's stage 1 by the per-query
+gate with E113's limits, judged by time, rounds from an A/A pilot (cap with 16 threads raised from 400 to 1000 after the pilot, before any candidate was
+timed). Few matches: geometric mean 0.768 / 0.805 (1 / 16 threads), all others 0.994 / 0.978, no query over its limit; the two cases that rejected E119 are
+at -0.6 % (406 rounds) and -1.1 % (68). `sparse_ten_percent_match` -46 / -32 %; TPC-H total 1.0014 / 1.0017, no gain there. Lesson: four rounds could not
+resolve probes of 15 to 40 ms with 16 threads, one of them needs some 400. `experiments/120-bucket-filter-judged/`.
+
 ## E122 HAVING conditions word by word (2026-12-30): kept
 
 The gap to E112's throwaway was the generic test per group. Conditions are now applied to the 64 groups of a bitmap word

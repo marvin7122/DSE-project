@@ -12,7 +12,8 @@
 # starts of a round of a query follow each other, and their order rotates and turns around. A start during which other
 # processes used more processor time than the limit below is discarded, recorded and repeated; after 20 repetitions the
 # run stops with an error. One hold of the build lock per round and thread count. With QUERY_GATE=<bench/query_gate>
-# in the environment, queries without a verdict get more rounds; <output>/plan.csv is the plan that was carried out.
+# in the environment, queries without a verdict get more rounds, up to the caps QUERY_GATE_CAPS="<1 thread> <more>"
+# (default "100 400"); <output>/plan.csv is the plan that was carried out.
 set -euo pipefail
 (($# >= 6)) || { echo "usage: $0 <plan> <queries> <output> <layouts|each> <baseline> <candidate>..." >&2; exit 2; }
 plan=$1; queries=$2; output=$3; mode=$4; baseline=$5; shift 5; candidates=("$@")
@@ -143,9 +144,10 @@ measure() {
 }
 
 measure
-# With a judging tool, queries without a verdict get more rounds, up to 100 with 1 thread and 400 with more.
+# With a judging tool, queries without a verdict get more rounds, up to the caps.
+read -r single_thread_cap many_threads_cap <<< "${QUERY_GATE_CAPS:-100 400}"
 while [ -n "${QUERY_GATE:-}" ]; do
-  "$QUERY_GATE" more "$output/times.csv" "$output/cycles.csv" "$output/plan.csv" 100 400 "${baseline##*/}" \
+  "$QUERY_GATE" more "$output/times.csv" "$output/cycles.csv" "$output/plan.csv" "$single_thread_cap" "$many_threads_cap" "${baseline##*/}" \
     "${candidates[@]##*/}" > "$work/plan.csv"
   ! cmp -s "$work/plan.csv" "$output/plan.csv" || break
   cp "$work/plan.csv" "$output/plan.csv"
