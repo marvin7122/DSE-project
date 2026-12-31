@@ -1,0 +1,4 @@
+ok join-value_u64, 1 threads, 1 new operators, 1 rows
+ok join-value_u64, 8 threads, 1 new operators, 1 rows
+0 failures
+ok lines: 410, FAILED lines: 0
