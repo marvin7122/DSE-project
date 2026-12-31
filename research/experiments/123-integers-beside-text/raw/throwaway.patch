@@ -1,0 +1,223 @@
+diff -ru
+--- duckdb_extension/src/physical_unchained_join.cpp	2026-12-30 21:25:27.597327994 +0100
++++ duckdb_extension/src/physical_unchained_join.cpp	2026-12-31 10:18:27.657919017 +0100
+@@ -2,8 +2,10 @@
+ 
+ #include <algorithm>   // std::min, std::ranges::move, std::ranges::transform
+ #include <array>       // std::array
++#include <atomic>
+ #include <bit>         // std::bit_cast
+ #include <cassert>     // assert
+ #include <concepts>    // std::same_as
+ #include <cstddef>     // std::size_t
+ #include <cstdint>     // std::uint64_t, std::uintptr_t
+@@ -94,10 +96,19 @@
+   }
+ }
+ 
++// E123 throwaway: a row number is a segment of rows that follow each other in memory, and the place in it.
++constexpr unsigned kPlaceBits = 11;
++constexpr std::size_t kSegmentRows = std::size_t{1} << kPlaceBits;
++constexpr std::size_t kLargestSegmentCount = std::size_t{1} << 16;
++constexpr unsigned kLargestBitsBelowRow = 42;
++
+ // Represents the build side after all threads have finished, and before that the parts of the finished threads.
+ template <typename Tuple>
+ struct BuildSideState : public duckdb::GlobalSinkState {
+   std::mutex mutex{};  // Protects the other members until `Finalize`.
++  std::vector<std::uintptr_t> segment_bases{};  // E123: element `s` = the address of the first row of segment `s`.
++  std::atomic<std::size_t> segment_count{0};
++  std::size_t row_width{0};
+   std::optional<duckdb::TupleDataCollection>
+       rows{};                           // The pinned rows of the build side; empty if they have no column.
+   TupleBlocks<Tuple> tuple_blocks{};    // The build tuples of all finished threads.
+@@ -125,6 +136,9 @@
+ template <typename Tuple>
+ struct BuildPartState : public duckdb::LocalSinkState {
+   std::optional<RowsOfThread> stored_rows{};  // The rows; empty if they have no column.
++  std::size_t segment{0};           // E123: the segment that this thread fills.
++  std::size_t place{kSegmentRows};  // E123: the next place in it; no segment at first.
++  std::uintptr_t next_address{0};   // E123: where the next row must be to belong to it.
+   TupleBlocks<Tuple> tuple_blocks{};          // One tuple per row.
+   std::optional<KeyRange> key_range{};        // The range of the keys of all tuples; empty if there is none.
+   // `null_positions[v]` = the tuples whose value `v` is NULL.
+@@ -160,6 +174,7 @@
+   bool has_probed_chunk{false};                                // Whether the matches belong to the current chunk.
+   AdaptiveFilterChoice filter_choice{};                        // How this thread probes a bucket table.
+   duckdb::Vector row_addresses{duckdb::LogicalType::POINTER};  // The addresses for one output chunk.
++  std::vector<std::uint64_t> numbered_addresses{};             // E123: the addresses of the row numbers.
+ };
+ 
+ //______________________________________________________________________________________
+@@ -385,7 +400,8 @@
+ // Return where the build columns of a join with `join_columns` come from; `build_types` are the types of all columns of
+ // the build side, and `build_ranges` their values, as in `plan_unchained_join`.
+ BuildOutput split_build_output(const JoinColumns& join_columns, const duckdb::vector<duckdb::LogicalType>& build_types,
+-                               const std::vector<std::optional<ValueRange>>& build_ranges) {
++                               const std::vector<std::optional<ValueRange>>& build_ranges,
++                               duckdb::JoinType join_type) {
+   BuildOutput build_output{};
+   duckdb::idx_t output_column = join_columns.probe_output_columns.size();
+   for (const duckdb::idx_t input_column : join_columns.build_output_columns) {
+@@ -398,20 +414,54 @@
+     }
+     ++output_column;
+   }
+-  const bool fits_into_tuple =
++  bool fits_into_tuple =
+       build_output.value_columns.size() <= kLargestValueCount &&
+       std::ranges::all_of(build_output.value_columns, [&build_types](const ValueColumn& column) {
+         return fits_into_payload(build_types[column.input_column].InternalType());
+       });
+   if (!fits_into_tuple) {
++    duckdb::vector<ValueColumn> packed_columns{};
++    duckdb::vector<ValueColumn> row_columns{};
++    unsigned value_bits = 0;
++    bool has_other_column = false;
++    for (const ValueColumn& column : build_output.value_columns) {
++      const duckdb::idx_t input = column.input_column;
++      const bool is_packable =
++          input < build_ranges.size() && build_ranges[input].has_value() &&
++          packed_columns.size() < kLargestValueCount &&
++          value_bits + static_cast<unsigned>(std::bit_width(build_ranges[input]->span + 1)) <= kLargestBitsBelowRow;
++      if (is_packable) {
++        value_bits += static_cast<unsigned>(std::bit_width(build_ranges[input]->span + 1));
++        packed_columns.push_back(column);
++      } else {
++        row_columns.push_back(column);
++        has_other_column |= !fits_into_payload(build_types[input].InternalType());
++      }
++    }
++    if (join_type == duckdb::JoinType::INNER && !packed_columns.empty() && has_other_column) {
++      build_output.value_columns = row_columns;
++      build_output.bits_below_row = value_bits;
++    }
+     for (const ValueColumn& column : build_output.value_columns) {
+       build_output.row_input_columns.push_back(column.input_column);
+       build_output.row_output_columns.push_back(column.output_column);
+       build_output.row_types.push_back(build_types[column.input_column]);
+     }
+     build_output.value_columns.clear();
++    if (build_output.bits_below_row.has_value()) {
++      build_output.value_columns = packed_columns;
++      build_output.packed_layout = choose_packed_layout(build_output.value_columns, build_ranges);
++      if (!build_output.packed_layout.has_value()) {
++        throw duckdb::InternalException("E123 throwaway: no layout");
++      }
++      return build_output;
++    }
++  }
++  if (build_output.value_columns.size() >= 2) {
++    build_output.packed_layout = choose_packed_layout(build_output.value_columns, build_ranges);
+   }
+-  build_output.packed_layout = choose_packed_layout(build_output.value_columns, build_ranges);
+   return build_output;
+ }
+ 
+@@ -446,6 +496,10 @@
+   if (this->filter_pushdown != nullptr) {
+     build_side->filter_state = this->filter_pushdown->GetGlobalState(context, *this);
+   }
++  if (build_output_.bits_below_row.has_value()) {
++    build_side->segment_bases.resize(kLargestSegmentCount);
++    build_side->row_width = build_side->rows->GetLayout().GetRowWidth();
++  }
+   return build_side;
+ }
+ 
+@@ -531,8 +585,29 @@
+   }
+   const std::span<const duckdb::data_ptr_t> row_addresses =
+       part.stored_rows->append(chunk, build_output_.row_input_columns, part.chunk_rows, key_count);
+-  for (const auto& [tuple, row_address] : std::views::zip(new_tuples, row_addresses)) {
+-    tuple.payload = Payload{std::bit_cast<std::uintptr_t>(row_address)};
++  if (build_output_.bits_below_row.has_value()) {
++    auto& build_side = input.global_state.Cast<BuildSideState<Tuple>>();
++    const unsigned value_bits = *build_output_.bits_below_row;
++    const std::size_t row_width = build_side.row_width;
++    for (const auto& [tuple, row_address] : std::views::zip(new_tuples, row_addresses)) {
++      const auto address = std::bit_cast<std::uintptr_t>(row_address);
++      if (part.place == kSegmentRows || address != part.next_address) {
++        part.segment = build_side.segment_count.fetch_add(1);
++        part.place = 0;
++        const std::uint64_t end_number = (std::uint64_t{part.segment} + 1) << kPlaceBits;
++        if (part.segment >= kLargestSegmentCount || (end_number - 1) >> (64 - value_bits) != 0) {
++          throw duckdb::InvalidInputException("E123 throwaway: too many segments of rows");
++        }
++        build_side.segment_bases[part.segment] = address;
++      }
++      tuple.payload.bits |= ((std::uint64_t{part.segment} << kPlaceBits) | part.place) << value_bits;
++      ++part.place;
++      part.next_address = address + row_width;
++    }
++  } else {
++    for (const auto& [tuple, row_address] : std::views::zip(new_tuples, row_addresses)) {
++      tuple.payload = Payload{std::bit_cast<std::uintptr_t>(row_address)};
++    }
+   }
+   return duckdb::SinkResultType::NEED_MORE_INPUT;
+ }
+@@ -679,8 +754,21 @@
+       }
+     }
+     if (build_side.rows.has_value()) {
+-      gather_rows(*build_side.rows, std::span{state.matched_values.front()}.subspan(first_match, match_count),
+-                  build_output_.row_output_columns, state.row_addresses, chunk);
++      std::span<const std::uint64_t> addresses =
++          std::span{state.matched_values.front()}.subspan(first_match, match_count);
++      if (build_output_.bits_below_row.has_value()) {
++        const unsigned value_bits = *build_output_.bits_below_row;
++        const std::size_t row_width = build_side.row_width;
++        const std::uintptr_t* const bases = build_side.segment_bases.data();
++        state.numbered_addresses.resize(match_count);
++        std::ranges::transform(addresses, state.numbered_addresses.begin(),
++                               [value_bits, row_width, bases](std::uint64_t word) {
++                                 const std::uint64_t number = word >> value_bits;
++                                 return bases[number >> kPlaceBits] + (number & (kSegmentRows - 1)) * row_width;
++                               });
++        addresses = state.numbered_addresses;
++      }
++      gather_rows(*build_side.rows, addresses, build_output_.row_output_columns, state.row_addresses, chunk);
+     }
+     chunk.SetChildCardinality(match_count);
+     state.returned_match_count += match_count;
+@@ -699,7 +787,7 @@
+                                               duckdb::vector<duckdb::JoinCondition> conditions,
+                                               duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters,
+                                               const std::vector<std::optional<ValueRange>>& build_ranges) {
+-  BuildOutput build_output = split_build_output(join_columns, sides.build_side.get().GetTypes(), build_ranges);
++  BuildOutput build_output = split_build_output(join_columns, sides.build_side.get().GetTypes(), build_ranges, join_type);
+   if (build_output.value_columns.size() <= kValueCount<NarrowTuple> || build_output.packed_layout.has_value()) {
+     return planner.Make<PhysicalUnchainedJoin<NarrowTuple>>(logical_join, join_type, sides, std::move(join_columns),
+                                                             std::move(build_output), std::move(conditions),
+diff -ru
+--- duckdb_extension/src/physical_unchained_join.h	2026-12-30 21:25:27.597327994 +0100
++++ duckdb_extension/src/physical_unchained_join.h	2026-12-31 10:17:34.479980217 +0100
+@@ -47,6 +47,8 @@
+   // Holds the places of the value columns if they share the payload of a `NarrowTuple`: column `c` of the layout is
+   // element `c` of `value_columns`. Empty if every value has 8 bytes of its own.
+   std::optional<PackedLayout> packed_layout{};
++  // E123 throwaway: if the tuples hold packed values below the number of a row, the bits of the packed values.
++  std::optional<unsigned> bits_below_row{};
+ };
+ 
+ //______________________________________________________________________________________________________________________
+diff -ru
+--- src/packed_values.cpp	2026-12-30 21:25:28.109328010 +0100
++++ src/packed_values.cpp	2026-12-31 10:17:34.479063033 +0100
+@@ -27,13 +27,13 @@
+ //______________________________________________________________________________________________________________________
+ PackedLayout::PackedLayout(const std::array<PackedColumn, kLargestPackedColumnCount>& columns, std::size_t column_count)
+     : columns_{columns}, column_count_{column_count} {
+-  assert(column_count >= 2 && column_count <= kLargestPackedColumnCount && "A layout has two or three columns.");
++  assert(column_count >= 1 && column_count <= kLargestPackedColumnCount && "A layout has two or three columns.");
+ }
+ 
+ //______________________________________________________________________________________________________________________
+ std::expected<PackedLayout, PackingRejection> PackedLayout::try_create(
+     std::span<const std::optional<ValueRange>> ranges) {
+-  if (ranges.size() < 2 || ranges.size() > kLargestPackedColumnCount) {
++  if (ranges.empty() || ranges.size() > kLargestPackedColumnCount) {
+     return std::unexpected{PackingRejection::kColumnCount};
+   }
+   std::array<PackedColumn, kLargestPackedColumnCount> columns{};

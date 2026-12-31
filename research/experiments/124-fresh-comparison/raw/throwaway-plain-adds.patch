@@ -1,0 +1,23 @@
+diff -ru a/duckdb_extension/src/dense_groups.h plain/duckdb_extension/src/dense_groups.h
+--- a/duckdb_extension/src/dense_groups.h	2026-12-31 10:50:46.001389088 +0100
++++ plain/duckdb_extension/src/dense_groups.h	2026-12-31 13:35:07.249627451 +0100
+@@ -85,7 +85,7 @@
+     const std::uint64_t bit = std::uint64_t{1} << (number % kBitsPerWord);
+     // Most numbers are added often, so the test avoids that threads take the cache line from each other.
+     if ((word.load(std::memory_order_relaxed) & bit) == 0) {
+-      word.fetch_or(bit, std::memory_order_relaxed);
++      words_.get_elements()[number / kBitsPerWord] |= bit;  // THROWAWAY: one thread only
+     }
+   }
+ 
+@@ -116,8 +116,8 @@
+   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): a group is unsigned and a summand is signed.
+   void add(std::size_t group, std::int64_t summand) {
+     const auto low_summand = static_cast<std::uint64_t>(summand);
+-    const std::uint64_t old_low_half =
+-        std::atomic_ref{low_halves_.get_elements()[group]}.fetch_add(low_summand, std::memory_order_relaxed);
++    const std::uint64_t old_low_half = low_halves_.get_elements()[group];  // THROWAWAY: one thread only
++    low_halves_.get_elements()[group] = old_low_half + low_summand;
+     // The high half of a negative summand is -1, and an overflow of the low half carries 1. Both cancel each other as
+     // long as the sum stays on one side of 0. The atomic additions give the right total in every order.
+     const std::uint64_t carry = old_low_half + low_summand < old_low_half ? 1 : 0;

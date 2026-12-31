@@ -1,0 +1,16 @@
+start round_of_all 1 10:26:57 load 1.34 3.76 7.76
+end round_of_all 1 10:28:04
+start round_of_all 2 10:29:29 load 10.78 6.04 7.93
+end round_of_all 2 10:30:30
+start round_of_all 3 10:33:50 load 1.14 3.36 6.36
+end round_of_all 3 10:34:50
+start round_of_all 4 10:36:15 load 9.04 5.13 6.54
+end round_of_all 4 10:37:16
+start round_of_all 5 10:40:37 load 2.54 3.72 5.57
+end round_of_all 5 10:41:37
+start round_of_all 6 10:43:04 load 9.77 5.61 5.95
+end round_of_all 6 10:44:05
+start round_of_all 7 10:47:25 load 1.12 3.17 4.86
+end round_of_all 7 10:48:25
+discarded starts: 1
+bound done

@@ -1,0 +1,21 @@
+dense_three_columns threads=1 equal rows=1 new_path_joins=1  2 packed, 23 bits, 1 in the row
+dense_three_columns threads=16 equal rows=1 new_path_joins=1  2 packed, 23 bits, 1 in the row
+sparse_three_columns threads=1 equal rows=1 new_path_joins=0 
+sparse_three_columns threads=16 equal rows=1 new_path_joins=0 
+q02 threads=1 equal rows=100 new_path_joins=1  1 packed, 21 bits, 5 in the row
+q02 threads=16 equal rows=100 new_path_joins=1  1 packed, 21 bits, 5 in the row
+q05 threads=1 equal rows=5 new_path_joins=2  1 packed, 5 bits, 1 in the row; 1 packed, 5 bits, 1 in the row
+q05 threads=16 equal rows=5 new_path_joins=2  1 packed, 5 bits, 1 in the row; 1 packed, 5 bits, 1 in the row
+q07 threads=1 equal rows=4 new_path_joins=1  3 packed, 40 bits, 1 in the row
+q07 threads=16 equal rows=4 new_path_joins=1  3 packed, 40 bits, 1 in the row
+q09 threads=1 equal rows=175 new_path_joins=1  1 packed, 17 bits, 1 in the row
+q09 threads=16 equal rows=175 new_path_joins=1  1 packed, 17 bits, 1 in the row
+q10 threads=1 equal rows=20 new_path_joins=1  2 packed, 42 bits, 5 in the row
+q10 threads=16 equal rows=20 new_path_joins=1  2 packed, 42 bits, 5 in the row
+q16 threads=1 equal rows=27840 new_path_joins=1  1 packed, 6 bits, 2 in the row
+q16 threads=16 equal rows=27840 new_path_joins=1  1 packed, 6 bits, 2 in the row
+q18 threads=1 equal rows=100 new_path_joins=1  2 packed, 38 bits, 2 in the row
+q18 threads=16 equal rows=100 new_path_joins=1  2 packed, 38 bits, 2 in the row
+q21 threads=1 equal rows=100 new_path_joins=0 
+q21 threads=16 equal rows=100 new_path_joins=0 
+compare_joins exit 1
