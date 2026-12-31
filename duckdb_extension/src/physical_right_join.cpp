@@ -191,6 +191,7 @@ struct RightProbeState : public duckdb::CachingOperatorState {
   PackedKeys chunk_keys{};                 // The keys of the current chunk.
   PackedKeys compared_values{};            // The values of the current chunk for the condition `DifferentValues`.
   std::vector<ProbeTuple> probe_tuples{};  // The keys that are not NULL; the payload is the row in the chunk.
+  AdaptiveFilterChoice filter_choice{};    // How this thread probes a bucket table.
 };
 
 // Represents the progress of all threads that return the result.
@@ -247,7 +248,8 @@ std::vector<std::vector<NarrowTuple>> number_rows(const BuildRows& rows, WorkerT
 // Call `on_match(probe_row, build_row_number)` for every pair of a tuple in `probe_tuples` and a build row of `table`
 // with the same key. Requires: `table` is built.
 template <typename OnMatch>
-void visit_matches(const JoinTable<NarrowTuple>& table, std::span<const ProbeTuple> probe_tuples, OnMatch on_match) {
+void visit_matches(const JoinTable<NarrowTuple>& table, std::span<const ProbeTuple> probe_tuples,
+                   AdaptiveFilterChoice& filter_choice, OnMatch on_match) {
   if (std::holds_alternative<BasicDenseKeyTable<NarrowTuple>>(table)) {
     std::get<BasicDenseKeyTable<NarrowTuple>>(table).for_each_match_batched(
         probe_tuples, [&on_match](const ProbeTuple& probe_tuple, const auto& build_values) {
@@ -269,7 +271,7 @@ void visit_matches(const JoinTable<NarrowTuple>& table, std::span<const ProbeTup
   // NOLINTEND(cppcoreguidelines-pro-type-member-init)
   const std::size_t match_count = std::get<BasicBucketTable<NarrowTuple>>(table).find_unique_matches(
       probe_tuples.size(), [probe_tuples](std::size_t index) { return probe_tuples[index].key; }, matched_indices,
-      {std::span{row_numbers}});
+      {std::span{row_numbers}}, filter_choice);
   for (const auto& [matched_index, row_number] :
        std::views::zip(matched_indices, row_numbers) | std::views::take(match_count)) {
     on_match(probe_tuples[matched_index].payload.bits, row_number);
@@ -513,19 +515,21 @@ duckdb::OperatorResultType PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionC
     }
   };
   if (!join_columns_.difference.has_value()) {
-    visit_matches(build_side.table, state.probe_tuples,
+    visit_matches(build_side.table, state.probe_tuples, state.filter_choice,
                   [&mark_row](std::size_t /*probe_row*/, std::size_t row_number) { mark_row(row_number); });
     return duckdb::OperatorResultType::NEED_MORE_INPUT;
   }
 
   const DifferentValues& difference = *join_columns_.difference;
-  visit_matches(build_side.table, state.probe_tuples, [&](std::size_t probe_row, std::size_t row_number) {
-    const TuplePosition position{.block_index = row_number / kRowsPerBlock, .tuple_index = row_number % kRowsPerBlock};
-    if (are_different(get_probe_value(probe_row), build_side.get_build_value(position, difference.value_index),
-                      difference.null_comparison)) {
-      mark_row(row_number);
-    }
-  });
+  visit_matches(
+      build_side.table, state.probe_tuples, state.filter_choice, [&](std::size_t probe_row, std::size_t row_number) {
+        const TuplePosition position{.block_index = row_number / kRowsPerBlock,
+                                     .tuple_index = row_number % kRowsPerBlock};
+        if (are_different(get_probe_value(probe_row), build_side.get_build_value(position, difference.value_index),
+                          difference.null_comparison)) {
+          mark_row(row_number);
+        }
+      });
   return duckdb::OperatorResultType::NEED_MORE_INPUT;
 }
 

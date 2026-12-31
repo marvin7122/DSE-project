@@ -14,7 +14,8 @@ BasicBucketTable<BuildTupleType>::BasicBucketTable(JoinKey absent_key, std::size
     : absent_key_{absent_key},
       bucket_shift_{64U - static_cast<unsigned>(std::countr_zero(bucket_count))},
       partition_mask_{partition_bucket_count - 1},
-      buckets_{bucket_count} {
+      buckets_{bucket_count},
+      filters_{bucket_count} {
   assert((std::has_single_bit(bucket_count) && bucket_count >= 2) &&
          "The bucket count must be a power of two, at least 2.");
   assert((std::has_single_bit(partition_bucket_count) && partition_bucket_count <= bucket_count) &&
@@ -56,6 +57,7 @@ bool BasicBucketTable<BuildTupleType>::build_partition(const BasicPartitionedBui
   Bucket free_bucket{};
   std::ranges::fill(free_bucket.places, Tuple{.key = absent_key_});
   std::ranges::fill(buckets.subspan(partition_index * (partition_mask_ + 1), partition_mask_ + 1), free_bucket);
+  filters_.clear(partition_index * (partition_mask_ + 1), partition_mask_ + 1);
 
   bool is_complete = true;
   build_side.for_each_tuple(partition_index, [&](const Tuple& tuple) {
@@ -63,7 +65,10 @@ bool BasicBucketTable<BuildTupleType>::build_partition(const BasicPartitionedBui
     if (!is_complete) {
       return;
     }
-    std::size_t bucket_index = get_first_bucket(compute_key_hash(tuple.key));
+    const KeyHash hash = compute_key_hash(tuple.key);
+    std::size_t bucket_index = get_first_bucket(hash);
+    // A duplicate that is dropped or refused below has the tag of the first one, so it changes nothing.
+    filters_.add(bucket_index, kBloomTagTable.get_tag(hash));
     for ([[maybe_unused]] const std::size_t chain_position : std::views::iota(std::size_t{0}, kLongestChain)) {
       Bucket& bucket = buckets[bucket_index];
       if (find_places(bucket, tuple.key) != 0) {
