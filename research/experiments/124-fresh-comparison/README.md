@@ -45,7 +45,8 @@ threads are pinned. The differences to E112 therefore do not show what E115 to E
   (a lock removed) was reported 41 times (`raw/checks.log`).
 - 25 starts were discarded as disturbed in the main run (`raw/main/discarded.csv`).
 - Seven queries with 16 threads had too wide an interval after 20 rounds (1, 4, 6, 7, 11, 12, 17). They were measured
-  again as written above; their rows are from that run (`raw/judge-more.txt`), their totals from the main run.
+  again as written above; their ratios, intervals and rounds are from that run
+  (`raw/judge-more.txt`), their times in ms and the totals from the main run.
 - The copy `packed10-control` gives the same totals within 0.004 (`raw/judge-packed10-control.txt`). The bootstrap
   interval of a single query is narrower than the difference between the two copies in places (query 19, 1 thread:
   0.999 and 1.010), so differences of about 1 % (1 thread) and 3 % (16) are not resolved.

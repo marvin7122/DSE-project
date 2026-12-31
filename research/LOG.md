@@ -715,7 +715,7 @@ thread; with 16 threads they are not resolved. The implementation is E125. `expe
 TPC-H SF10 total 0.706 with 1 thread and 0.757 with 16, the ten shapes 0.407 and 0.565 (one process per start and
 pinned threads, so not comparable with E112 in detail). No query slower with 1 thread; with 16, queries 1, 12, 17 and
 19 at 1.007 to 1.015 with intervals that include 1. Query 18 0.239 / 0.444, query 20 0.785 / 0.846. Memory above
-DuckDB: `sparse_three_columns` +23 %, query 21 +12 %. Ours is 12 % of TPC-H cycles with 16 threads, 9 % with 1, more
+DuckDB with 1 / 16 threads: `sparse_three_columns` +21 / +24 %, query 21 +11 / +12 %. Ours is 12 % of TPC-H cycles with 16 threads, 9 % with 1, more
 than half of it the dense aggregation. Proposed, bounds by throwaway still open: read a single key column without
 `PackedKeys` (at most about 10 % of query 21) and additions without `lock` for one thread (idea 62 again).
 `experiments/124-fresh-comparison/`.
