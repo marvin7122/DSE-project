@@ -1,0 +1,116 @@
+e123/count/dense_duplicates.log:E123 plan join=1 type=INNER on=dense_dup/g tuple=16 cols: BIGINT/INT64/25
+e123/count/dense_duplicates.log:E123 run join=1 build=4000000 out=33005704
+e123/count/dense_orders_three_columns.log:E123 plan join=1 type=INNER on=l_orderkey/o_orderkey tuple=16 cols: DECIMAL(15,2)/INT64/26 BIGINT/INT64/21 INTEGER/INT32/1
+e123/count/dense_orders_three_columns.log:E123 run join=1 build=15000000 out=59986052
+e123/count/dense_skewed.log:E123 plan join=1 type=INNER on=skewed/g tuple=16 cols: BIGINT/INT64/25
+e123/count/dense_skewed.log:E123 run join=1 build=3999995 out=32165315
+e123/count/dense_three_columns.log:E123 plan join=1 type=INNER on=l_partkey/p_partkey tuple=16 cols: DECIMAL(15,2)/INT64/17 INTEGER/INT32/6 VARCHAR/VARCHAR/?
+e123/count/dense_three_columns.log:E123 run join=1 build=2000000 out=59986052
+e123/count/q02.log:E123 plan join=1 type=INNER on=ps_partkey/p_partkey tuple=16 cols: KEY:BIGINT/INT64/21 VARCHAR/VARCHAR/?
+e123/count/q02.log:E123 plan join=2 type=INNER on=n_regionkey/r_regionkey tuple=16 cols: KEY:INTEGER/INT32/3
+e123/count/q02.log:E123 plan join=3 type=INNER on=s_nationkey/n_nationkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q02.log:E123 plan join=4 type=INNER on=ps_suppkey/s_suppkey tuple=16 cols: DECIMAL(15,2)/INT64/21 VARCHAR/VARCHAR/? VARCHAR/VARCHAR/? VARCHAR/VARCHAR/? VARCHAR/VARCHAR/? VARCHAR/VARCHAR/?
+e123/count/q02.log:E123 run join=1 build=7854 out=6351
+e123/count/q02.log:E123 run join=2 build=1 out=5
+e123/count/q02.log:E123 run join=3 build=5 out=20033
+e123/count/q02.log:E123 run join=4 build=20033 out=6351
+e123/count/q03.log:E123 plan join=1 type=INNER on=o_custkey/c_custkey tuple=16 cols: KEY:BIGINT/INT64/21
+e123/count/q03.log:E123 plan join=2 type=INNER on=l_orderkey/o_orderkey tuple=16 cols: KEY:BIGINT/INT64/26 DATE/INT32/12 INTEGER/INT32/1
+e123/count/q03.log:E123 run join=1 build=300275 out=1461923
+e123/count/q03.log:E123 run join=2 build=1461923 out=302114
+e123/count/q04.log:E123 plan rightjoin cols: UHUGEINT/UINT128
+e123/count/q05.log:E123 plan join=1 type=INNER on=n_regionkey/r_regionkey tuple=16 cols: KEY:INTEGER/INT32/3
+e123/count/q05.log:E123 plan join=2 type=INNER on=c_nationkey/n_nationkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q05.log:E123 plan join=3 type=INNER on=o_custkey/c_custkey tuple=16 cols: INTEGER/INT32/5 VARCHAR/VARCHAR/?
+e123/count/q05.log:E123 plan join=4 type=INNER on=l_orderkey/o_orderkey tuple=16 cols: INTEGER/INT32/5 VARCHAR/VARCHAR/?
+e123/count/q05.log:E123 plan join=5 type=INNER on=c_nationkey/s_nationkey on=l_suppkey/s_suppkey tuple=16 cols: KEY:BIGINT/INT64/17 KEY:INTEGER/INT32/5
+e123/count/q05.log:E123 run join=1 build=1 out=5
+e123/count/q05.log:E123 run join=2 build=5 out=300270
+e123/count/q05.log:E123 run join=3 build=300270 out=456771
+e123/count/q05.log:E123 run join=4 build=456771 out=1825856
+e123/count/q05.log:E123 run join=5 build=100000 out=72985
+e123/count/q07.log:E123 plan join=1 type=INNER on=s_nationkey/n_nationkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q07.log:E123 plan join=2 type=INNER on=l_suppkey/s_suppkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q07.log:E123 plan join=3 type=INNER on=o_orderkey/l_orderkey tuple=16 cols: DATE/INT32/12 DECIMAL(15,2)/INT64/24 DECIMAL(15,2)/INT64/4 UHUGEINT/UINT128/?
+e123/count/q07.log:E123 plan join=4 type=INNER on=c_nationkey/n_nationkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q07.log:E123 run join=1 build=2 out=8010
+e123/count/q07.log:E123 run join=2 build=8010 out=1460257
+e123/count/q07.log:E123 run join=3 build=1460257 out=117014
+e123/count/q07.log:E123 run join=4 build=2 out=120469
+e123/count/q08.log:E123 plan join=1 type=INNER on=l_partkey/p_partkey tuple=16 cols: KEY:BIGINT/INT64/21
+e123/count/q08.log:E123 plan join=2 type=INNER on=o_orderkey/l_orderkey tuple=16 cols: BIGINT/INT64/17 DECIMAL(15,2)/INT64/24 DECIMAL(15,2)/INT64/4
+e123/count/q08.log:E123 plan join=3 type=INNER on=c_custkey/o_custkey tuple=16 cols: DATE/INT32/12 BIGINT/INT64/17 DECIMAL(15,2)/INT64/24 DECIMAL(15,2)/INT64/4
+e123/count/q08.log:E123 plan join=4 type=INNER on=n_regionkey/r_regionkey tuple=16 cols: KEY:INTEGER/INT32/3
+e123/count/q08.log:E123 plan join=5 type=INNER on=c_nationkey/n_nationkey tuple=16 cols: KEY:INTEGER/INT32/5 INTEGER/INT32/3
+e123/count/q08.log:E123 plan join=6 type=INNER on=s_suppkey/l_suppkey tuple=16 cols: DATE/INT32/12 DECIMAL(15,2)/INT64/24 DECIMAL(15,2)/INT64/4
+e123/count/q08.log:E123 plan join=7 type=INNER on=s_nationkey/n_nationkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q08.log:E123 run join=1 build=13452 out=403487
+e123/count/q08.log:E123 run join=2 build=403487 out=122404
+e123/count/q08.log:E123 run join=3 build=122404 out=24254
+e123/count/q08.log:E123 run join=4 build=1 out=5
+e123/count/q08.log:E123 run join=5 build=5 out=24254
+e123/count/q08.log:E123 run join=6 build=24254 out=24254
+e123/count/q08.log:E123 run join=7 build=25 out=24254
+e123/count/q09.log:E123 plan join=1 type=INNER on=ps_partkey/p_partkey tuple=16 cols: KEY:BIGINT/INT64/21
+e123/count/q09.log:E123 plan join=2 type=INNER on=s_nationkey/n_nationkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q09.log:E123 plan join=3 type=INNER on=ps_suppkey/s_suppkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q09.log:E123 plan join=4 type=INNER on=l_partkey/p_partkey on=l_suppkey/s_suppkey tuple=16 cols: DECIMAL(15,2)/INT64/17 UHUGEINT/UINT128/?
+e123/count/q09.log:E123 plan join=5 type=INNER on=l_orderkey/o_orderkey tuple=16 cols: DATE/INT32/12
+e123/count/q09.log:E123 run join=1 build=108782 out=435128
+e123/count/q09.log:E123 run join=2 build=25 out=100000
+e123/count/q09.log:E123 run join=3 build=100000 out=435128
+e123/count/q09.log:E123 run join=4 build=435128 out=3261613
+e123/count/q09.log:E123 run join=5 build=15000000 out=3261613
+e123/count/q10.log:E123 plan join=1 type=INNER on=c_nationkey/n_nationkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q10.log:E123 plan join=2 type=INNER on=c_custkey/o_custkey tuple=16 cols: INTEGER/INT32/26
+e123/count/q10.log:E123 plan join=3 type=INNER on=l_orderkey/o_orderkey tuple=16 cols: INTEGER/INT32/21 VARCHAR/VARCHAR/? DECIMAL(15,2)/INT64/21 UHUGEINT/UINT128/? VARCHAR/VARCHAR/? VARCHAR/VARCHAR/? UHUGEINT/UINT128/?
+e123/count/q10.log:E123 run join=1 build=25 out=427021
+e123/count/q10.log:E123 run join=2 build=573157 out=573157
+e123/count/q10.log:E123 run join=3 build=573157 out=1147084
+e123/count/q11.log:E123 plan join=1 type=INNER on=s_nationkey/n_nationkey tuple=16 cols: KEY:INTEGER/INT32/5
+e123/count/q11.log:E123 plan join=2 type=INNER on=ps_suppkey/s_suppkey tuple=16 cols: KEY:BIGINT/INT64/17 INTEGER/INT32/5 INTEGER/INT32/5
+e123/count/q11.log:E123 run join=1 build=1 out=4049
+e123/count/q11.log:E123 run join=2 build=4049 out=323920
+e123/count/q12.log:E123 plan join=1 type=INNER on=o_orderkey/l_orderkey tuple=16 cols: UBIGINT/UINT64/0
+e123/count/q12.log:E123 run join=1 build=310803 out=310803
+e123/count/q14.log:E123 plan join=1 type=INNER on=l_partkey/p_partkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q14.log:E123 run join=1 build=2000000 out=749223
+e123/count/q15.log:E123 plan join=1 type=INNER on=s_suppkey/supplier_no tuple=16 cols: DECIMAL(38,4)/INT128/?
+e123/count/q15.log:E123 run join=1 build=1 out=1
+e123/count/q16.log:E123 plan join=1 type=INNER on=ps_partkey/p_partkey tuple=16 cols: VARCHAR/VARCHAR/? VARCHAR/VARCHAR/? INTEGER/INT32/6
+e123/count/q16.log:E123 run join=1 build=296824 out=1187296
+e123/count/q17.log:E123 plan join=1 type=INNER on=l_partkey/p_partkey tuple=16 cols: KEY:BIGINT/INT64/21
+e123/count/q17.log:E123 plan join=2 type=SEMI on=l_partkey/p_partkey tuple=16 cols:
+e123/count/q17.log:E123 run join=1 build=2044 out=61385
+e123/count/q17.log:E123 run join=2 build=2044 out=61385
+e123/count/q18.log:E123 plan join=1 type=INNER on=o_orderkey/#0 tuple=16 cols: AGGREGATE_STATE/INT128/?
+e123/count/q18.log:E123 plan join=2 type=INNER on=c_custkey/o_custkey tuple=16 cols: BIGINT/INT64/26 DATE/INT32/12 DECIMAL(15,2)/INT64/26 AGGREGATE_STATE/INT128/?
+e123/count/q18.log:E123 run join=1 build=624 out=624
+e123/count/q18.log:E123 run join=2 build=624 out=624
+e123/count/q20.log:E123 plan join=1 type=SEMI on=l_partkey/ps_partkey on=l_suppkey/ps_suppkey tuple=16 cols:
+e123/count/q20.log:E123 plan join=2 type=INNER on=s_nationkey/n_nationkey tuple=16 cols: KEY:INTEGER/INT32/5
+e123/count/q20.log:E123 plan rightjoin cols: VARCHAR/VARCHAR VARCHAR/VARCHAR
+e123/count/q20.log:E123 run join=1 build=86204 out=98107
+e123/count/q20.log:E123 run join=2 build=1 out=4054
+e123/count/q21.log:E123 plan join=1 type=INNER on=s_nationkey/n_nationkey tuple=16 cols: KEY:INTEGER/INT32/5
+e123/count/q21.log:E123 plan join=2 type=INNER on=l_suppkey/s_suppkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q21.log:E123 plan rightjoin cols: BIGINT/INT64 BIGINT/INT64 VARCHAR/VARCHAR
+e123/count/q21.log:E123 plan rightjoin cols: BIGINT/INT64 VARCHAR/VARCHAR
+e123/count/q21.log:E123 plan join=3 type=INNER on=o_orderkey/l_orderkey tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/q21.log:E123 run join=1 build=1 out=4010
+e123/count/q21.log:E123 run join=2 build=4010 out=1522366
+e123/count/q21.log:E123 run join=3 build=81045 out=39448
+e123/count/q22.log:E123 plan join=1 type=SEMI on=o_custkey/c_custkey tuple=16 cols:
+e123/count/q22.log:E123 run join=1 build=190691 out=1902836
+e123/count/sparse_duplicates.log:E123 plan join=1 type=INNER on=sparse_dup/sparse_g tuple=16 cols: BIGINT/INT64/25
+e123/count/sparse_duplicates.log:E123 run join=1 build=4000000 out=33005704
+e123/count/sparse_one_column.log:E123 plan join=1 type=INNER on=k/k tuple=16 cols: BIGINT/INT64/23
+e123/count/sparse_one_column.log:E123 run join=1 build=8000000 out=32000000
+e123/count/sparse_one_null.log:E123 plan join=1 type=INNER on=k/k tuple=16 cols: BIGINT/INT64/23
+e123/count/sparse_one_null.log:E123 run join=1 build=8000000 out=32000000
+e123/count/sparse_ten_percent_match.log:E123 plan join=1 type=INNER on=rare/k tuple=16 cols: INTEGER/INT32/23
+e123/count/sparse_ten_percent_match.log:E123 run join=1 build=8000000 out=8000000
+e123/count/sparse_text.log:E123 plan join=1 type=INNER on=k/k tuple=16 cols: VARCHAR/VARCHAR/?
+e123/count/sparse_text.log:E123 run join=1 build=8000000 out=32000000
+e123/count/sparse_three_columns.log:E123 plan join=1 type=INNER on=k/k tuple=32 cols: BIGINT/INT64/23 BIGINT/INT64/25 BIGINT/INT64/26
+e123/count/sparse_three_columns.log:E123 run join=1 build=8000000 out=32000000
