@@ -719,3 +719,11 @@ DuckDB with 1 / 16 threads: `sparse_three_columns` +21 / +24 %, query 21 +11 / +
 than half of it the dense aggregation. Proposed, bounds by throwaway still open: read a single key column without
 `PackedKeys` (at most about 10 % of query 21) and additions without `lock` for one thread (idea 62 again).
 `experiments/124-fresh-comparison/`.
+
+## E125 integers in the tuple beside a stored text (2026-12-31): kept
+
+A build side with integers and a text column kept everything in DuckDB's row. The integers now stay packed in the tuple
+beside a row number (segment and place), if a table scan bounds the build rows. `dense_three_columns` takes 23 to 25 %
+less time (three layouts, 1 and 16 threads). Only this shape takes the path, no TPC-H query does: a build side behind a
+join has no bound. No objection of the per-query gate, TPC-H total 0.999 / 1.000. `experiments/125-integers-beside-text/`.
+
