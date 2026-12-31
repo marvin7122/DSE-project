@@ -41,3 +41,20 @@ only in queries 13, 15, 17 and 18, so each part is judged by its own queries.
 The daily gate, `compare_joins.sh` in Release, with ASan and UBSan and with TSan, deliberate faults that the new
 comparison cases must catch, and a short bound of queries 21, 18 and 13 with 1 thread against `packed10` (about 7
 alternating starts). The bound only shows whether the gain of E126 survived in the final source; it decides nothing.
+
+## Run details (added before any timing of the final measurement)
+
+Source: commit 1a842b4, reviewed and accepted without changes. The points below fix how the rules above are evaluated.
+
+- Every round starts `packed10`, one layout (`run_gate.sh`, mode `layouts`: the layouts take turns) and
+  `packed10-control`. The script copy in `raw/` adds only the copy to each round; the copy's pairs do not count as rounds
+  of the candidate and it decides nothing.
+- Plans: TPC-H as `117-query-gate` (`plan-gate.csv`), except queries 13, 18 and 21 with 1 thread, which get 60 rounds
+  instead of 20, so that each layout alone has 20. Shapes: 36 rounds of 2 executions (1 thread) and 90 of 10 (16
+  threads), judged by time with the limits 1.5 % and 3 %. More rounds by `query_gate more` (caps 100 and 400).
+- "In each layout": `query_gate judge` with one layout per call; the upper limit of the slowdown is at most -1.5 %.
+- "Raises no objection" and the other TPC-H queries: the gate over the three layouts together.
+- Shapes and TPC-H total: as in E120 and E122, the median of the three layouts (shapes: the 20 % trimmed mean of the
+  paired ratios per layout; total: the median over the complete rounds of the ratio of the summed times). The values of
+  the single layouts are reported too.
+- Peak memory: the median of 3 runs per TPC-H query, thread count and binary; every layout against `packed10`.
