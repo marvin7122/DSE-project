@@ -27,10 +27,12 @@ compare() {
   fi
 }
 
-# compare_changes <join or aggregate> <name> <expected number of new operators> <query> <statements> <threads>
+# compare_changes <join or aggregate> <name> <expected number of new operators> <query> <statements>
+# <joins with values beside a row number before and after the statements, or empty> <threads>
 # As `compare`, but on a copy of the database per setting, see changes.txt.
 compare_changes() {
-  local kind=$1 name=change-$2 expected=$3 query=$4 changes=$5 threads=$6 setting count operator="Unchained Join"
+  local kind=$1 name=change-$2 expected=$3 query=$4 changes=$5 numbered=$6 threads=$7 setting count
+  local operator="Unchained Join" before after
   local script=$4
   [ "$kind" = join ] || operator="Dense Aggregate"
   [ -z "$changes" ] || script="PREPARE compared AS $query; EXECUTE compared; $changes; EXECUTE compared"
@@ -42,6 +44,15 @@ compare_changes() {
   # The plan of a query that changes a table can only be explained on a database that can be written.
   cp "$database" "$work/$name-$threads-plan.duckdb"
   count=$("$duckdb" "$work/$name-$threads-plan.duckdb" -c "SET unchained_$kind=true; EXPLAIN $query" 2>&1 | grep -io "$operator" | wc -l)
+  if [ -n "$numbered" ]; then
+    # The plan of the statement that was prepared before the statements must be the new one after them.
+    before=$("$duckdb" "$work/$name-$threads-plan.duckdb" -c "SET unchained_join=true; EXPLAIN (FORMAT json) $query" 2>&1 | grep -c '"Beside Row Number"')
+    after=$("$duckdb" "$work/$name-$threads-plan.duckdb" -c "SET unchained_join=true; PREPARE compared AS $query; $changes; EXPLAIN (FORMAT json) EXECUTE compared" 2>&1 | grep -c '"Beside Row Number"')
+    if [ "$before,$after" != "$numbered" ]; then
+      echo "FAILED $name: $before,$after joins keep values beside a row number before and after, expected $numbered"
+      rm "$work/$name-$threads-plan.duckdb"; return
+    fi
+  fi
   rm "$work/$name-$threads-plan.duckdb"
   if ! cmp -s "$work/$name-$threads-true.csv" "$work/$name-$threads-false.csv"; then
     echo "FAILED $name with $threads threads: the results differ"
@@ -101,6 +112,21 @@ compare_having() {
   fi
 }
 
+# compare_beside_rows <name> <expected number of unchained joins> <expected number with values beside a row number>
+# <query> <threads>
+# As `compare`, and count the joins of the plan that keep values beside the number of a row, see beside_rows.txt.
+compare_beside_rows() {
+  local name=$1 joins=$2 numbered=$3 query=$4 threads=$5 result count
+  result=$(compare join "beside-$name" "$joins" "$query" "$threads")
+  [ "${result%% *}" = ok ] || { echo "$result"; return; }
+  count=$("$duckdb" -readonly "$database" -c "SET threads=$threads; SET unchained_join=true; EXPLAIN (FORMAT json) $query" | grep -c '"Beside Row Number"')
+  if [ "$numbered" != any ] && [ "$count" != "$numbered" ]; then
+    echo "FAILED beside-$name with $threads threads: $count joins keep values beside a row number, expected $numbered"
+  else
+    echo "$result, $count beside a row number"
+  fi
+}
+
 # Start `compare` with the arguments in the background once fewer than `jobs` comparisons run.
 start() {
   while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
@@ -121,10 +147,10 @@ while IFS='|' read -r name conditions filters query; do
     comparison_count=$((comparison_count + 1))
   done
 done < "$here/having.txt"
-while IFS='|' read -r kind name expected query changes; do
+while IFS='|' read -r kind name expected query changes numbered; do
   [[ -z $kind || $kind == \#* ]] || for threads in 1 8; do
     while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
-    compare_changes "$kind" "$name" "$expected" "$query" "$changes" "$threads" >> "$results" &
+    compare_changes "$kind" "$name" "$expected" "$query" "$changes" "$numbered" "$threads" >> "$results" &
     comparison_count=$((comparison_count + 1))
   done
 done < "$here/changes.txt"
@@ -135,6 +161,13 @@ while IFS='|' read -r name joins filters query; do
     comparison_count=$((comparison_count + 1))
   done
 done < "$here/filters.txt"
+while IFS='|' read -r name joins numbered query; do
+  [[ -z $name || $name == \#* ]] || for threads in 1 8; do
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+    compare_beside_rows "$name" "$joins" "$numbered" "$query" "$threads" >> "$results" &
+    comparison_count=$((comparison_count + 1))
+  done
+done < "$here/beside_rows.txt"
 for number in $(seq 1 22); do
   query=$("$duckdb" -readonly -noheader -list "$database" -c "SELECT query FROM tpch_queries() WHERE query_nr = $number")
   for kind in join aggregate; do for threads in 1 8; do start "$kind" "tpch$number" any "${query%;}" "$threads"; done; done

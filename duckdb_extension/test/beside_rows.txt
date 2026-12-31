@@ -1,0 +1,17 @@
+# name|expected number of unchained joins|expected number of them with values beside a row number|query (E125). The
+# results are sorted or aggregated, because a join has no order.
+int_and_text|1|1|SELECT count(*), sum(hash(p.id, b.small, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+null_int_and_null_text|1|1|SELECT count(*), sum(hash(p.id, b.null_small, b.null_text)), count(b.null_small), count(b.null_text) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+signed_ends|1|1|SELECT count(*), sum(hash(p.id, b.lowest, b.highest, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+exactly_the_width|1|1|SELECT count(*), sum(hash(p.id, b.widest, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+one_bit_more|1|0|SELECT count(*), sum(hash(p.id, b.too_wide, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+two_columns_exactly_the_width|1|1|SELECT count(*), sum(hash(p.id, b.half_17, b.half_18, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+second_column_stays_in_the_row|1|1|SELECT count(*), sum(hash(p.id, b.half_18, b.other_18, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+four_integers_and_text|1|1|SELECT count(*), sum(hash(p.id, b.small, b.null_small, b.half_17, b.id, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+key_between_columns|1|1|SELECT count(*), sum(hash(p.id, b.small, b.k, b.long_text, b.null_small)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+rows_in_order|1|1|SELECT p.id, b.id, b.small, b.null_small, b.null_text FROM beside_probe p JOIN beside_build b ON p.k = b.k ORDER BY ALL LIMIT 100000
+empty_build|any|any|SELECT count(*), sum(hash(p.id, b.small, b.long_text)) FROM beside_probe p JOIN (SELECT * FROM beside_build WHERE length(long_text) = 0) b ON p.k = b.k
+small_build|1|0|SELECT count(*), sum(hash(p.id, b.small, b.long_text)) FROM beside_probe p JOIN beside_small b ON p.k = b.k
+text_without_integers|1|0|SELECT count(*), sum(hash(p.id, b.long_text, b.null_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+integers_without_text|1|0|SELECT count(*), sum(hash(p.id, b.small, b.half_17, b.half_18, b.id)) FROM beside_probe p JOIN beside_build b ON p.k = b.k
+build_side_with_a_join|2|0|SELECT count(*), sum(hash(p.id, b.small, b.long_text)) FROM beside_probe p JOIN (SELECT x.k, x.small, x.long_text FROM beside_build x JOIN typed_rows y ON x.id = y.id) b ON p.k = b.k

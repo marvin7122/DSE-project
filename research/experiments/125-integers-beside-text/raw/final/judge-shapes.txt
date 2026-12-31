@@ -1,0 +1,69 @@
+== e125-r1
+threads query measure rounds slowdown lower upper limit verdict
+1 dense_duplicates time 12 +0.19% -0.15% +0.50% 2% within
+1 dense_orders_three_columns time 12 +0.21% -0.26% +0.54% 2% within
+1 dense_skewed time 12 -0.09% -0.55% +0.40% 2% within
+1 dense_three_columns time 12 -23.67% -23.86% -23.34% 2% within
+1 sparse_duplicates time 12 +0.16% -0.05% +0.43% 2% within
+1 sparse_one_column time 12 +0.17% -0.01% +0.37% 2% within
+1 sparse_one_null time 12 +0.24% +0.09% +0.40% 2% within
+1 sparse_ten_percent_match time 12 -0.05% -0.22% +0.15% 2% within
+1 sparse_text cycles 12 +0.50% -0.62% +1.65% 2% IMPRECISE
+1 sparse_three_columns time 12 -0.12% -0.37% +0.02% 2% within
+16 dense_duplicates cycles 30 +0.37% -1.50% +2.44% 3% IMPRECISE
+16 dense_orders_three_columns time 30 +0.96% -0.20% +2.03% 3% within
+16 dense_skewed cycles 30 -1.17% -2.39% +0.28% 3% within
+16 dense_three_columns time 30 -25.21% -25.44% -24.97% 3% within
+16 sparse_duplicates time 30 -0.40% -1.33% +1.05% 3% within
+16 sparse_one_column time 30 -0.36% -1.19% +0.26% 3% within
+16 sparse_one_null time 30 +0.43% -0.10% +0.90% 3% within
+16 sparse_ten_percent_match time 30 +0.00% -0.50% +0.49% 3% within
+16 sparse_text time 30 +0.12% -0.13% +0.34% 3% within
+16 sparse_three_columns time 30 +0.06% -0.84% +0.78% 3% within
+objections: 2 of 20
+== e125-r2
+threads query measure rounds slowdown lower upper limit verdict
+1 dense_duplicates time 12 +0.03% -0.21% +0.20% 2% within
+1 dense_orders_three_columns time 12 -0.04% -0.18% +0.26% 2% within
+1 dense_skewed time 12 -0.49% -0.78% -0.18% 2% within
+1 dense_three_columns time 12 -22.89% -23.16% -22.72% 2% within
+1 sparse_duplicates time 12 +0.46% +0.12% +0.80% 2% within
+1 sparse_one_column time 12 +0.25% +0.11% +0.38% 2% within
+1 sparse_one_null time 12 +0.21% +0.04% +0.36% 2% within
+1 sparse_ten_percent_match time 12 +0.37% +0.18% +0.52% 2% within
+1 sparse_text cycles 12 +1.14% -0.21% +2.40% 2% IMPRECISE
+1 sparse_three_columns time 12 -0.17% -0.41% -0.04% 2% within
+16 dense_duplicates cycles 30 -0.27% -1.62% +0.90% 3% within
+16 dense_orders_three_columns time 30 +0.91% -0.58% +1.71% 3% within
+16 dense_skewed cycles 30 -1.47% -2.41% -0.20% 3% within
+16 dense_three_columns time 30 -24.84% -25.06% -24.60% 3% within
+16 sparse_duplicates time 30 -0.41% -1.22% +0.39% 3% within
+16 sparse_one_column time 30 -0.43% -1.27% +0.36% 3% within
+16 sparse_one_null time 30 +0.33% -0.31% +0.84% 3% within
+16 sparse_ten_percent_match time 30 -0.48% -0.94% -0.07% 3% within
+16 sparse_text time 30 -0.08% -0.34% +0.16% 3% within
+16 sparse_three_columns time 30 +0.15% -0.80% +1.06% 3% within
+objections: 1 of 20
+== e125-r3
+threads query measure rounds slowdown lower upper limit verdict
+1 dense_duplicates time 12 -0.01% -0.22% +0.30% 2% within
+1 dense_orders_three_columns time 12 -0.25% -0.50% +0.07% 2% within
+1 dense_skewed time 12 +0.11% -0.10% +0.40% 2% within
+1 dense_three_columns time 12 -24.05% -24.16% -23.94% 2% within
+1 sparse_duplicates time 12 +0.23% +0.06% +0.38% 2% within
+1 sparse_one_column time 12 +0.10% -0.04% +0.27% 2% within
+1 sparse_one_null time 12 +0.00% -0.16% +0.30% 2% within
+1 sparse_ten_percent_match time 12 +0.04% -0.16% +0.21% 2% within
+1 sparse_text cycles 12 +0.12% -0.81% +0.67% 2% within
+1 sparse_three_columns time 12 -0.00% -0.31% +0.14% 2% within
+16 dense_duplicates cycles 30 +0.35% -1.76% +1.97% 3% IMPRECISE
+16 dense_orders_three_columns cycles 30 +0.84% -0.40% +2.10% 3% within
+16 dense_skewed time 30 -2.53% -4.01% -1.22% 3% within
+16 dense_three_columns time 30 -25.33% -25.53% -25.18% 3% within
+16 sparse_duplicates time 30 +0.11% -0.80% +1.07% 3% within
+16 sparse_one_column time 30 -0.03% -0.73% +0.52% 3% within
+16 sparse_one_null time 30 +0.70% +0.04% +1.24% 3% within
+16 sparse_ten_percent_match time 30 -0.44% -0.93% -0.03% 3% within
+16 sparse_text time 30 +0.35% +0.08% +0.60% 3% within
+16 sparse_three_columns time 30 -0.35% -1.20% +0.43% 3% within
+objections: 1 of 20

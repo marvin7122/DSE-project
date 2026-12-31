@@ -1,0 +1,12 @@
+threads,query,round,binary,other_ms,wall_ms
+16,dense_three_columns,2,e125-r3,160,1154
+16,sparse_three_columns,6,e125-r1,156,1673
+16,sparse_text,11,e125-r1,160,1849
+16,dense_skewed,12,e125-r1,157,526
+16,sparse_text,13,packed10,170,1845
+16,sparse_text,15,packed10-control,159,1831
+16,sparse_one_null,21,packed10,170,1081
+16,dense_skewed,22,e125-r3,168,507
+16,sparse_text,23,e125-r1,152,1839
+16,dense_three_columns,24,e125-r3,170,1150
+16,dense_duplicates,30,packed10-control,169,593

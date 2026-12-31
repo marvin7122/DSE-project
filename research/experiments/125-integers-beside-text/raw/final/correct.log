@@ -1,0 +1,14 @@
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+built e125-r1 a0aecbc84974f43a 12:34:40
+release r1: 0 failures, 534 ok
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+built e125-r2 594bcf769c9f2b1b 12:35:35
+release r2: 0 failures, 534 ok
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+built e125-r3 888fa7acf6361221 12:36:28
+release r3: 0 failures, 534 ok
+address/undefined: 0 failures, 534 ok, instrumented 12, reports 0
+instrumented symbols: 37
+thread: 0 failures, 534 ok, reports 0
+control reports (must be above 0): 51
+STOP: TSan failed or reported

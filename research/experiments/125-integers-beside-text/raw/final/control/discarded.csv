@@ -1,0 +1,8 @@
+threads,query,round,binary,other_ms,wall_ms
+16,tpch10,1,packed10-control,179,1032
+16,tpch7,5,packed10,201,577
+16,tpch22,9,packed10,165,411
+16,tpch7,10,packed10-control,161,558
+16,tpch7,10,packed10,153,566
+16,tpch21,15,packed10-control,157,1012
+16,tpch22,19,packed10,203,374

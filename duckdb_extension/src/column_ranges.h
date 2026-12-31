@@ -12,8 +12,11 @@ namespace dse {
 
 // What the ranges of the columns of a query can come from.
 enum class RangeSource : std::uint8_t {
-  kTablesAndTypes,  // The statistics of the tables, and the types.
-  kTypes,           // The types only, because the query changes tables, so that their statistics can be outdated.
+  kTablesAndTypes,  // The statistics of the tables, and the types. The query changes no table.
+  // As `kTablesAndTypes`, but the query changes a table outside of its common table expressions. Its rows can grow
+  // while it runs, so no number of rows is a bound (E125).
+  kWritingQuery,
+  kTypes,  // The types only, because the query changes tables, so that their statistics can be outdated.
 };
 
 //______________________________________________________________________________________________________________________
@@ -31,6 +34,13 @@ enum class RangeSource : std::uint8_t {
 [[nodiscard]] std::vector<std::optional<ValueRange>> find_build_ranges(duckdb::ClientContext& context,
                                                                        duckdb::LogicalOperator& build_side,
                                                                        RangeSource source);
+
+//______________________________________________________________________________________________________________________
+// Return a number of rows that the result of `plan` cannot exceed, or nothing if none is known: the `max_cardinality`
+// of a table scan, passed through filters and projections, which add no row. A query that changes a table has none
+// (`kWritingQuery`, `kTypes`). Evidence: research/experiments/125-integers-beside-text/.
+[[nodiscard]] std::optional<std::uint64_t> find_row_bound(duckdb::ClientContext& context, duckdb::LogicalOperator& plan,
+                                                          RangeSource source);
 
 }  // namespace dse
 

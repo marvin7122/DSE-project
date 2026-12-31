@@ -25,7 +25,7 @@ struct ValueRange {
 
 // Why some columns cannot be stored in one word.
 enum class PackingRejection : std::uint8_t {
-  kColumnCount,   // Fewer than two or more than `kLargestPackedColumnCount` columns.
+  kColumnCount,   // No column or more than `kLargestPackedColumnCount` columns.
   kUnknownRange,  // The values of a column are not known.
   kTooManyBits,   // The codes of all columns need more than 64 bits.
 };
@@ -108,16 +108,18 @@ class PackedColumn {
 enum class NullPresence : std::uint8_t { kNone, kSome };
 
 //______________________________________________________________________________________________________________________
-// Represents how the values of two or three columns share one word of 64 bits. Guarantee: the bits of the columns do
+// Represents how the values of one to three columns share one word of 64 bits. Guarantee: the bits of the columns do
 // not overlap, so that the bitwise or of one code per column holds all values.
 class PackedLayout {
  private:
   std::array<PackedColumn, kLargestPackedColumnCount> columns_{};  // The first `column_count_` elements are used.
-  std::size_t column_count_{0};                                    // From 2 to `kLargestPackedColumnCount`.
+  std::size_t column_count_{0};                                    // From 1 to `kLargestPackedColumnCount`.
+  unsigned bit_count_{0};                                          // The bits of all columns, the lowest of the word.
 
   //______________________________________________________________________________________
-  // Construct the layout with the first `column_count` of `columns`.
-  PackedLayout(const std::array<PackedColumn, kLargestPackedColumnCount>& columns, std::size_t column_count);
+  // Construct the layout with the first `column_count` of `columns`, which take `bit_count` bits together.
+  PackedLayout(const std::array<PackedColumn, kLargestPackedColumnCount>& columns, std::size_t column_count,
+               unsigned bit_count);
 
  public:
   //______________________________________________________________________________________
@@ -130,6 +132,10 @@ class PackedLayout {
   //______________________________________________________________________________________
   // Return the columns, in the order of the ranges.
   [[nodiscard]] std::span<const PackedColumn> get_columns() const { return std::span{columns_}.first(column_count_); }
+
+  //______________________________________________________________________________________
+  // Return how many of the lowest bits of a word the columns take.
+  [[nodiscard]] unsigned get_bit_count() const { return bit_count_; }
 };
 
 }  // namespace dse
