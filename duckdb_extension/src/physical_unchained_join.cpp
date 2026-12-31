@@ -15,6 +15,7 @@
 #include <optional>    // std::optional
 #include <ranges>      // std::views::iota, std::views::zip
 #include <span>        // std::span
+#include <string>      // std::to_string
 #include <utility>     // std::move
 #include <variant>     // std::get, std::holds_alternative, std::monostate
 #include <vector>      // std::vector
@@ -28,6 +29,7 @@
 #include "join_tuple.h"                                       // dse::ProbeTuple, dse::collect_values
 #include "key_packing.h"                                      // dse::KeyColumn, dse::PackedKeys
 #include "key_types.h"     // dse::NarrowTuple, dse::WideTuple, dse::call_with_key_type
+#include "row_numbers.h"   // dse::RowNumberCursor, dse::RowNumberPlace, dse::RowSegments
 #include "row_storage.h"   // dse::RowsOfThread, dse::gather_rows, dse::make_row_layout
 #include "scan_filters.h"  // dse::push_scan_filters
 #include "tuple_blocks.h"  // dse::TupleBlocks
@@ -46,6 +48,12 @@ template <typename Tuple>
 constexpr std::size_t kValueCount = BasicDenseKeyTable<Tuple>::kValueCount;
 static_assert(kValueCount<NarrowTuple> == 1 && kValueCount<WideTuple> == kLargestValueCount,
               "The larger tuple must have a place for every value.");
+
+// An inner join keeps integers beside the row number only if DuckDB expects at least this many build rows. Below it,
+// the stored rows stay in the second-level cache of a core (1 MiB, rows of about 32 bytes), where reading integers from
+// them costs about as little as from the tuple, so that finding the row from its number is pure extra work.
+// Evidence: research/experiments/125-integers-beside-text/.
+constexpr duckdb::idx_t kSmallestNumberedBuild = 32768;
 
 // The capacity of a block of build tuples: at least the rows of one chunk, and small enough that many workers share the
 // blocks evenly.
@@ -80,6 +88,15 @@ void visit_keys(duckdb::DataChunk& chunk, duckdb::idx_t key_column_index, OnKey 
 }
 
 //______________________________________________________________________________________
+// Represents the numbered rows of a build side whose payloads hold row numbers.
+struct NumberedRows {
+  NumberedRows(std::size_t row_width, RowNumberPlace number_place) : segments{row_width}, place{number_place} {}
+
+  RowSegments segments;  // Where the rows with these numbers are.
+  RowNumberPlace place;  // Where the number is in a payload.
+};
+
+//______________________________________________________________________________________
 // Call `on_key(row_index, key)` for every row of `chunk` that can have a match. `side` selects the key columns of the
 // probe or the build side. `packed_keys` is overwritten if there are several key columns.
 template <typename OnKey>
@@ -99,9 +116,10 @@ template <typename Tuple>
 struct BuildSideState : public duckdb::GlobalSinkState {
   std::mutex mutex{};  // Protects the other members until `Finalize`.
   std::optional<duckdb::TupleDataCollection>
-      rows{};                           // The pinned rows of the build side; empty if they have no column.
-  TupleBlocks<Tuple> tuple_blocks{};    // The build tuples of all finished threads.
-  std::optional<KeyRange> key_range{};  // The range of the keys of all tuples; empty if there is none.
+      rows{};                                   // The pinned rows of the build side; empty if they have no column.
+  std::optional<NumberedRows> numbered_rows{};  // Empty if payloads hold the addresses of rows.
+  TupleBlocks<Tuple> tuple_blocks{};            // The build tuples of all finished threads.
+  std::optional<KeyRange> key_range{};          // The range of the keys of all tuples; empty if there is none.
   // `null_positions[v]` = the tuples whose value `v` is NULL.
   std::array<std::vector<TuplePosition>, kValueCount<Tuple>> null_positions{};
   // `packed_nulls[c]` = whether a tuple holds NULL in column `c` of the packed layout.
@@ -125,6 +143,7 @@ struct BuildSideState : public duckdb::GlobalSinkState {
 template <typename Tuple>
 struct BuildPartState : public duckdb::LocalSinkState {
   std::optional<RowsOfThread> stored_rows{};  // The rows; empty if they have no column.
+  RowNumberCursor row_numbers{};              // The numbers of these rows, if they have numbers.
   TupleBlocks<Tuple> tuple_blocks{};          // One tuple per row.
   std::optional<KeyRange> key_range{};        // The range of the keys of all tuples; empty if there is none.
   // `null_positions[v]` = the tuples whose value `v` is NULL.
@@ -160,7 +179,50 @@ struct ProbeState : public duckdb::CachingOperatorState {
   bool has_probed_chunk{false};                                // Whether the matches belong to the current chunk.
   AdaptiveFilterChoice filter_choice{};                        // How this thread probes a bucket table.
   duckdb::Vector row_addresses{duckdb::LogicalType::POINTER};  // The addresses for one output chunk.
+  std::vector<std::uint64_t> numbered_addresses{};             // The addresses of the row numbers of one output chunk.
 };
+
+//______________________________________________________________________________________
+// Set the payload of tuple `i` of `tuples` to refer to the row at `row_addresses[i]`: to its address, or, with
+// `numbered_rows`, to its number above the packed values. `row_numbers` numbers the rows of this thread.
+template <typename Tuple>
+void refer_to_rows(std::span<Tuple> tuples, std::span<const duckdb::data_ptr_t> row_addresses,
+                   std::optional<NumberedRows>& numbered_rows, RowNumberCursor& row_numbers) {
+  assert(tuples.size() == row_addresses.size() && "Every tuple needs one row.");
+  if (!numbered_rows.has_value()) {
+    for (const auto& [tuple, row_address] : std::views::zip(tuples, row_addresses)) {
+      tuple.payload = Payload{std::bit_cast<std::uintptr_t>(row_address)};
+    }
+    return;
+  }
+  const RowNumberPlace place = numbered_rows->place;
+  for (const auto& [tuple, row_address] : std::views::zip(tuples, row_addresses)) {
+    const std::uint64_t row_number =
+        row_numbers.number_row(std::bit_cast<std::uintptr_t>(row_address), numbered_rows->segments);
+    // The planner's bound of the build rows guarantees this; a wrong one must not change the packed values.
+    if (!place.can_hold(row_number)) {
+      throw duckdb::InvalidInputException(
+          "unchained join: the build side has more rows than the planner's bound, so a row number does not fit");
+    }
+    // The packed values are already in the lower bits.
+    tuple.payload.bits |= place.encode(row_number);
+  }
+}
+
+//______________________________________________________________________________________
+// Return the addresses of the rows that `payloads` refer to. With `numbered_rows` the payloads hold row numbers, and
+// `addresses` receives the result.
+std::span<const std::uint64_t> find_row_addresses(std::span<const std::uint64_t> payloads,
+                                                  const std::optional<NumberedRows>& numbered_rows,
+                                                  std::vector<std::uint64_t>& addresses) {
+  // Every payload and every `addresses` are allowed.
+  if (!numbered_rows.has_value()) {
+    return payloads;
+  }
+  addresses.resize(payloads.size());
+  numbered_rows->segments.read_addresses(payloads, numbered_rows->place, addresses);
+  return addresses;
+}
 
 //______________________________________________________________________________________
 // Extend `key_range`, which is empty if there was no key yet, by the keys of `other`.
@@ -382,10 +444,69 @@ std::optional<PackedLayout> choose_packed_layout(const duckdb::vector<ValueColum
 }
 
 //______________________________________________________________________________________
+// Add `column` to the columns that the stored rows of `build_output` hold; `build_types` as in `split_build_output`.
+void store_in_row(BuildOutput& build_output, const ValueColumn& column,
+                  const duckdb::vector<duckdb::LogicalType>& build_types) {
+  build_output.row_input_columns.push_back(column.input_column);
+  build_output.row_output_columns.push_back(column.output_column);
+  build_output.row_types.push_back(build_types[column.input_column]);
+}
+
+//______________________________________________________________________________________
+// For a join whose `value_columns` do not all fit into the tuple: if one of them does not fit into a payload at all,
+// keep up to three integers packed beside the number of the row, as far as their bits leave room for the numbers of
+// `row_bound` rows, and move the other columns into the rows. Return whether this moved the columns; if not,
+// `build_output` is unchanged. `build_types` and `build_statistics` as in `split_build_output`.
+bool try_split_beside_row_number(BuildOutput& build_output, const duckdb::vector<duckdb::LogicalType>& build_types,
+                                 const BuildStatistics& build_statistics) {
+  const bool has_other_column =
+      std::ranges::any_of(build_output.value_columns, [&build_types](const ValueColumn& column) {
+        return !fits_into_payload(build_types[column.input_column].InternalType());
+      });
+  if (!has_other_column || !build_statistics.row_bound.has_value()) {
+    return false;
+  }
+  duckdb::vector<ValueColumn> packed_columns{};
+  duckdb::vector<ValueColumn> stored_columns{};
+  std::vector<std::optional<ValueRange>> packed_ranges{};
+  std::optional<PackedLayout> packed_layout{};
+  std::optional<RowNumberPlace> row_number_place{};
+  for (const ValueColumn& column : build_output.value_columns) {
+    if (column.input_column < build_statistics.ranges.size()) {
+      packed_ranges.push_back(build_statistics.ranges[column.input_column]);
+      const std::expected<PackedLayout, PackingRejection> layout = PackedLayout::try_create(packed_ranges);
+      if (layout.has_value()) {
+        const std::optional<RowNumberPlace> place =
+            RowNumberPlace::try_create(layout->get_bit_count(), *build_statistics.row_bound);
+        if (place.has_value()) {
+          packed_columns.push_back(column);
+          packed_layout = *layout;
+          row_number_place = place;
+          continue;
+        }
+      }
+      packed_ranges.pop_back();
+    }
+    stored_columns.push_back(column);
+  }
+  if (packed_columns.empty()) {
+    return false;
+  }
+  build_output.value_columns = std::move(packed_columns);
+  build_output.packed_layout = packed_layout;
+  build_output.row_number_place = row_number_place;
+  for (const ValueColumn& column : stored_columns) {
+    store_in_row(build_output, column, build_types);
+  }
+  return true;
+}
+
+//______________________________________________________________________________________
 // Return where the build columns of a join with `join_columns` come from; `build_types` are the types of all columns of
-// the build side, and `build_ranges` their values, as in `plan_unchained_join`.
+// the build side, and `build_statistics` what is known about its rows. `is_numbering_worth_it` says whether the join
+// may keep integers beside the number of a stored row.
 BuildOutput split_build_output(const JoinColumns& join_columns, const duckdb::vector<duckdb::LogicalType>& build_types,
-                               const std::vector<std::optional<ValueRange>>& build_ranges) {
+                               const BuildStatistics& build_statistics, bool is_numbering_worth_it) {
   BuildOutput build_output{};
   duckdb::idx_t output_column = join_columns.probe_output_columns.size();
   for (const duckdb::idx_t input_column : join_columns.build_output_columns) {
@@ -404,14 +525,18 @@ BuildOutput split_build_output(const JoinColumns& join_columns, const duckdb::ve
         return fits_into_payload(build_types[column.input_column].InternalType());
       });
   if (!fits_into_tuple) {
+    if (is_numbering_worth_it && try_split_beside_row_number(build_output, build_types, build_statistics)) {
+      return build_output;
+    }
     for (const ValueColumn& column : build_output.value_columns) {
-      build_output.row_input_columns.push_back(column.input_column);
-      build_output.row_output_columns.push_back(column.output_column);
-      build_output.row_types.push_back(build_types[column.input_column]);
+      store_in_row(build_output, column, build_types);
     }
     build_output.value_columns.clear();
   }
-  build_output.packed_layout = choose_packed_layout(build_output.value_columns, build_ranges);
+  // A single value is in the tuple as it is; packing saves space only from two values on.
+  if (build_output.value_columns.size() >= 2) {
+    build_output.packed_layout = choose_packed_layout(build_output.value_columns, build_statistics.ranges);
+  }
   return build_output;
 }
 
@@ -433,9 +558,22 @@ PhysicalUnchainedJoin<Tuple>::PhysicalUnchainedJoin(duckdb::PhysicalPlan& physic
                     build_output_.packed_layout->get_columns().size() == build_output_.value_columns.size()
               : build_output_.value_columns.size() <= kValueCount<Tuple>) &&
          "The values must fit into the build tuple.");
+  assert((!build_output_.row_number_place.has_value() ||
+          (build_output_.packed_layout.has_value() && !build_output_.row_types.empty())) &&
+         "A row number stands beside packed values and names a stored row.");
   this->filter_pushdown = std::move(scan_filters);
   this->children.push_back(sides.probe_side);
   this->children.push_back(sides.build_side);
+}
+
+//______________________________________________________________________________________________________________________
+template <typename Tuple>
+duckdb::InsertionOrderPreservingMap<duckdb::string> PhysicalUnchainedJoin<Tuple>::ParamsToString() const {
+  duckdb::InsertionOrderPreservingMap<duckdb::string> parameters = PhysicalComparisonJoin::ParamsToString();
+  if (build_output_.row_number_place.has_value()) {
+    parameters["Beside Row Number"] = std::to_string(build_output_.row_number_place->get_value_bit_count()) + " bits";
+  }
+  return parameters;
 }
 
 //______________________________________________________________________________________________________________________
@@ -445,6 +583,10 @@ duckdb::unique_ptr<duckdb::GlobalSinkState> PhysicalUnchainedJoin<Tuple>::GetGlo
   auto build_side = duckdb::make_uniq<BuildSideState<Tuple>>(context, build_output_.row_types);
   if (this->filter_pushdown != nullptr) {
     build_side->filter_state = this->filter_pushdown->GetGlobalState(context, *this);
+  }
+  const std::optional<RowNumberPlace>& number_place = build_output_.row_number_place;
+  if (number_place.has_value() && build_side->rows.has_value()) {
+    build_side->numbered_rows.emplace(build_side->rows->GetLayout().GetRowWidth(), *number_place);
   }
   return build_side;
 }
@@ -531,9 +673,8 @@ duckdb::SinkResultType PhysicalUnchainedJoin<Tuple>::Sink(duckdb::ExecutionConte
   }
   const std::span<const duckdb::data_ptr_t> row_addresses =
       part.stored_rows->append(chunk, build_output_.row_input_columns, part.chunk_rows, key_count);
-  for (const auto& [tuple, row_address] : std::views::zip(new_tuples, row_addresses)) {
-    tuple.payload = Payload{std::bit_cast<std::uintptr_t>(row_address)};
-  }
+  refer_to_rows(new_tuples, row_addresses, input.global_state.Cast<BuildSideState<Tuple>>().numbered_rows,
+                part.row_numbers);
   return duckdb::SinkResultType::NEED_MORE_INPUT;
 }
 
@@ -679,8 +820,10 @@ duckdb::OperatorResultType PhysicalUnchainedJoin<Tuple>::ExecuteInternal(duckdb:
       }
     }
     if (build_side.rows.has_value()) {
-      gather_rows(*build_side.rows, std::span{state.matched_values.front()}.subspan(first_match, match_count),
-                  build_output_.row_output_columns, state.row_addresses, chunk);
+      const std::span<const std::uint64_t> addresses =
+          find_row_addresses(std::span{state.matched_values.front()}.subspan(first_match, match_count),
+                             build_side.numbered_rows, state.numbered_addresses);
+      gather_rows(*build_side.rows, addresses, build_output_.row_output_columns, state.row_addresses, chunk);
     }
     chunk.SetChildCardinality(match_count);
     state.returned_match_count += match_count;
@@ -698,8 +841,10 @@ duckdb::PhysicalOperator& plan_unchained_join(duckdb::PhysicalPlanGenerator& pla
                                               JoinSides sides, JoinColumns join_columns,
                                               duckdb::vector<duckdb::JoinCondition> conditions,
                                               duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters,
-                                              const std::vector<std::optional<ValueRange>>& build_ranges) {
-  BuildOutput build_output = split_build_output(join_columns, sides.build_side.get().GetTypes(), build_ranges);
+                                              const BuildStatistics& build_statistics) {
+  const bool is_numbering_worth_it = sides.build_side.get().estimated_cardinality >= kSmallestNumberedBuild;
+  BuildOutput build_output =
+      split_build_output(join_columns, sides.build_side.get().GetTypes(), build_statistics, is_numbering_worth_it);
   if (build_output.value_columns.size() <= kValueCount<NarrowTuple> || build_output.packed_layout.has_value()) {
     return planner.Make<PhysicalUnchainedJoin<NarrowTuple>>(logical_join, join_type, sides, std::move(join_columns),
                                                             std::move(build_output), std::move(conditions),

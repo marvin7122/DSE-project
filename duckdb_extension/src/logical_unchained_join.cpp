@@ -61,6 +61,7 @@ LogicalUnchainedJoin::LogicalUnchainedJoin(duckdb::ClientContext& context, duckd
   // The bindings of the build side are only known here, before the columns are resolved to positions.
   if (join_type_ == duckdb::JoinType::INNER) {
     build_ranges_ = find_build_ranges(context, *children[1], range_source);
+    build_row_bound_ = find_row_bound(context, *children[1], range_source);
   }
   if (join.has_estimated_cardinality) {
     SetEstimatedCardinality(join.estimated_cardinality);
@@ -123,7 +124,8 @@ duckdb::PhysicalOperator& LogicalUnchainedJoin::CreatePlan(duckdb::ClientContext
                                   ? duckdb::vector<duckdb::idx_t>{}
                                   : duckdb::PhysicalJoin::FillProjectionMap(build_side, build_projection_)};
   return plan_unchained_join(planner, *this, join_type_, JoinSides{.probe_side = probe_side, .build_side = build_side},
-                             join_columns, std::move(conditions), std::move(scan_filters_), build_ranges_);
+                             join_columns, std::move(conditions), std::move(scan_filters_),
+                             BuildStatistics{.ranges = build_ranges_, .row_bound = build_row_bound_});
 }
 
 }  // namespace dse

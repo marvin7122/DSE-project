@@ -67,4 +67,18 @@ CREATE TABLE several_build AS
   SELECT CASE WHEN id % 53 <> 0 THEN k1 END AS k1, CASE WHEN id % 59 <> 0 THEN k2 END AS k2, day, wide, tiny, tiny2, far, id,
          k1 AS k1_again
   FROM several_probe WHERE id % 397 = 0;
+-- For beside_rows.txt: 2^18 rows, so that the numbers of the rows take 18 + 11 bits and leave 35 bits for integers.
+-- The keys below 62144 have two rows. `widest` needs exactly 35 bits, `too_wide` 36, and `half_17` and `half_18` need
+-- 35 together. The text is too long to be inside of the row, and there are enough rows for many blocks and segments.
+CREATE TABLE beside_build AS
+  SELECT i % 200000 AS k, i AS id, (i % 100)::INTEGER AS small, CASE WHEN i % 7 <> 0 THEN (i % 1000 - 500)::INTEGER END AS null_small,
+         (-9223372036854775808 + i % 1000)::BIGINT AS lowest, (9223372036854775807 - i % 1000)::BIGINT AS highest,
+         CASE WHEN i = 1 THEN 34359738366 ELSE i END::BIGINT AS widest,
+         CASE WHEN i = 1 THEN 34359738367 ELSE i END::BIGINT AS too_wide,
+         (i % 131071)::INTEGER AS half_17, (i % 262143)::INTEGER AS half_18, (i * 7 % 262143)::INTEGER AS other_18,
+         'text of the build row ' || i AS long_text,
+         CASE i % 5 WHEN 0 THEN NULL WHEN 1 THEN '' WHEN 2 THEN 's' || i ELSE 'text of row ' || i END AS null_text
+  FROM range(262144) AS r(i);
+CREATE TABLE beside_probe AS SELECT i % 250000 AS k, i AS id FROM range(2000000) AS r(i);
+CREATE TABLE beside_small AS SELECT * FROM beside_build WHERE id < 1000;
 CALL dbgen(sf = 0.1);

@@ -1,6 +1,7 @@
 #ifndef DSE_LOGICAL_UNCHAINED_JOIN_H
 #define DSE_LOGICAL_UNCHAINED_JOIN_H
 
+#include <cstdint>   // std::uint64_t
 #include <optional>  // std::optional
 #include <vector>    // std::vector
 
@@ -35,6 +36,7 @@ class LogicalUnchainedJoin : public duckdb::LogicalExtensionOperator {
   std::vector<KeyPart> key_parts_{};  // `key_parts_[c]` = the place of key column `c` in the packed key.
   // `build_ranges_[i]` = the values of column `i` of the build side, or nothing if they are not known.
   std::vector<std::optional<ValueRange>> build_ranges_{};
+  std::optional<std::uint64_t> build_row_bound_{};  // The build side has at most this many rows, if that is known.
 
  protected:
   void ResolveTypes() override;
