@@ -1,8 +1,8 @@
 // Judge the per-query times that `research/run_gate.sh` measures (`research/PROTOCOL.md`, "Per-query gate").
 //
-//   query_gate plan  <times> <cycles> <baseline> <control> <rounds with 1 thread> <rounds with more threads>
+//   query_gate plan  <times> <cycles> <baseline> <control> <rounds with 1 thread> <rounds with more threads> [limits]
 //       Print the plan of the gate: per query the rounds that its spread asks for, and what judges it. The two last
-//       arguments are the most rounds that the budget allows.
+//       numbers are the most rounds that the budget allows; `limits` gives queries limits of their own.
 //   query_gate more  <times> <cycles> <plan> <cap with 1 thread> <cap with more> <baseline> <candidate>...
 //       Print the plan with more rounds for every query that has no verdict yet.
 //   query_gate judge <times> <cycles> <plan> <baseline> <candidate>...
@@ -15,7 +15,10 @@
 //       baseline, and per thread count the ratio of the summed times.
 //
 // `times` holds lines `threads,query,round,binary,execution,microseconds`, `cycles` lines
-// `threads,query,round,binary,cycles`, `plan` lines `threads,query,rounds,executions,measure`.
+// `threads,query,round,binary,cycles`, `plan` lines `threads,query,rounds,executions,measure[,limit]`, `limits` lines
+// `threads,query,limit,judged by` with `time-or-cycles` or `time-only`. A limit is the largest allowed slowdown, 0.05
+// for 5 %; without one, 0.02 with 1 thread and 0.03 with more. A query that is judged by `time-only` never takes its
+// cycles, which hold the start of the process too and so shrink the change of a short query.
 
 #include <algorithm>    // std::ranges::sort
 #include <cassert>      // assert
@@ -48,8 +51,15 @@ using dse::gate::Verdict;
 
 // Represents what a query is judged by.
 enum class Measure : std::uint8_t {
-  kTime,    // The median time of the executions of a start.
-  kCycles,  // The processor cycles of the whole start, over all threads.
+  kTime,      // The median time of the executions of a start.
+  kCycles,    // The processor cycles of the whole start, over all threads.
+  kTimeOnly,  // The time, and never the cycles.
+};
+
+// Represents the rule of a query that has one of its own.
+struct OwnRule {
+  double limit{0};           // The largest allowed slowdown.
+  bool is_time_only{false};  // Whether the cycles may never judge the query.
 };
 
 // Represents one query at one number of threads.
@@ -68,9 +78,10 @@ using Measurements = std::map<QueryKey, std::map<std::size_t, Round>>;
 
 // Represents how the gate measures and judges one query.
 struct QueryPlan {
-  std::size_t rounds{0};            // The number of pairs of starts.
-  std::size_t executions{0};        // The counted executions of each start.
-  Measure measure{Measure::kTime};  // What judges the query first.
+  std::size_t rounds{0};              // The number of pairs of starts.
+  std::size_t executions{0};          // The counted executions of each start.
+  Measure measure{Measure::kTime};    // What judges the query first.
+  std::optional<double> own_limit{};  // The largest allowed slowdown, if it is not that of the number of threads.
 };
 
 // Represents the most rounds that a query may get, which the time budget of the gate sets.
@@ -89,6 +100,12 @@ struct Pilot {
   std::string control{};
 };
 
+// Represents how many fields a line of a table may have.
+struct FieldCount {
+  std::size_t fewest{0};
+  std::size_t most{0};
+};
+
 // Represents both kinds of values of a measurement.
 struct Samples {
   Measurements times{};
@@ -96,9 +113,9 @@ struct Samples {
 };
 
 //______________________________________________________________________________________
-// Return the largest allowed slowdown of a query with `threads` threads.
-double get_limit(std::size_t threads) {
-  assert(threads > 0 && "get_limit() got a query without threads.");
+// Return the largest allowed slowdown of a query with `threads` threads that has no limit of its own.
+double get_default_limit(std::size_t threads) {
+  assert(threads > 0 && "get_default_limit() got a query without threads.");
   return threads == 1 ? 0.02 : 0.03;
 }
 
@@ -115,9 +132,9 @@ std::expected<Number, std::string> parse_number(std::string_view text) {
 }
 
 //______________________________________________________________________________________
-// Return the fields of every line of the file `path` after its header line, each with `field_count` fields.
+// Return the fields of every line of the file `path` after its header line, each with as many fields as `fields` says.
 std::expected<std::vector<std::vector<std::string>>, std::string> read_table(const std::string& path,
-                                                                             std::size_t field_count) {
+                                                                             const FieldCount& field_count) {
   std::ifstream input{path};
   if (!input) {
     return std::unexpected{std::format("cannot read '{}'", path)};
@@ -127,8 +144,9 @@ std::expected<std::vector<std::vector<std::string>>, std::string> read_table(con
   std::getline(input, line);  // The header.
   while (std::getline(input, line)) {
     std::vector<std::string> fields = line | std::views::split(',') | std::ranges::to<std::vector<std::string>>();
-    if (fields.size() != field_count) {
-      return std::unexpected{std::format("'{}': {} fields expected in '{}'", path, field_count, line)};
+    if (fields.size() < field_count.fewest || fields.size() > field_count.most) {
+      return std::unexpected{
+          std::format("'{}': {} to {} fields expected in '{}'", path, field_count.fewest, field_count.most, line)};
     }
     table.push_back(std::move(fields));
   }
@@ -138,7 +156,7 @@ std::expected<std::vector<std::vector<std::string>>, std::string> read_table(con
 //______________________________________________________________________________________
 // Return the values of the file `path`, whose lines have `field_count` fields, the last of which is the value.
 std::expected<Measurements, std::string> read_measurements(const std::string& path, std::size_t field_count) {
-  const auto table = read_table(path, field_count);
+  const auto table = read_table(path, {.fewest = field_count, .most = field_count});
   if (!table) {
     return std::unexpected{table.error()};
   }
@@ -170,9 +188,59 @@ std::expected<Samples, std::string> read_samples(const std::string& times_path, 
 }
 
 //______________________________________________________________________________________
+// Return the word for `measure`.
+std::string_view describe(Measure measure) {
+  if (measure == Measure::kTime) {
+    return "time";
+  }
+  return measure == Measure::kCycles ? "cycles" : "time-only";
+}
+
+//______________________________________________________________________________________
+// Return the measure that `word` names, if it names one.
+std::optional<Measure> parse_measure(std::string_view word) {
+  for (const Measure measure : {Measure::kTime, Measure::kCycles, Measure::kTimeOnly}) {
+    if (word == describe(measure)) {
+      return measure;
+    }
+  }
+  return std::nullopt;
+}
+
+//______________________________________________________________________________________
+// Return the limit that `text` spells: a slowdown above 0.
+std::expected<double, std::string> parse_limit(std::string_view text) {
+  const auto limit = parse_number<double>(text);
+  if (!limit || !(*limit > 0)) {
+    return std::unexpected{std::format("not a limit above 0: '{}'", text)};
+  }
+  return *limit;
+}
+
+//______________________________________________________________________________________
+// Return the limits of the file `path`.
+std::expected<std::map<QueryKey, OwnRule>, std::string> read_limits(const std::string& path) {
+  const auto table = read_table(path, {.fewest = 4, .most = 4});
+  if (!table) {
+    return std::unexpected{table.error()};
+  }
+  std::map<QueryKey, OwnRule> limits{};
+  for (const std::vector<std::string>& fields : *table) {
+    const auto threads = parse_number<std::size_t>(fields.at(0));
+    const auto limit = parse_limit(fields.at(2));
+    if (!threads || !limit || (fields.at(3) != "time-only" && fields.at(3) != "time-or-cycles")) {
+      return std::unexpected{std::format("'{}': a bad line for query {}", path, fields.at(1))};
+    }
+    limits[QueryKey{.threads = *threads, .query = fields.at(1)}] =
+        OwnRule{.limit = *limit, .is_time_only = fields.at(3) == "time-only"};
+  }
+  return limits;
+}
+
+//______________________________________________________________________________________
 // Return the plan of the file `path`.
 std::expected<std::map<QueryKey, QueryPlan>, std::string> read_plan(const std::string& path) {
-  const auto table = read_table(path, 5);
+  const auto table = read_table(path, {.fewest = 5, .most = 6});
   if (!table) {
     return std::unexpected{table.error()};
   }
@@ -181,15 +249,29 @@ std::expected<std::map<QueryKey, QueryPlan>, std::string> read_plan(const std::s
     const auto threads = parse_number<std::size_t>(fields.at(0));
     const auto rounds = parse_number<std::size_t>(fields.at(2));
     const auto executions = parse_number<std::size_t>(fields.at(3));
-    if (!threads || !rounds || !executions || (fields.at(4) != "time" && fields.at(4) != "cycles")) {
+    const std::optional<Measure> measure = parse_measure(fields.at(4));
+    if (!threads || !rounds || !executions || !measure) {
       return std::unexpected{std::format("'{}': a bad line for query {}", path, fields.at(1))};
     }
-    plan[QueryKey{.threads = *threads, .query = fields.at(1)}] =
-        QueryPlan{.rounds = *rounds,
-                  .executions = *executions,
-                  .measure = fields.at(4) == "time" ? Measure::kTime : Measure::kCycles};
+    QueryPlan query_plan{.rounds = *rounds, .executions = *executions, .measure = *measure, .own_limit = std::nullopt};
+    if (fields.size() == 6) {
+      const auto limit = parse_limit(fields.at(5));
+      if (!limit) {
+        return std::unexpected{limit.error()};
+      }
+      query_plan.own_limit = *limit;
+    }
+    plan[QueryKey{.threads = *threads, .query = fields.at(1)}] = query_plan;
   }
   return plan;
+}
+
+//______________________________________________________________________________________
+// Return the line of the plan for `key`.
+std::string format_plan_line(const QueryKey& key, const QueryPlan& query_plan) {
+  return std::format("{},{},{},{},{}{}\n", key.threads, key.query, query_plan.rounds, query_plan.executions,
+                     describe(query_plan.measure),
+                     query_plan.own_limit ? std::format(",{}", *query_plan.own_limit) : std::string{});
 }
 
 //______________________________________________________________________________________
@@ -252,11 +334,11 @@ struct Judgement {
 //______________________________________________________________________________________
 // Judge one query by the measure of its plan; if the time is too noisy for a verdict, the cycles decide.
 Judgement judge_query(const QueryRatios& ratios, Measure planned_measure, double limit) {
-  if (planned_measure == Measure::kTime) {
+  if (planned_measure != Measure::kCycles) {
     const Estimate estimate = dse::gate::estimate_slowdown(group(ratios.time));
     const Verdict verdict = dse::gate::judge(estimate, limit);
-    if (verdict != Verdict::kImprecise) {
-      return Judgement{.measure = Measure::kTime, .estimate = estimate, .verdict = verdict};
+    if (verdict != Verdict::kImprecise || planned_measure == Measure::kTimeOnly) {
+      return Judgement{.measure = planned_measure, .estimate = estimate, .verdict = verdict};
     }
   }
   const Estimate estimate = dse::gate::estimate_slowdown(group(ratios.cycles));
@@ -273,33 +355,39 @@ std::string_view describe(Verdict verdict) {
 }
 
 //______________________________________________________________________________________
-// Return the word for `measure`.
-std::string_view describe(Measure measure) { return measure == Measure::kTime ? "time" : "cycles"; }
-
-//______________________________________________________________________________________
 // Print the plan that the pilot rounds of `baseline` against `control` ask for.
-int print_plan(const Samples& samples, const Pilot& pilot, const RoundCaps& caps) {
+int print_plan(const Samples& samples, const Pilot& pilot, const RoundCaps& caps,
+               const std::map<QueryKey, OwnRule>& own_limits) {
   constexpr std::size_t kFewestRounds = 20;
   const std::vector<std::string> candidates{pilot.control};
   std::cout << "threads,query,rounds,executions,measure\n";
   for (const auto& [key, rounds] : samples.times) {
     const std::size_t most_rounds = caps.get(key.threads);
+    const auto own_limit = own_limits.find(key);
+    const double limit = own_limit == own_limits.end() ? get_default_limit(key.threads) : own_limit->second.limit;
+    const bool is_time_only = own_limit != own_limits.end() && own_limit->second.is_time_only;
     const auto needed = [&](const Measurements& measurements) {
       const std::vector<RoundRatio> ratios = pair_rounds(measurements.at(key), pilot.baseline, candidates);
       const Estimate estimate = dse::gate::estimate_slowdown(group(ratios));
-      return dse::gate::plan_round_count(ratios.size(),
-                                         {.half_width = estimate.get_half_width(), .limit = get_limit(key.threads)});
+      return dse::gate::plan_round_count(ratios.size(), {.half_width = estimate.get_half_width(), .limit = limit});
     };
     const std::size_t time_rounds = needed(samples.times);
     const std::size_t cycle_rounds = needed(samples.cycles);
-    const bool by_time = time_rounds <= most_rounds || cycle_rounds > most_rounds;
+    const bool by_time = is_time_only || time_rounds <= most_rounds || cycle_rounds > most_rounds;
     const std::size_t planned = std::min(most_rounds, std::max(kFewestRounds, by_time ? time_rounds : cycle_rounds));
-    std::cout << std::format("{},{},{},{},{}\n", key.threads, key.query, planned,
-                             rounds.begin()->second.at(pilot.baseline).size(),
-                             describe(by_time ? Measure::kTime : Measure::kCycles));
-    std::cerr << std::format("{} threads {}: rounds for time {}, for cycles {}{}\n", key.threads, key.query,
-                             time_rounds, cycle_rounds,
-                             time_rounds > most_rounds && cycle_rounds > most_rounds ? "  BEYOND THE BUDGET" : "");
+    Measure measure = by_time ? Measure::kTime : Measure::kCycles;
+    if (is_time_only) {
+      measure = Measure::kTimeOnly;
+    }
+    std::cout << format_plan_line(
+        key,
+        QueryPlan{.rounds = planned,
+                  .executions = rounds.begin()->second.at(pilot.baseline).size(),
+                  .measure = measure,
+                  .own_limit = own_limit == own_limits.end() ? std::nullopt : std::optional{own_limit->second.limit}});
+    std::cerr << std::format(
+        "{} threads {}: rounds for time {}, for cycles {}{}\n", key.threads, key.query, time_rounds, cycle_rounds,
+        time_rounds > most_rounds && (is_time_only || cycle_rounds > most_rounds) ? "  BEYOND THE BUDGET" : "");
   }
   return 0;
 }
@@ -325,7 +413,7 @@ int print_verdicts(const Samples& samples, const std::map<QueryKey, QueryPlan>& 
       ++objections;
       continue;
     }
-    const double limit = get_limit(key.threads);
+    const double limit = query_plan.own_limit.value_or(get_default_limit(key.threads));
     const Judgement judgement = judge_query(ratios, query_plan.measure, limit);
     objections += judgement.verdict == Verdict::kWithinLimit ? 0U : 1U;
     std::cout << std::format("{} {} {} {} {:+.2f}% {:+.2f}% {:+.2f}% {:.0f}% {}\n", key.threads, key.query,
@@ -339,9 +427,12 @@ int print_verdicts(const Samples& samples, const std::map<QueryKey, QueryPlan>& 
 
 //______________________________________________________________________________________
 // Return the rounds that a query without a verdict after `ratios` gets, at most `most_rounds`.
-std::size_t extend_rounds(const QueryRatios& ratios, double limit, std::size_t most_rounds) {
-  const double half_width = std::min(dse::gate::estimate_slowdown(group(ratios.time)).get_half_width(),
-                                     dse::gate::estimate_slowdown(group(ratios.cycles)).get_half_width());
+std::size_t extend_rounds(const QueryRatios& ratios, const QueryPlan& query_plan, double limit,
+                          std::size_t most_rounds) {
+  double half_width = dse::gate::estimate_slowdown(group(ratios.time)).get_half_width();
+  if (query_plan.measure != Measure::kTimeOnly) {
+    half_width = std::min(half_width, dse::gate::estimate_slowdown(group(ratios.cycles)).get_half_width());
+  }
   return dse::gate::extend_round_count(ratios.time.size(), {.half_width = half_width, .limit = limit}, most_rounds);
 }
 
@@ -354,12 +445,11 @@ int print_extended_plan(const Samples& samples, std::map<QueryKey, QueryPlan> pl
   for (auto& [key, query_plan] : plan) {
     const QueryRatios ratios{.time = pair_rounds(samples.times.at(key), baseline, candidates),
                              .cycles = pair_rounds(samples.cycles.at(key), baseline, candidates)};
-    const double limit = get_limit(key.threads);
+    const double limit = query_plan.own_limit.value_or(get_default_limit(key.threads));
     if (judge_query(ratios, query_plan.measure, limit).verdict == Verdict::kImprecise) {
-      query_plan.rounds = std::max(query_plan.rounds, extend_rounds(ratios, limit, caps.get(key.threads)));
+      query_plan.rounds = std::max(query_plan.rounds, extend_rounds(ratios, query_plan, limit, caps.get(key.threads)));
     }
-    std::cout << std::format("{},{},{},{},{}\n", key.threads, key.query, query_plan.rounds, query_plan.executions,
-                             describe(query_plan.measure));
+    std::cout << format_plan_line(key, query_plan);
   }
   return 0;
 }
@@ -390,7 +480,7 @@ Verdict draw_verdict(const QueryRatios& all, const QueryPlan& query_plan, double
     if (verdict != Verdict::kImprecise || round_count >= most_rounds) {
       return verdict;
     }
-    round_count = extend_rounds(drawn, limit, most_rounds);
+    round_count = extend_rounds(drawn, query_plan, limit, most_rounds);
   }
 }
 
@@ -404,7 +494,7 @@ int print_proof(const Samples& samples, const std::map<QueryKey, QueryPlan>& pla
   for (const auto& [key, query_plan] : plan) {
     const QueryRatios all{.time = pair_rounds(samples.times.at(key), baseline, candidates),
                           .cycles = pair_rounds(samples.cycles.at(key), baseline, candidates)};
-    const double limit = get_limit(key.threads);
+    const double limit = query_plan.own_limit.value_or(get_default_limit(key.threads));
     std::size_t over = 0;
     std::size_t imprecise = 0;
     for (std::size_t trial = 0; trial < trials; ++trial) {
@@ -416,7 +506,7 @@ int print_proof(const Samples& samples, const std::map<QueryKey, QueryPlan>& pla
       }
     }
     const Estimate truth =
-        dse::gate::estimate_slowdown(group(query_plan.measure == Measure::kTime ? all.time : all.cycles));
+        dse::gate::estimate_slowdown(group(query_plan.measure == Measure::kCycles ? all.cycles : all.time));
     std::cout << std::format("{} {} {} {:+.2f}% {:.3f} {:.3f}\n", key.threads, key.query, query_plan.rounds,
                              100 * truth.slowdown, static_cast<double>(over) / static_cast<double>(trials),
                              static_cast<double>(imprecise) / static_cast<double>(trials));
@@ -484,6 +574,25 @@ std::expected<RoundCaps, std::string> parse_caps(std::string_view single_thread,
 }
 
 //______________________________________________________________________________________
+// Run the command `plan` of `arguments` on the pilot's `samples`. Requires: 7 arguments, or 8 with a limits file.
+std::expected<int, std::string> run_plan(const Samples& samples, std::span<const std::string> arguments) {
+  assert((arguments.size() == 7 || arguments.size() == 8) && "run_plan() needs 7 or 8 arguments.");
+  const auto caps = parse_caps(arguments[5], arguments[6]);
+  if (!caps) {
+    return std::unexpected{caps.error()};
+  }
+  std::map<QueryKey, OwnRule> own_limits{};
+  if (arguments.size() == 8) {
+    auto limits = read_limits(arguments[7]);
+    if (!limits) {
+      return std::unexpected{limits.error()};
+    }
+    own_limits = *std::move(limits);
+  }
+  return print_plan(samples, Pilot{.baseline = arguments[3], .control = arguments[4]}, *caps, own_limits);
+}
+
+//______________________________________________________________________________________
 // Run the command of `arguments`; return its exit code, or a message about what is wrong.
 std::expected<int, std::string> run(std::span<const std::string> arguments) {
   const std::string_view usage = "usage: query_gate plan|more|judge|prove|summary <files...>, see bench/query_gate.cpp";
@@ -501,12 +610,8 @@ std::expected<int, std::string> run(std::span<const std::string> arguments) {
   if (!samples) {
     return std::unexpected{samples.error()};
   }
-  if (arguments[0] == "plan" && arguments.size() == 7) {
-    const auto caps = parse_caps(arguments[5], arguments[6]);
-    if (!caps) {
-      return std::unexpected{caps.error()};
-    }
-    return print_plan(*samples, Pilot{.baseline = arguments[3], .control = arguments[4]}, *caps);
+  if (arguments[0] == "plan" && (arguments.size() == 7 || arguments.size() == 8)) {
+    return run_plan(*samples, arguments);
   }
   const auto plan = read_plan(arguments[3]);
   if (!plan) {

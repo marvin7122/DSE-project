@@ -13,3 +13,9 @@ if(DSE_TEST_SOURCES)
   # Register every `TEST(...)` as its own CTest test, so `ctest` lists and reruns single tests.
   gtest_discover_tests(dse_tests)
 endif()
+
+# tests/query_gate_test.cpp runs the tool of the per-query gate as a process.
+if(TARGET dse_tests)
+  add_dependencies(dse_tests query_gate)
+  target_compile_definitions(dse_tests PRIVATE DSE_QUERY_GATE_PATH="$<TARGET_FILE:query_gate>")
+endif()

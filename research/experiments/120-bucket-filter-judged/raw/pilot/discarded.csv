@@ -1,0 +1,5 @@
+threads,query,round,binary,other_ms,wall_ms
+16,tpch9,6,e116-f1,152,1082
+16,sparse_one_column,8,e116-f1,157,1085
+16,dense_three_columns,11,e119-control,159,1494
+16,tpch9,20,e116-f1,192,1118
