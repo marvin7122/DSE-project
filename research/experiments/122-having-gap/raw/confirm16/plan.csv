@@ -1,0 +1,2 @@
+threads,query,rounds,executions,measure
+16,tpch18,39,10,time

@@ -1,0 +1,15 @@
+== e122-v1
+threads query measure rounds slowdown lower upper limit verdict
+1 tpch18 time 20 -14.89% -15.07% -14.70% 2% within
+16 tpch18 time 39 -5.16% -6.17% -3.87% 3% within
+objections: 0 of 2
+== e122-v2
+threads query measure rounds slowdown lower upper limit verdict
+1 tpch18 time 20 -14.92% -15.06% -14.76% 2% within
+16 tpch18 time 39 -4.62% -5.89% -3.30% 3% within
+objections: 0 of 2
+== e122-v3
+threads query measure rounds slowdown lower upper limit verdict
+1 tpch18 time 20 -14.94% -15.09% -14.77% 2% within
+16 tpch18 time 39 -3.44% -4.62% -2.26% 3% within
+objections: 0 of 2

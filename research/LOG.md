@@ -697,3 +697,9 @@ gate with E113's limits, judged by time, rounds from an A/A pilot (cap with 16 t
 timed). Few matches: geometric mean 0.768 / 0.805 (1 / 16 threads), all others 0.994 / 0.978, no query over its limit; the two cases that rejected E119 are
 at -0.6 % (406 rounds) and -1.1 % (68). `sparse_ten_percent_match` -46 / -32 %; TPC-H total 1.0014 / 1.0017, no gain there. Lesson: four rounds could not
 resolve probes of 15 to 40 ms with 16 threads, one of them needs some 400. `experiments/120-bucket-filter-judged/`.
+
+## E122 HAVING conditions word by word (2026-12-30): kept
+
+The gap to E112's throwaway was the generic test per group. Conditions are now applied to the 64 groups of a bitmap word
+at a time, and query 18 at SF10 takes 14.9 % less time with 1 thread and 3.4 to 5.2 % less with 16 (three layouts). No
+objection of the per-query gate, TPC-H total 0.990 / 0.992. `experiments/122-having-gap/`.

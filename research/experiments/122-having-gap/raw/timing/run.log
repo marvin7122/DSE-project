@@ -1,0 +1,1215 @@
+queries with a changed plan: 18
+start threads 1 16:31:54 load 8.06 11.68 10.92
+end threads 1 16:32:01 discarded 0
+start threads 16 16:32:04 load 6.98 11.33 10.82
+end threads 16 16:32:07 discarded 0
+start threads 1 16:32:10 load 5.98 10.97 10.71
+end threads 1 16:32:17 discarded 0
+start threads 16 16:32:20 load 5.13 10.62 10.60
+end threads 16 16:32:23 discarded 0
+start threads 1 16:32:26 load 4.72 10.45 10.54
+end threads 1 16:32:33 discarded 0
+start threads 16 16:32:36 load 4.07 10.12 10.43
+end threads 16 16:32:39 discarded 0
+start threads 1 16:32:42 load 3.74 9.95 10.38
+end threads 1 16:32:49 discarded 0
+start threads 16 16:32:52 load 3.24 9.64 10.27
+end threads 16 16:32:56 discarded 0
+start threads 1 16:32:59 load 4.26 9.75 10.30
+end threads 1 16:33:05 discarded 0
+start threads 16 16:33:08 load 3.76 9.46 10.20
+end threads 16 16:33:12 discarded 0
+start threads 1 16:33:15 load 4.36 9.41 10.18
+end threads 1 16:33:21 discarded 0
+start threads 16 16:33:24 load 4.09 9.27 10.13
+end threads 16 16:33:28 discarded 0
+start threads 1 16:33:31 load 4.64 9.22 10.10
+end threads 1 16:33:37 discarded 0
+start threads 16 16:33:40 load 4.00 8.93 10.00
+end threads 16 16:33:44 discarded 0
+start threads 1 16:33:47 load 3.68 8.79 9.95
+end threads 1 16:33:54 discarded 0
+start threads 16 16:33:57 load 3.19 8.51 9.84
+end threads 16 16:34:00 discarded 0
+start threads 1 16:34:03 load 4.21 8.64 9.88
+end threads 1 16:34:10 discarded 0
+start threads 16 16:34:13 load 3.64 8.37 9.78
+end threads 16 16:34:16 discarded 0
+start threads 1 16:34:19 load 4.71 8.51 9.82
+end threads 1 16:34:26 discarded 0
+start threads 16 16:34:29 load 4.14 8.26 9.72
+end threads 16 16:34:32 discarded 0
+start threads 1 16:34:35 load 4.75 8.27 9.71
+end threads 1 16:34:42 discarded 0
+start threads 16 16:34:45 load 4.10 8.01 9.61
+end threads 16 16:34:48 discarded 0
+start threads 1 16:34:51 load 3.77 7.88 9.56
+end threads 1 16:34:58 discarded 0
+start threads 16 16:35:01 load 3.26 7.64 9.46
+end threads 16 16:35:04 discarded 0
+start threads 1 16:35:07 load 3.00 7.51 9.41
+end threads 1 16:35:14 discarded 0
+start threads 16 16:35:17 load 2.61 7.28 9.31
+end threads 16 16:35:21 discarded 0
+start threads 1 16:35:24 load 2.48 7.17 9.27
+end threads 1 16:35:30 discarded 0
+start threads 16 16:35:33 load 2.25 6.97 9.18
+end threads 16 16:35:37 discarded 0
+start threads 1 16:35:40 load 3.36 7.12 9.22
+end threads 1 16:35:46 discarded 0
+start threads 16 16:35:49 load 2.99 6.92 9.13
+end threads 16 16:35:53 discarded 0
+start threads 1 16:35:56 load 3.79 6.97 9.12
+end threads 1 16:36:02 discarded 0
+start threads 16 16:36:05 load 3.28 6.75 9.03
+end threads 16 16:36:09 discarded 0
+start threads 1 16:36:12 load 3.02 6.64 8.98
+end threads 1 16:36:18 discarded 0
+start threads 16 16:36:21 load 2.63 6.44 8.89
+end threads 16 16:36:25 discarded 0
+start threads 1 16:36:28 load 3.62 6.58 8.92
+end threads 1 16:36:34 discarded 0
+start threads 16 16:36:37 load 3.14 6.38 8.83
+end threads 16 16:36:41 discarded 0
+start threads 1 16:36:44 load 4.17 6.54 8.87
+end threads 1 16:36:51 discarded 0
+start threads 16 16:36:54 load 3.68 6.36 8.78
+end threads 16 16:36:57 discarded 0
+start threads 1 16:37:00 load 4.29 6.41 8.77
+end threads 1 16:37:06 discarded 0
+start threads 16 16:37:09 load 4.03 6.32 8.73
+end threads 16 16:37:13 discarded 0
+start threads 16 16:37:16 load 4.59 6.37 8.72
+end threads 16 16:37:19 discarded 0
+start threads 16 16:37:22 load 4.22 6.27 8.68
+end threads 16 16:37:26 discarded 0
+start threads 16 16:37:29 load 5.16 6.43 8.72
+end threads 16 16:37:32 discarded 0
+start threads 16 16:37:35 load 5.55 6.48 8.71
+end threads 16 16:37:38 discarded 0
+start threads 16 16:37:41 load 5.10 6.37 8.66
+end threads 16 16:37:45 discarded 0
+start threads 16 16:37:48 load 5.98 6.53 8.70
+end threads 16 16:37:51 discarded 0
+start threads 16 16:37:54 load 6.78 6.69 8.74
+end threads 16 16:37:58 discarded 0
+start threads 16 16:38:01 load 6.92 6.73 8.73
+end threads 16 16:38:04 discarded 0
+start threads 16 16:38:07 load 6.36 6.62 8.69
+end threads 16 16:38:10 discarded 0
+start threads 16 16:38:13 load 7.13 6.77 8.73
+end threads 16 16:38:16 discarded 0
+start threads 16 16:38:19 load 7.84 6.93 8.77
+end threads 16 16:38:23 discarded 0
+start threads 16 16:38:26 load 7.82 6.96 8.76
+end threads 16 16:38:29 discarded 0
+start threads 16 16:38:32 load 7.19 6.84 8.71
+end threads 16 16:38:35 discarded 0
+start threads 16 16:38:38 load 7.74 6.96 8.74
+end threads 16 16:38:42 discarded 0
+start threads 16 16:38:45 load 7.73 7.00 8.73
+end threads 16 16:38:48 discarded 0
+start threads 16 16:38:51 load 7.11 6.88 8.68
+end threads 16 16:38:54 discarded 0
+start threads 16 16:38:57 load 6.54 6.77 8.64
+end threads 16 16:39:01 discarded 0
+start threads 16 16:39:04 load 7.38 6.93 8.68
+end threads 16 16:39:07 discarded 0
+start threads 16 16:39:10 load 6.31 6.72 8.59
+end threads 16 16:39:13 discarded 0
+binary,discarded_starts
+gate measurement done
+start threads 1 16:39:16 load 5.81 6.61 8.55
+end threads 1 16:41:31 discarded 0
+start threads 16 16:41:34 load 1.50 4.56 7.52
+end threads 16 16:42:42 discarded 0
+start threads 1 16:42:45 load 8.71 6.33 7.92
+end threads 1 16:44:58 discarded 0
+start threads 16 16:45:01 load 1.73 4.37 6.97
+end threads 16 16:46:10 discarded 0
+start threads 1 16:46:13 load 7.45 5.67 7.24
+end threads 1 16:48:26 discarded 0
+start threads 16 16:48:29 load 1.71 3.98 6.40
+end threads 16 16:49:37 discarded 0
+start threads 1 16:49:40 load 10.69 6.40 7.06
+end threads 1 16:51:59 discarded 1
+start threads 16 16:52:02 load 1.87 4.36 6.20
+end threads 16 16:53:13 discarded 2
+start threads 1 16:53:16 load 9.38 6.35 6.77
+end threads 1 16:55:29 discarded 2
+start threads 16 16:55:32 load 1.80 4.38 5.98
+end threads 16 16:56:40 discarded 2
+start threads 1 16:56:43 load 6.80 5.50 6.26
+end threads 1 16:58:57 discarded 2
+start threads 16 16:59:00 load 2.05 4.13 5.65
+end threads 16 17:00:08 discarded 2
+start threads 1 17:00:11 load 9.27 5.98 6.18
+end threads 1 17:02:24 discarded 2
+start threads 16 17:02:27 load 1.79 4.15 5.47
+end threads 16 17:03:35 discarded 2
+start threads 1 17:03:38 load 9.31 6.04 6.04
+end threads 1 17:05:51 discarded 2
+start threads 16 17:05:54 load 1.87 4.20 5.35
+end threads 16 17:07:03 discarded 2
+start threads 1 17:07:06 load 10.76 6.60 6.11
+end threads 1 17:09:19 discarded 2
+start threads 16 17:09:22 load 1.94 4.54 5.41
+end threads 16 17:10:30 discarded 2
+start threads 1 17:10:33 load 9.63 6.49 6.03
+end threads 1 17:12:46 discarded 2
+start threads 16 17:12:49 load 1.90 4.49 5.35
+end threads 16 17:13:57 discarded 2
+start threads 1 17:14:00 load 7.34 5.85 5.77
+end threads 1 17:16:14 discarded 2
+start threads 16 17:16:17 load 1.66 4.08 5.12
+end threads 16 17:17:25 discarded 2
+start threads 1 17:17:28 load 9.98 6.21 5.79
+end threads 1 17:19:41 discarded 2
+start threads 16 17:19:44 load 1.94 4.31 5.13
+end threads 16 17:20:52 discarded 2
+start threads 16 17:20:55 load 10.96 6.68 5.91
+end threads 16 17:22:04 discarded 2
+start threads 16 17:22:07 load 13.21 8.39 6.57
+end threads 16 17:23:14 discarded 2
+start threads 16 17:23:17 load 12.34 9.33 7.04
+end threads 16 17:24:29 discarded 4
+start threads 16 17:24:32 load 13.69 10.57 7.66
+end threads 16 17:25:43 discarded 5
+start threads 16 17:25:46 load 14.38 11.58 8.24
+end threads 16 17:26:56 discarded 6
+start threads 16 17:26:59 load 14.62 12.29 8.74
+end threads 16 17:28:07 discarded 6
+start threads 16 17:28:10 load 16.87 13.45 9.40
+end threads 16 17:29:18 discarded 6
+start threads 16 17:29:21 load 13.97 13.44 9.72
+end threads 16 17:30:31 discarded 7
+start threads 16 17:30:34 load 13.60 13.31 9.94
+end threads 16 17:31:42 discarded 7
+start threads 16 17:31:45 load 13.38 13.34 10.20
+end threads 16 17:32:53 discarded 7
+start threads 16 17:32:56 load 11.86 13.06 10.35
+end threads 16 17:34:04 discarded 7
+start threads 16 17:34:07 load 11.43 12.79 10.46
+end threads 16 17:35:15 discarded 7
+start threads 16 17:35:18 load 13.49 13.25 10.80
+end threads 16 17:36:29 discarded 8
+start threads 16 17:36:32 load 12.69 13.22 10.99
+end threads 16 17:37:41 discarded 8
+start threads 16 17:37:44 load 12.50 13.06 11.10
+end threads 16 17:38:54 discarded 9
+start threads 16 17:38:57 load 11.66 12.92 11.22
+end threads 16 17:40:05 discarded 9
+start threads 16 17:40:08 load 13.40 13.31 11.49
+end threads 16 17:41:16 discarded 9
+start threads 16 17:41:19 load 13.01 13.30 11.62
+end threads 16 17:42:34 discarded 12
+binary,discarded_starts
+e116-f2,3
+e116-f3,3
+e122-v1,1
+e122-v2,2
+e122-v3,1
+packed8,2
+gate measurement done
+start threads 1 17:42:38 load 12.29 13.12 11.70
+end threads 1 17:43:43 discarded 0
+start threads 16 17:43:46 load 4.43 10.57 10.92
+end threads 16 17:44:11 discarded 0
+start threads 1 17:44:14 load 5.68 10.36 10.84
+end threads 1 17:45:18 discarded 0
+start threads 16 17:45:21 load 2.42 8.40 10.12
+end threads 16 17:45:46 discarded 0
+start threads 1 17:45:49 load 6.00 8.80 10.21
+end threads 1 17:46:53 discarded 0
+start threads 16 17:46:56 load 2.55 7.16 9.54
+end threads 16 17:47:25 discarded 2
+start threads 1 17:47:28 load 4.25 7.13 9.45
+end threads 1 17:48:32 discarded 2
+start threads 16 17:48:35 load 2.10 5.93 8.88
+end threads 16 17:49:01 discarded 2
+start threads 1 17:49:04 load 5.50 6.44 8.95
+end threads 1 17:50:08 discarded 2
+start threads 16 17:50:11 load 3.93 6.03 8.64
+end threads 16 17:50:36 discarded 2
+start threads 1 17:50:39 load 7.10 6.59 8.76
+end threads 1 17:51:42 discarded 2
+start threads 16 17:51:45 load 3.06 5.50 8.23
+end threads 16 17:52:14 discarded 4
+start threads 1 17:52:17 load 6.18 6.06 8.32
+end threads 1 17:53:22 discarded 4
+start threads 16 17:53:25 load 2.75 5.07 7.83
+end threads 16 17:53:51 discarded 4
+start threads 1 17:53:54 load 7.97 6.11 8.09
+end threads 1 17:54:58 discarded 4
+start threads 16 17:55:01 load 10.45 6.89 8.19
+end threads 16 17:55:32 discarded 7
+start threads 1 17:55:35 load 11.34 7.42 8.32
+end threads 1 17:56:39 discarded 7
+start threads 16 17:56:42 load 4.13 6.06 7.78
+end threads 16 17:57:09 discarded 8
+start threads 1 17:57:12 load 7.24 6.66 7.93
+end threads 1 17:58:16 discarded 8
+start threads 16 17:58:19 load 3.11 5.55 7.46
+end threads 16 17:58:44 discarded 8
+start threads 1 17:58:47 load 5.47 5.92 7.52
+end threads 1 17:59:51 discarded 8
+start threads 16 17:59:54 load 2.96 5.13 7.14
+end threads 16 18:00:20 discarded 8
+start threads 1 18:00:23 load 4.94 5.43 7.18
+end threads 1 18:01:27 discarded 8
+start threads 16 18:01:30 load 2.43 4.59 6.77
+end threads 16 18:01:58 discarded 10
+start threads 1 18:02:01 load 6.42 5.40 6.96
+end threads 1 18:03:05 discarded 10
+start threads 16 18:03:08 load 2.75 4.52 6.55
+end threads 16 18:03:36 discarded 11
+start threads 1 18:03:39 load 5.90 5.06 6.66
+end threads 1 18:04:43 discarded 11
+start threads 16 18:04:46 load 2.65 4.26 6.28
+end threads 16 18:05:12 discarded 11
+start threads 1 18:05:15 load 5.30 4.73 6.37
+end threads 1 18:06:19 discarded 11
+start threads 16 18:06:22 load 2.30 3.95 5.97
+end threads 16 18:06:47 discarded 11
+start threads 1 18:06:50 load 4.51 4.31 6.04
+end threads 1 18:07:54 discarded 11
+start threads 16 18:07:57 load 2.07 3.62 5.67
+end threads 16 18:08:25 discarded 12
+start threads 1 18:08:28 load 5.49 4.31 5.84
+end threads 1 18:09:32 discarded 12
+start threads 16 18:09:35 load 2.51 3.66 5.51
+end threads 16 18:10:00 discarded 12
+start threads 1 18:10:03 load 6.55 4.57 5.75
+end threads 1 18:11:07 discarded 12
+start threads 16 18:11:10 load 2.87 3.87 5.43
+end threads 16 18:11:35 discarded 12
+start threads 1 18:11:38 load 6.76 4.76 5.68
+end threads 1 18:12:43 discarded 12
+start threads 16 18:12:46 load 2.95 4.03 5.36
+end threads 16 18:13:13 discarded 13
+start threads 1 18:13:16 load 6.17 4.77 5.56
+end threads 1 18:14:20 discarded 13
+start threads 16 18:14:23 load 2.70 4.03 5.25
+end threads 16 18:14:49 discarded 13
+start threads 1 18:14:52 load 6.67 4.91 5.51
+end threads 1 18:14:53 discarded 13
+start threads 16 18:14:56 load 6.14 4.83 5.48
+end threads 16 18:15:22 discarded 14
+start threads 1 18:15:25 load 9.14 5.64 5.73
+end threads 1 18:15:27 discarded 14
+start threads 16 18:15:30 load 8.48 5.57 5.71
+end threads 16 18:15:54 discarded 14
+start threads 1 18:15:57 load 9.24 6.06 5.87
+end threads 1 18:15:59 discarded 14
+start threads 16 18:16:02 load 8.50 5.96 5.84
+end threads 16 18:16:31 discarded 16
+start threads 1 18:16:34 load 7.73 6.00 5.85
+end threads 1 18:16:36 discarded 16
+start threads 16 18:16:39 load 7.11 5.90 5.82
+end threads 16 18:17:02 discarded 16
+start threads 1 18:17:05 load 9.36 6.50 6.02
+end threads 1 18:17:06 discarded 16
+start threads 16 18:17:09 load 8.85 6.44 6.00
+end threads 16 18:17:31 discarded 16
+start threads 16 18:17:34 load 9.90 6.86 6.15
+end threads 16 18:17:56 discarded 16
+start threads 16 18:17:59 load 9.42 7.04 6.23
+end threads 16 18:18:20 discarded 16
+start threads 16 18:18:23 load 9.45 7.25 6.33
+end threads 16 18:18:46 discarded 17
+start threads 16 18:18:49 load 9.72 7.49 6.43
+end threads 16 18:19:11 discarded 17
+start threads 16 18:19:14 load 11.86 8.18 6.69
+end threads 16 18:19:36 discarded 17
+start threads 16 18:19:39 load 11.11 8.34 6.78
+end threads 16 18:20:02 discarded 18
+start threads 16 18:20:05 load 10.28 8.36 6.83
+end threads 16 18:20:28 discarded 19
+start threads 16 18:20:31 load 9.44 8.36 6.88
+end threads 16 18:20:54 discarded 20
+start threads 16 18:20:57 load 8.07 8.16 6.86
+end threads 16 18:21:17 discarded 20
+start threads 16 18:21:20 load 9.22 8.42 6.97
+end threads 16 18:21:39 discarded 20
+start threads 16 18:21:42 load 8.13 8.28 6.96
+end threads 16 18:22:01 discarded 20
+start threads 16 18:22:04 load 10.23 8.75 7.15
+end threads 16 18:22:24 discarded 20
+start threads 16 18:22:27 load 9.04 8.60 7.14
+end threads 16 18:22:45 discarded 20
+start threads 16 18:22:48 load 7.79 8.34 7.09
+end threads 16 18:23:06 discarded 21
+start threads 16 18:23:09 load 10.06 8.82 7.27
+end threads 16 18:23:24 discarded 21
+start threads 16 18:23:27 load 9.82 8.83 7.31
+end threads 16 18:23:42 discarded 21
+start threads 16 18:23:45 load 9.07 8.70 7.29
+end threads 16 18:24:00 discarded 21
+start threads 16 18:24:03 load 8.72 8.68 7.31
+end threads 16 18:24:18 discarded 21
+start threads 16 18:24:21 load 8.56 8.66 7.34
+end threads 16 18:24:36 discarded 21
+start threads 16 18:24:39 load 9.10 8.78 7.40
+end threads 16 18:24:54 discarded 21
+start threads 16 18:24:57 load 7.80 8.51 7.34
+end threads 16 18:25:11 discarded 21
+start threads 16 18:25:14 load 8.66 8.67 7.41
+end threads 16 18:25:29 discarded 21
+start threads 16 18:25:32 load 7.55 8.43 7.36
+end threads 16 18:25:47 discarded 21
+start threads 16 18:25:50 load 8.22 8.55 7.42
+end threads 16 18:26:04 discarded 21
+start threads 16 18:26:07 load 7.33 8.32 7.36
+end threads 16 18:26:22 discarded 21
+start threads 16 18:26:25 load 9.25 8.70 7.50
+end threads 16 18:26:39 discarded 21
+start threads 16 18:26:42 load 8.85 8.68 7.52
+end threads 16 18:26:57 discarded 21
+start threads 16 18:27:00 load 10.22 8.99 7.64
+end threads 16 18:27:14 discarded 21
+start threads 16 18:27:17 load 10.65 9.19 7.74
+end threads 16 18:27:32 discarded 21
+start threads 16 18:27:35 load 10.73 9.28 7.79
+end threads 16 18:27:50 discarded 21
+start threads 16 18:27:53 load 10.14 9.27 7.82
+end threads 16 18:28:10 discarded 22
+start threads 16 18:28:13 load 9.77 9.26 7.85
+end threads 16 18:28:27 discarded 22
+start threads 16 18:28:30 load 9.73 9.30 7.89
+end threads 16 18:28:47 discarded 23
+start threads 16 18:28:50 load 11.29 9.68 8.04
+end threads 16 18:29:05 discarded 23
+start threads 16 18:29:08 load 10.31 9.60 8.05
+end threads 16 18:29:23 discarded 23
+start threads 16 18:29:26 load 11.57 9.91 8.18
+end threads 16 18:29:41 discarded 23
+start threads 16 18:29:44 load 12.34 10.21 8.32
+end threads 16 18:29:59 discarded 23
+start threads 16 18:30:02 load 9.98 9.83 8.23
+end threads 16 18:30:16 discarded 23
+start threads 16 18:30:19 load 9.08 9.64 8.20
+end threads 16 18:30:33 discarded 23
+start threads 16 18:30:36 load 9.49 9.71 8.24
+end threads 16 18:30:51 discarded 24
+start threads 16 18:30:54 load 11.34 10.12 8.41
+end threads 16 18:31:07 discarded 24
+start threads 16 18:31:10 load 10.66 10.02 8.40
+end threads 16 18:31:22 discarded 24
+start threads 16 18:31:25 load 10.64 10.06 8.44
+end threads 16 18:31:38 discarded 24
+start threads 16 18:31:41 load 11.83 10.35 8.57
+end threads 16 18:31:53 discarded 24
+start threads 16 18:31:56 load 11.73 10.45 8.64
+end threads 16 18:32:09 discarded 24
+start threads 16 18:32:12 load 9.27 9.97 8.51
+end threads 16 18:32:25 discarded 24
+start threads 16 18:32:28 load 9.55 10.02 8.55
+end threads 16 18:32:41 discarded 24
+start threads 16 18:32:44 load 7.96 9.64 8.45
+end threads 16 18:32:57 discarded 24
+start threads 16 18:33:00 load 9.23 9.84 8.53
+end threads 16 18:33:12 discarded 24
+start threads 16 18:33:15 load 9.71 9.90 8.57
+end threads 16 18:33:29 discarded 24
+start threads 16 18:33:32 load 9.47 9.85 8.59
+end threads 16 18:33:44 discarded 24
+start threads 16 18:33:47 load 9.30 9.81 8.60
+end threads 16 18:34:00 discarded 24
+start threads 16 18:34:03 load 10.32 10.04 8.69
+end threads 16 18:34:17 discarded 25
+start threads 16 18:34:20 load 10.47 10.08 8.73
+end threads 16 18:34:34 discarded 26
+start threads 16 18:34:37 load 9.83 9.97 8.72
+end threads 16 18:34:50 discarded 26
+start threads 16 18:34:53 load 9.91 10.00 8.75
+end threads 16 18:35:05 discarded 26
+start threads 16 18:35:08 load 8.96 9.78 8.70
+end threads 16 18:35:20 discarded 26
+start threads 16 18:35:23 load 9.24 9.82 8.73
+end threads 16 18:35:35 discarded 26
+start threads 16 18:35:38 load 8.72 9.70 8.71
+end threads 16 18:35:48 discarded 26
+start threads 16 18:35:51 load 9.84 9.90 8.79
+end threads 16 18:36:02 discarded 27
+start threads 16 18:36:05 load 10.00 9.95 8.82
+end threads 16 18:36:15 discarded 27
+start threads 16 18:36:18 load 9.90 9.95 8.84
+end threads 16 18:36:28 discarded 27
+start threads 16 18:36:31 load 8.87 9.74 8.79
+end threads 16 18:36:41 discarded 27
+start threads 16 18:36:44 load 8.53 9.65 8.77
+end threads 16 18:36:54 discarded 27
+start threads 16 18:36:57 load 6.86 9.22 8.64
+end threads 16 18:37:06 discarded 27
+start threads 16 18:37:09 load 7.45 9.26 8.66
+end threads 16 18:37:19 discarded 27
+start threads 16 18:37:22 load 7.99 9.31 8.69
+end threads 16 18:37:32 discarded 27
+start threads 16 18:37:35 load 9.22 9.53 8.77
+end threads 16 18:37:45 discarded 27
+start threads 16 18:37:48 load 8.41 9.36 8.72
+end threads 16 18:37:58 discarded 27
+start threads 16 18:38:01 load 7.70 9.17 8.67
+end threads 16 18:38:12 discarded 27
+start threads 16 18:38:15 load 7.56 9.10 8.66
+end threads 16 18:38:24 discarded 27
+start threads 16 18:38:28 load 7.13 8.93 8.61
+end threads 16 18:38:39 discarded 28
+start threads 16 18:38:42 load 7.08 8.85 8.59
+end threads 16 18:38:52 discarded 28
+start threads 16 18:38:55 load 7.25 8.83 8.59
+end threads 16 18:39:05 discarded 28
+start threads 16 18:39:08 load 7.90 8.92 8.62
+end threads 16 18:39:18 discarded 28
+start threads 16 18:39:21 load 7.00 8.69 8.55
+end threads 16 18:39:31 discarded 28
+start threads 16 18:39:34 load 6.68 8.55 8.51
+end threads 16 18:39:43 discarded 28
+start threads 16 18:39:46 load 8.12 8.80 8.59
+end threads 16 18:39:55 discarded 28
+start threads 16 18:39:58 load 8.58 8.89 8.62
+end threads 16 18:40:07 discarded 28
+start threads 16 18:40:10 load 8.60 8.89 8.62
+end threads 16 18:40:19 discarded 28
+start threads 16 18:40:22 load 7.79 8.71 8.57
+end threads 16 18:40:31 discarded 28
+start threads 16 18:40:34 load 7.47 8.62 8.54
+end threads 16 18:40:42 discarded 28
+start threads 16 18:40:45 load 7.66 8.63 8.55
+end threads 16 18:40:54 discarded 28
+start threads 16 18:40:57 load 7.21 8.48 8.50
+end threads 16 18:41:06 discarded 28
+start threads 16 18:41:09 load 6.32 8.25 8.43
+end threads 16 18:41:16 discarded 28
+start threads 16 18:41:19 load 5.49 8.01 8.35
+end threads 16 18:41:25 discarded 28
+start threads 16 18:41:28 load 5.53 7.94 8.32
+end threads 16 18:41:35 discarded 28
+start threads 16 18:41:38 load 5.57 7.88 8.29
+end threads 16 18:41:45 discarded 28
+start threads 16 18:41:48 load 5.82 7.86 8.29
+end threads 16 18:41:55 discarded 28
+start threads 16 18:41:58 load 5.07 7.64 8.21
+end threads 16 18:42:04 discarded 28
+start threads 16 18:42:07 load 4.44 7.42 8.13
+end threads 16 18:42:14 discarded 28
+start threads 16 18:42:17 load 4.93 7.43 8.13
+end threads 16 18:42:23 discarded 28
+start threads 16 18:42:26 load 5.35 7.45 8.13
+end threads 16 18:42:35 discarded 29
+start threads 16 18:42:38 load 4.68 7.24 8.05
+end threads 16 18:42:44 discarded 29
+start threads 16 18:42:47 load 4.55 7.13 8.01
+end threads 16 18:42:54 discarded 29
+start threads 16 18:42:57 load 5.03 7.16 8.01
+end threads 16 18:43:03 discarded 29
+start threads 16 18:43:06 load 5.91 7.30 8.05
+end threads 16 18:43:11 discarded 29
+start threads 16 18:43:14 load 6.18 7.32 8.05
+end threads 16 18:43:20 discarded 29
+start threads 16 18:43:23 load 5.30 7.10 7.97
+end threads 16 18:43:28 discarded 29
+start threads 16 18:43:31 load 5.04 7.01 7.93
+end threads 16 18:43:37 discarded 29
+start threads 16 18:43:40 load 5.62 7.06 7.94
+end threads 16 18:43:45 discarded 29
+start threads 16 18:43:48 load 5.93 7.09 7.94
+end threads 16 18:43:54 discarded 29
+start threads 16 18:43:57 load 6.20 7.12 7.94
+end threads 16 18:44:02 discarded 29
+start threads 16 18:44:05 load 6.98 7.27 7.98
+end threads 16 18:44:10 discarded 29
+start threads 16 18:44:13 load 5.98 7.04 7.90
+end threads 16 18:44:18 discarded 29
+start threads 16 18:44:21 load 6.46 7.13 7.93
+end threads 16 18:44:26 discarded 29
+start threads 16 18:44:29 load 6.65 7.15 7.93
+end threads 16 18:44:33 discarded 29
+start threads 16 18:44:36 load 7.24 7.27 7.96
+end threads 16 18:44:40 discarded 29
+start threads 16 18:44:43 load 6.28 7.06 7.88
+end threads 16 18:44:48 discarded 29
+start threads 16 18:44:51 load 6.82 7.16 7.91
+end threads 16 18:44:55 discarded 29
+start threads 16 18:44:58 load 5.84 6.94 7.83
+end threads 16 18:45:03 discarded 29
+start threads 16 18:45:06 load 5.61 6.87 7.81
+end threads 16 18:45:10 discarded 29
+start threads 16 18:45:13 load 5.93 6.91 7.81
+end threads 16 18:45:18 discarded 29
+start threads 16 18:45:21 load 5.53 6.81 7.77
+end threads 16 18:45:25 discarded 29
+start threads 16 18:45:28 load 5.86 6.85 7.77
+end threads 16 18:45:33 discarded 29
+start threads 16 18:45:36 load 5.47 6.75 7.74
+end threads 16 18:45:40 discarded 29
+start threads 16 18:45:43 load 5.88 6.81 7.74
+end threads 16 18:45:47 discarded 29
+start threads 16 18:45:50 load 6.77 6.97 7.79
+end threads 16 18:45:53 discarded 29
+start threads 16 18:45:56 load 6.31 6.87 7.76
+end threads 16 18:46:00 discarded 29
+start threads 16 18:46:03 load 5.78 6.75 7.71
+end threads 16 18:46:06 discarded 29
+start threads 16 18:46:09 load 5.32 6.63 7.66
+end threads 16 18:46:13 discarded 29
+start threads 16 18:46:16 load 6.25 6.81 7.71
+end threads 16 18:46:19 discarded 29
+start threads 16 18:46:22 load 5.37 6.60 7.64
+end threads 16 18:46:25 discarded 29
+start threads 16 18:46:28 load 4.94 6.49 7.60
+end threads 16 18:46:32 discarded 29
+start threads 16 18:46:35 load 5.82 6.65 7.64
+end threads 16 18:46:37 discarded 29
+start threads 16 18:46:40 load 5.44 6.55 7.60
+end threads 16 18:46:43 discarded 29
+start threads 16 18:46:46 load 5.08 6.46 7.57
+end threads 16 18:46:49 discarded 29
+start threads 16 18:46:52 load 5.40 6.49 7.57
+end threads 16 18:46:54 discarded 29
+start threads 16 18:46:57 load 4.97 6.38 7.53
+end threads 16 18:47:00 discarded 29
+start threads 16 18:47:03 load 4.57 6.28 7.49
+end threads 16 18:47:06 discarded 29
+start threads 16 18:47:09 load 4.21 6.17 7.45
+end threads 16 18:47:12 discarded 29
+start threads 16 18:47:15 load 5.15 6.34 7.49
+end threads 16 18:47:17 discarded 29
+start threads 16 18:47:20 load 6.02 6.50 7.54
+end threads 16 18:47:23 discarded 29
+start threads 16 18:47:26 load 5.62 6.41 7.50
+end threads 16 18:47:29 discarded 29
+start threads 16 18:47:32 load 6.01 6.47 7.51
+end threads 16 18:47:35 discarded 29
+start threads 16 18:47:38 load 5.53 6.37 7.47
+end threads 16 18:47:40 discarded 29
+start threads 16 18:47:43 load 5.08 6.26 7.43
+end threads 16 18:47:46 discarded 29
+start threads 16 18:47:49 load 4.68 6.16 7.39
+end threads 16 18:47:52 discarded 29
+start threads 16 18:47:55 load 5.58 6.32 7.44
+end threads 16 18:47:58 discarded 29
+start threads 16 18:48:01 load 6.42 6.48 7.49
+end threads 16 18:48:03 discarded 29
+start threads 16 18:48:06 load 6.61 6.53 7.49
+end threads 16 18:48:09 discarded 29
+start threads 16 18:48:12 load 6.08 6.42 7.45
+end threads 16 18:48:15 discarded 29
+start threads 16 18:48:18 load 5.59 6.31 7.41
+end threads 16 18:48:20 discarded 29
+start threads 16 18:48:23 load 5.14 6.21 7.37
+end threads 16 18:48:26 discarded 29
+start threads 16 18:48:29 load 4.73 6.10 7.33
+end threads 16 18:48:32 discarded 29
+start threads 16 18:48:35 load 5.55 6.25 7.37
+end threads 16 18:48:37 discarded 29
+start threads 16 18:48:40 load 5.83 6.30 7.38
+end threads 16 18:48:42 discarded 29
+start threads 16 18:48:45 load 6.64 6.46 7.43
+end threads 16 18:48:47 discarded 29
+start threads 16 18:48:50 load 7.39 6.62 7.47
+end threads 16 18:48:51 discarded 29
+start threads 16 18:48:54 load 7.92 6.74 7.51
+end threads 16 18:48:58 discarded 30
+start threads 16 18:49:01 load 8.57 6.89 7.55
+end threads 16 18:49:02 discarded 30
+start threads 16 18:49:05 load 8.44 6.90 7.55
+end threads 16 18:49:07 discarded 30
+start threads 16 18:49:10 load 8.01 6.83 7.53
+end threads 16 18:49:12 discarded 30
+start threads 16 18:49:15 load 7.45 6.73 7.49
+end threads 16 18:49:17 discarded 30
+start threads 16 18:49:20 load 6.93 6.64 7.46
+end threads 16 18:49:21 discarded 30
+start threads 16 18:49:24 load 6.38 6.53 7.41
+end threads 16 18:49:26 discarded 30
+start threads 16 18:49:29 load 5.86 6.42 7.37
+end threads 16 18:49:31 discarded 30
+start threads 16 18:49:34 load 5.39 6.31 7.33
+end threads 16 18:49:36 discarded 30
+start threads 16 18:49:39 load 4.96 6.21 7.30
+end threads 16 18:49:40 discarded 30
+start threads 16 18:49:43 load 4.57 6.10 7.26
+end threads 16 18:49:45 discarded 30
+start threads 16 18:49:48 load 4.20 6.00 7.22
+end threads 16 18:49:50 discarded 30
+start threads 16 18:49:53 load 3.86 5.90 7.18
+end threads 16 18:49:55 discarded 30
+start threads 16 18:49:58 load 3.55 5.80 7.14
+end threads 16 18:49:59 discarded 30
+start threads 16 18:50:02 load 3.27 5.71 7.10
+end threads 16 18:50:04 discarded 30
+start threads 16 18:50:07 load 3.01 5.61 7.06
+end threads 16 18:50:09 discarded 30
+start threads 16 18:50:12 load 2.77 5.52 7.02
+end threads 16 18:50:14 discarded 30
+start threads 16 18:50:17 load 2.54 5.43 6.99
+end threads 16 18:50:19 discarded 30
+start threads 16 18:50:22 load 2.34 5.34 6.95
+end threads 16 18:50:23 discarded 30
+start threads 16 18:50:26 load 2.34 5.34 6.95
+end threads 16 18:50:28 discarded 30
+start threads 16 18:50:31 load 2.23 5.27 6.92
+end threads 16 18:50:33 discarded 30
+start threads 16 18:50:36 load 3.33 5.44 6.96
+end threads 16 18:50:38 discarded 30
+start threads 16 18:50:41 load 4.35 5.62 7.01
+end threads 16 18:50:42 discarded 30
+start threads 16 18:50:45 load 4.08 5.54 6.98
+end threads 16 18:50:47 discarded 30
+start threads 16 18:50:50 load 5.12 5.73 7.04
+end threads 16 18:50:52 discarded 30
+start threads 16 18:50:55 load 5.99 5.90 7.08
+end threads 16 18:50:57 discarded 30
+start threads 16 18:51:00 load 6.79 6.07 7.13
+end threads 16 18:51:01 discarded 30
+start threads 16 18:51:04 load 6.65 6.05 7.12
+end threads 16 18:51:06 discarded 30
+start threads 16 18:51:09 load 6.11 5.95 7.08
+end threads 16 18:51:11 discarded 30
+start threads 16 18:51:14 load 5.62 5.85 7.04
+end threads 16 18:51:16 discarded 30
+start threads 16 18:51:19 load 5.17 5.76 7.01
+end threads 16 18:51:21 discarded 30
+start threads 16 18:51:24 load 4.76 5.66 6.97
+end threads 16 18:51:25 discarded 30
+start threads 16 18:51:28 load 4.38 5.57 6.93
+end threads 16 18:51:30 discarded 30
+start threads 16 18:51:33 load 4.03 5.47 6.89
+end threads 16 18:51:35 discarded 30
+start threads 16 18:51:38 load 3.70 5.38 6.85
+end threads 16 18:51:40 discarded 30
+start threads 16 18:51:43 load 3.41 5.29 6.82
+end threads 16 18:51:44 discarded 30
+start threads 16 18:51:47 load 3.13 5.20 6.78
+end threads 16 18:51:49 discarded 30
+start threads 16 18:51:52 load 2.88 5.12 6.74
+end threads 16 18:51:54 discarded 30
+start threads 16 18:51:57 load 2.65 5.03 6.71
+end threads 16 18:51:59 discarded 30
+start threads 16 18:52:02 load 2.44 4.95 6.67
+end threads 16 18:52:03 discarded 30
+start threads 16 18:52:06 load 2.24 4.87 6.64
+end threads 16 18:52:08 discarded 30
+start threads 16 18:52:11 load 2.24 4.87 6.64
+end threads 16 18:52:13 discarded 30
+start threads 16 18:52:16 load 3.35 5.05 6.69
+end threads 16 18:52:18 discarded 30
+start threads 16 18:52:21 load 4.36 5.23 6.74
+end threads 16 18:52:22 discarded 30
+start threads 16 18:52:25 load 5.29 5.41 6.79
+end threads 16 18:52:27 discarded 30
+start threads 16 18:52:30 load 4.95 5.34 6.76
+end threads 16 18:52:32 discarded 30
+start threads 16 18:52:35 load 5.83 5.52 6.81
+end threads 16 18:52:37 discarded 30
+start threads 16 18:52:40 load 6.73 5.71 6.86
+end threads 16 18:52:42 discarded 30
+start threads 16 18:52:45 load 7.47 5.88 6.91
+end threads 16 18:52:46 discarded 30
+start threads 16 18:52:49 load 8.15 6.05 6.96
+end threads 16 18:52:51 discarded 30
+start threads 16 18:52:54 load 7.50 5.95 6.92
+end threads 16 18:52:56 discarded 30
+start threads 16 18:52:59 load 6.90 5.85 6.88
+end threads 16 18:53:01 discarded 30
+start threads 16 18:53:04 load 6.35 5.75 6.85
+end threads 16 18:53:07 discarded 31
+start threads 16 18:53:10 load 7.12 5.92 6.90
+end threads 16 18:53:12 discarded 31
+start threads 16 18:53:15 load 6.71 5.85 6.87
+end threads 16 18:53:17 discarded 31
+start threads 16 18:53:20 load 7.45 6.02 6.92
+end threads 16 18:53:22 discarded 31
+start threads 16 18:53:25 load 6.94 5.94 6.89
+end threads 16 18:53:26 discarded 31
+start threads 16 18:53:29 load 6.54 5.87 6.86
+end threads 16 18:53:31 discarded 31
+start threads 16 18:53:34 load 6.02 5.78 6.82
+end threads 16 18:53:36 discarded 31
+start threads 16 18:53:39 load 5.54 5.68 6.79
+end threads 16 18:53:41 discarded 31
+start threads 16 18:53:44 load 5.09 5.58 6.75
+end threads 16 18:53:45 discarded 31
+start threads 16 18:53:48 load 4.68 5.49 6.71
+end threads 16 18:53:50 discarded 31
+start threads 16 18:53:53 load 4.31 5.40 6.68
+end threads 16 18:53:55 discarded 31
+start threads 16 18:53:58 load 4.12 5.34 6.65
+end threads 16 18:54:00 discarded 31
+start threads 16 18:54:03 load 3.79 5.26 6.61
+end threads 16 18:54:05 discarded 31
+start threads 16 18:54:08 load 3.49 5.17 6.58
+end threads 16 18:54:09 discarded 31
+start threads 16 18:54:12 load 3.21 5.08 6.54
+end threads 16 18:54:14 discarded 31
+start threads 16 18:54:17 load 2.95 5.00 6.51
+end threads 16 18:54:21 discarded 32
+start threads 16 18:54:24 load 2.71 4.91 6.47
+end threads 16 18:54:26 discarded 32
+start threads 16 18:54:29 load 2.50 4.83 6.44
+end threads 16 18:54:30 discarded 32
+start threads 16 18:54:33 load 2.30 4.75 6.40
+end threads 16 18:54:35 discarded 32
+start threads 16 18:54:38 load 2.11 4.67 6.37
+end threads 16 18:54:40 discarded 32
+start threads 16 18:54:43 load 1.94 4.60 6.33
+end threads 16 18:54:45 discarded 32
+start threads 16 18:54:48 load 1.79 4.52 6.30
+end threads 16 18:54:50 discarded 32
+start threads 16 18:54:53 load 1.64 4.44 6.27
+end threads 16 18:54:55 discarded 32
+start threads 16 18:54:58 load 1.51 4.37 6.23
+end threads 16 18:54:59 discarded 32
+start threads 16 18:55:02 load 1.39 4.30 6.20
+end threads 16 18:55:04 discarded 32
+start threads 16 18:55:07 load 1.28 4.22 6.16
+end threads 16 18:55:08 discarded 32
+start threads 16 18:55:11 load 1.28 4.22 6.16
+end threads 16 18:55:12 discarded 32
+start threads 16 18:55:15 load 1.26 4.17 6.14
+end threads 16 18:55:16 discarded 32
+start threads 16 18:55:19 load 1.16 4.10 6.10
+end threads 16 18:55:20 discarded 32
+start threads 16 18:55:23 load 1.06 4.03 6.07
+end threads 16 18:55:24 discarded 32
+start threads 16 18:55:27 load 0.98 3.97 6.04
+end threads 16 18:55:28 discarded 32
+start threads 16 18:55:31 load 0.98 3.97 6.04
+end threads 16 18:55:32 discarded 32
+start threads 16 18:55:35 load 2.18 4.17 6.09
+end threads 16 18:55:35 discarded 32
+start threads 16 18:55:38 load 2.01 4.10 6.06
+end threads 16 18:55:39 discarded 32
+start threads 16 18:55:42 load 1.84 4.03 6.03
+end threads 16 18:55:43 discarded 32
+start threads 16 18:55:46 load 1.84 4.03 6.03
+end threads 16 18:55:47 discarded 32
+start threads 16 18:55:50 load 2.98 4.23 6.08
+end threads 16 18:55:51 discarded 32
+start threads 16 18:55:54 load 2.74 4.16 6.05
+end threads 16 18:55:55 discarded 32
+start threads 16 18:55:58 load 2.52 4.09 6.01
+end threads 16 18:55:59 discarded 32
+start threads 16 18:56:02 load 2.32 4.02 5.98
+end threads 16 18:56:03 discarded 32
+start threads 16 18:56:06 load 2.32 4.02 5.98
+end threads 16 18:56:07 discarded 32
+start threads 16 18:56:10 load 3.41 4.22 6.04
+end threads 16 18:56:11 discarded 32
+start threads 16 18:56:14 load 3.14 4.15 6.00
+end threads 16 18:56:15 discarded 32
+start threads 16 18:56:18 load 2.89 4.08 5.97
+end threads 16 18:56:19 discarded 32
+start threads 16 18:56:22 load 2.66 4.01 5.94
+end threads 16 18:56:22 discarded 32
+start threads 16 18:56:26 load 2.66 4.01 5.94
+end threads 16 18:56:26 discarded 32
+start threads 16 18:56:29 load 3.73 4.21 5.99
+end threads 16 18:56:30 discarded 32
+start threads 16 18:56:33 load 3.43 4.14 5.96
+end threads 16 18:56:34 discarded 32
+start threads 16 18:56:37 load 3.15 4.07 5.93
+end threads 16 18:56:38 discarded 32
+start threads 16 18:56:41 load 3.15 4.07 5.93
+end threads 16 18:56:41 discarded 32
+start threads 16 18:56:44 load 2.90 4.00 5.89
+end threads 16 18:56:44 discarded 32
+start threads 16 18:56:47 load 2.67 3.94 5.86
+end threads 16 18:56:48 discarded 32
+start threads 16 18:56:51 load 2.67 3.94 5.86
+end threads 16 18:56:51 discarded 32
+start threads 16 18:56:54 load 2.45 3.87 5.83
+end threads 16 18:56:54 discarded 32
+start threads 16 18:56:57 load 2.26 3.81 5.80
+end threads 16 18:56:58 discarded 32
+start threads 16 18:57:01 load 2.26 3.81 5.80
+end threads 16 18:57:01 discarded 32
+start threads 16 18:57:04 load 2.08 3.74 5.77
+end threads 16 18:57:04 discarded 32
+start threads 16 18:57:07 load 1.91 3.68 5.74
+end threads 16 18:57:08 discarded 32
+start threads 16 18:57:11 load 1.91 3.68 5.74
+end threads 16 18:57:11 discarded 32
+start threads 16 18:57:14 load 1.76 3.62 5.71
+end threads 16 18:57:14 discarded 32
+start threads 16 18:57:18 load 1.62 3.56 5.68
+end threads 16 18:57:18 discarded 32
+start threads 16 18:57:21 load 1.62 3.56 5.68
+end threads 16 18:57:21 discarded 32
+start threads 16 18:57:24 load 1.49 3.50 5.64
+end threads 16 18:57:25 discarded 32
+start threads 16 18:57:28 load 1.37 3.44 5.61
+end threads 16 18:57:28 discarded 32
+start threads 16 18:57:31 load 1.37 3.44 5.61
+end threads 16 18:57:31 discarded 32
+start threads 16 18:57:34 load 1.26 3.38 5.58
+end threads 16 18:57:35 discarded 32
+start threads 16 18:57:38 load 1.16 3.33 5.55
+end threads 16 18:57:38 discarded 32
+start threads 16 18:57:41 load 1.16 3.33 5.55
+end threads 16 18:57:41 discarded 32
+start threads 16 18:57:44 load 1.06 3.27 5.52
+end threads 16 18:57:45 discarded 32
+start threads 16 18:57:48 load 0.98 3.22 5.49
+end threads 16 18:57:48 discarded 32
+start threads 16 18:57:51 load 0.98 3.22 5.49
+end threads 16 18:57:51 discarded 32
+start threads 16 18:57:54 load 0.90 3.16 5.46
+end threads 16 18:57:55 discarded 32
+start threads 16 18:57:58 load 0.83 3.11 5.43
+end threads 16 18:57:58 discarded 32
+more rounds: 4 queries differ from the first plan
+start threads 1 18:58:01 load 0.83 3.11 5.43
+end threads 1 18:58:04 discarded 32
+start threads 16 18:58:07 load 0.77 3.02 5.38
+end threads 16 18:58:09 discarded 32
+start threads 1 18:58:12 load 0.71 2.97 5.35
+end threads 1 18:58:16 discarded 32
+start threads 16 18:58:19 load 0.65 2.92 5.32
+end threads 16 18:58:21 discarded 32
+start threads 1 18:58:24 load 0.60 2.87 5.29
+end threads 1 18:58:27 discarded 32
+start threads 16 18:58:30 load 0.63 2.84 5.27
+end threads 16 18:58:33 discarded 32
+start threads 1 18:58:36 load 0.82 2.85 5.26
+end threads 1 18:58:39 discarded 32
+start threads 16 18:58:42 load 0.77 2.77 5.21
+end threads 16 18:58:44 discarded 32
+start threads 1 18:58:47 load 0.71 2.72 5.18
+end threads 1 18:58:50 discarded 32
+start threads 16 18:58:53 load 0.65 2.68 5.15
+end threads 16 18:58:56 discarded 32
+start threads 1 18:58:59 load 0.60 2.63 5.12
+end threads 1 18:59:02 discarded 32
+start threads 16 18:59:05 load 0.63 2.60 5.10
+end threads 16 18:59:07 discarded 32
+start threads 1 18:59:10 load 1.86 2.83 5.16
+end threads 1 18:59:13 discarded 32
+start threads 16 18:59:16 load 1.79 2.80 5.14
+end threads 16 18:59:18 discarded 32
+start threads 1 18:59:21 load 2.70 2.97 5.17
+end threads 1 18:59:24 discarded 32
+start threads 16 18:59:27 load 2.48 2.92 5.14
+end threads 16 18:59:30 discarded 32
+start threads 1 18:59:33 load 2.28 2.87 5.11
+end threads 1 18:59:36 discarded 32
+start threads 16 18:59:39 load 2.10 2.82 5.08
+end threads 16 18:59:42 discarded 32
+start threads 1 18:59:45 load 2.01 2.79 5.06
+end threads 1 18:59:48 discarded 32
+start threads 16 18:59:51 load 1.93 2.76 5.04
+end threads 16 18:59:53 discarded 32
+start threads 1 18:59:56 load 1.93 2.75 5.02
+end threads 1 18:59:59 discarded 32
+start threads 16 19:00:02 load 1.71 2.67 4.97
+end threads 16 19:00:05 discarded 32
+start threads 1 19:00:08 load 1.57 2.63 4.95
+end threads 1 19:00:11 discarded 32
+start threads 16 19:00:14 load 1.45 2.58 4.92
+end threads 16 19:00:16 discarded 32
+start threads 1 19:00:19 load 1.33 2.54 4.89
+end threads 1 19:00:22 discarded 32
+start threads 16 19:00:25 load 1.30 2.52 4.87
+end threads 16 19:00:28 discarded 32
+start threads 1 19:00:31 load 1.36 2.51 4.86
+end threads 1 19:00:34 discarded 32
+start threads 16 19:00:37 load 1.22 2.44 4.81
+end threads 16 19:00:39 discarded 32
+start threads 1 19:00:42 load 1.13 2.40 4.78
+end threads 1 19:00:45 discarded 32
+start threads 16 19:00:48 load 1.04 2.36 4.76
+end threads 16 19:00:49 discarded 32
+start threads 1 19:00:52 load 0.95 2.32 4.73
+end threads 1 19:00:55 discarded 32
+start threads 16 19:00:58 load 0.88 2.28 4.70
+end threads 16 19:01:00 discarded 32
+start threads 1 19:01:03 load 0.81 2.24 4.68
+end threads 1 19:01:06 discarded 32
+start threads 16 19:01:09 load 0.74 2.20 4.65
+end threads 16 19:01:10 discarded 32
+start threads 1 19:01:13 load 0.68 2.17 4.63
+end threads 1 19:01:16 discarded 32
+start threads 16 19:01:19 load 0.63 2.13 4.60
+end threads 16 19:01:20 discarded 32
+start threads 1 19:01:23 load 0.58 2.10 4.58
+end threads 1 19:01:26 discarded 32
+start threads 16 19:01:29 load 0.53 2.06 4.55
+end threads 16 19:01:31 discarded 32
+start threads 1 19:01:34 load 0.49 2.03 4.53
+end threads 1 19:01:37 discarded 32
+start threads 16 19:01:40 load 0.53 2.01 4.51
+end threads 16 19:01:41 discarded 32
+start threads 1 19:01:44 load 0.49 1.98 4.49
+end threads 1 19:01:47 discarded 32
+start threads 16 19:01:50 load 0.53 1.96 4.47
+end threads 16 19:01:51 discarded 32
+start threads 1 19:01:54 load 0.48 1.93 4.44
+end threads 1 19:01:57 discarded 32
+start threads 16 19:02:00 load 0.53 1.91 4.42
+end threads 16 19:02:02 discarded 32
+start threads 1 19:02:05 load 1.77 2.15 4.49
+end threads 1 19:02:08 discarded 32
+start threads 16 19:02:11 load 1.70 2.13 4.47
+end threads 16 19:02:12 discarded 32
+start threads 1 19:02:15 load 2.69 2.32 4.52
+end threads 1 19:02:18 discarded 32
+start threads 16 19:02:21 load 2.55 2.30 4.50
+end threads 16 19:02:22 discarded 32
+start threads 1 19:02:25 load 2.43 2.28 4.48
+end threads 1 19:02:29 discarded 32
+start threads 16 19:02:32 load 2.13 2.22 4.44
+end threads 16 19:02:33 discarded 32
+start threads 1 19:02:36 load 2.13 2.22 4.44
+end threads 1 19:02:39 discarded 32
+start threads 16 19:02:42 load 1.87 2.16 4.39
+end threads 16 19:02:43 discarded 32
+start threads 1 19:02:46 load 1.87 2.16 4.39
+end threads 1 19:02:49 discarded 32
+start threads 16 19:02:52 load 1.66 2.11 4.35
+end threads 16 19:02:53 discarded 32
+start threads 1 19:02:56 load 1.66 2.11 4.35
+end threads 1 19:02:59 discarded 32
+start threads 16 19:03:02 load 1.48 2.05 4.31
+end threads 16 19:03:03 discarded 32
+start threads 1 19:03:06 load 1.48 2.05 4.31
+end threads 1 19:03:09 discarded 32
+start threads 16 19:03:12 load 1.32 2.00 4.27
+end threads 16 19:03:13 discarded 32
+start threads 1 19:03:16 load 1.32 2.00 4.27
+end threads 1 19:03:19 discarded 32
+start threads 16 19:03:22 load 1.19 1.95 4.23
+end threads 16 19:03:23 discarded 32
+start threads 1 19:03:26 load 1.19 1.95 4.23
+end threads 1 19:03:29 discarded 32
+start threads 16 19:03:32 load 1.08 1.90 4.19
+end threads 16 19:03:33 discarded 32
+start threads 1 19:03:36 load 1.08 1.90 4.19
+end threads 1 19:03:39 discarded 32
+start threads 16 19:03:42 load 0.99 1.86 4.15
+end threads 16 19:03:43 discarded 32
+start threads 1 19:03:46 load 0.99 1.86 4.15
+end threads 1 19:03:49 discarded 32
+start threads 16 19:03:52 load 0.91 1.81 4.11
+end threads 16 19:03:53 discarded 32
+start threads 1 19:03:56 load 0.91 1.81 4.11
+end threads 1 19:03:59 discarded 32
+start threads 16 19:04:02 load 0.84 1.77 4.07
+end threads 16 19:04:03 discarded 32
+start threads 1 19:04:06 load 0.84 1.77 4.07
+end threads 1 19:04:09 discarded 32
+start threads 16 19:04:12 load 0.79 1.72 4.03
+end threads 16 19:04:13 discarded 32
+start threads 1 19:04:16 load 0.79 1.72 4.03
+end threads 1 19:04:19 discarded 32
+start threads 16 19:04:22 load 0.74 1.68 3.99
+end threads 16 19:04:23 discarded 32
+start threads 1 19:04:26 load 0.74 1.68 3.99
+end threads 1 19:04:29 discarded 32
+start threads 16 19:04:32 load 0.78 1.66 3.96
+end threads 16 19:04:33 discarded 32
+start threads 1 19:04:36 load 0.78 1.66 3.96
+end threads 1 19:04:39 discarded 32
+start threads 16 19:04:42 load 0.73 1.62 3.92
+end threads 16 19:04:43 discarded 32
+start threads 1 19:04:46 load 0.73 1.62 3.92
+end threads 1 19:04:49 discarded 32
+start threads 16 19:04:52 load 0.70 1.58 3.88
+end threads 16 19:04:53 discarded 32
+start threads 1 19:04:56 load 0.70 1.58 3.88
+end threads 1 19:04:59 discarded 32
+start threads 16 19:05:02 load 0.66 1.55 3.85
+end threads 16 19:05:03 discarded 32
+start threads 1 19:05:06 load 0.66 1.55 3.85
+end threads 1 19:05:09 discarded 32
+start threads 16 19:05:12 load 0.63 1.51 3.81
+end threads 16 19:05:13 discarded 32
+start threads 1 19:05:16 load 0.63 1.51 3.81
+end threads 1 19:05:19 discarded 32
+start threads 16 19:05:22 load 0.61 1.48 3.78
+end threads 16 19:05:23 discarded 32
+start threads 1 19:05:26 load 0.61 1.48 3.78
+end threads 1 19:05:29 discarded 32
+start threads 16 19:05:32 load 0.59 1.45 3.74
+end threads 16 19:05:33 discarded 32
+start threads 1 19:05:36 load 0.59 1.45 3.74
+end threads 1 19:05:39 discarded 32
+start threads 16 19:05:42 load 0.57 1.41 3.70
+end threads 16 19:05:43 discarded 32
+start threads 1 19:05:46 load 0.57 1.41 3.70
+end threads 1 19:05:49 discarded 32
+start threads 16 19:05:52 load 0.56 1.38 3.67
+end threads 16 19:05:53 discarded 32
+start threads 1 19:05:56 load 0.56 1.38 3.67
+end threads 1 19:05:59 discarded 32
+start threads 16 19:06:02 load 0.55 1.35 3.64
+end threads 16 19:06:03 discarded 32
+start threads 1 19:06:06 load 0.55 1.35 3.64
+end threads 1 19:06:09 discarded 32
+start threads 16 19:06:12 load 0.54 1.32 3.60
+end threads 16 19:06:13 discarded 32
+start threads 1 19:06:16 load 0.54 1.32 3.60
+end threads 1 19:06:19 discarded 32
+start threads 16 19:06:22 load 0.53 1.30 3.57
+end threads 16 19:06:23 discarded 32
+start threads 1 19:06:26 load 0.53 1.30 3.57
+end threads 1 19:06:29 discarded 32
+start threads 16 19:06:32 load 0.52 1.27 3.53
+end threads 16 19:06:33 discarded 32
+start threads 1 19:06:36 load 0.52 1.27 3.53
+end threads 1 19:06:39 discarded 32
+start threads 16 19:06:42 load 0.51 1.24 3.50
+end threads 16 19:06:43 discarded 32
+start threads 1 19:06:46 load 0.51 1.24 3.50
+end threads 1 19:06:49 discarded 32
+start threads 16 19:06:52 load 0.51 1.22 3.47
+end threads 16 19:06:53 discarded 32
+start threads 1 19:06:56 load 0.51 1.22 3.47
+end threads 1 19:06:58 discarded 32
+start threads 16 19:07:01 load 0.55 1.21 3.46
+end threads 16 19:07:03 discarded 32
+start threads 1 19:07:06 load 0.58 1.21 3.44
+end threads 1 19:07:09 discarded 32
+start threads 16 19:07:12 load 0.57 1.19 3.41
+end threads 16 19:07:13 discarded 32
+start threads 1 19:07:16 load 0.57 1.19 3.41
+end threads 1 19:07:18 discarded 32
+start threads 16 19:07:21 load 0.60 1.18 3.40
+end threads 16 19:07:22 discarded 32
+start threads 1 19:07:25 load 1.92 1.45 3.47
+end threads 1 19:07:28 discarded 32
+start threads 16 19:07:31 load 1.84 1.44 3.46
+end threads 16 19:07:32 discarded 32
+start threads 1 19:07:36 load 1.77 1.43 3.44
+end threads 1 19:07:38 discarded 32
+start threads 16 19:07:41 load 1.71 1.42 3.43
+end threads 16 19:07:43 discarded 32
+start threads 1 19:07:46 load 1.66 1.42 3.42
+end threads 1 19:07:49 discarded 32
+start threads 16 19:07:52 load 1.47 1.38 3.38
+end threads 16 19:07:53 discarded 32
+start threads 1 19:07:56 load 1.47 1.38 3.38
+end threads 1 19:07:59 discarded 32
+start threads 16 19:08:02 load 1.32 1.35 3.35
+end threads 16 19:08:03 discarded 32
+start threads 1 19:08:06 load 1.32 1.35 3.35
+end threads 1 19:08:09 discarded 32
+start threads 16 19:08:12 load 1.19 1.33 3.32
+end threads 16 19:08:13 discarded 32
+start threads 1 19:08:16 load 1.19 1.33 3.32
+end threads 1 19:08:19 discarded 32
+start threads 16 19:08:22 load 1.08 1.30 3.29
+end threads 16 19:08:23 discarded 32
+start threads 1 19:08:26 load 1.08 1.30 3.29
+end threads 1 19:08:29 discarded 32
+start threads 16 19:08:32 load 0.99 1.27 3.26
+end threads 16 19:08:33 discarded 32
+start threads 1 19:08:36 load 0.99 1.27 3.26
+end threads 1 19:08:39 discarded 32
+start threads 16 19:08:42 load 0.91 1.25 3.23
+end threads 16 19:08:43 discarded 32
+start threads 1 19:08:46 load 0.91 1.25 3.23
+end threads 1 19:08:49 discarded 32
+start threads 16 19:08:52 load 0.84 1.22 3.20
+end threads 16 19:08:53 discarded 32
+start threads 1 19:08:56 load 0.84 1.22 3.20
+end threads 1 19:08:59 discarded 32
+start threads 16 19:09:02 load 0.79 1.20 3.17
+end threads 16 19:09:03 discarded 32
+start threads 1 19:09:06 load 0.79 1.20 3.17
+end threads 1 19:09:09 discarded 32
+start threads 16 19:09:12 load 0.74 1.17 3.14
+end threads 16 19:09:13 discarded 32
+start threads 1 19:09:16 load 0.74 1.17 3.14
+end threads 1 19:09:19 discarded 32
+start threads 16 19:09:22 load 0.70 1.15 3.11
+end threads 16 19:09:23 discarded 32
+start threads 1 19:09:26 load 0.70 1.15 3.11
+end threads 1 19:09:29 discarded 32
+start threads 16 19:09:32 load 0.67 1.13 3.08
+end threads 16 19:09:33 discarded 32
+start threads 1 19:09:36 load 0.67 1.13 3.08
+end threads 1 19:09:39 discarded 32
+start threads 16 19:09:42 load 0.64 1.11 3.06
+end threads 16 19:09:43 discarded 32
+start threads 1 19:09:46 load 0.64 1.11 3.06
+end threads 1 19:09:49 discarded 32
+start threads 16 19:09:52 load 0.61 1.09 3.03
+end threads 16 19:09:53 discarded 32
+start threads 1 19:09:56 load 0.61 1.09 3.03
+end threads 1 19:09:59 discarded 32
+start threads 16 19:10:02 load 0.59 1.07 3.00
+end threads 16 19:10:03 discarded 32
+start threads 1 19:10:06 load 0.59 1.07 3.00
+end threads 1 19:10:09 discarded 32
+start threads 16 19:10:12 load 0.57 1.05 2.97
+end threads 16 19:10:13 discarded 32
+start threads 1 19:10:16 load 0.57 1.05 2.97
+end threads 1 19:10:19 discarded 32
+start threads 16 19:10:22 load 0.56 1.03 2.95
+end threads 16 19:10:23 discarded 32
+start threads 1 19:10:26 load 0.56 1.03 2.95
+end threads 1 19:10:29 discarded 32
+start threads 1 19:10:32 load 0.62 1.03 2.93
+end threads 1 19:10:35 discarded 32
+start threads 1 19:10:38 load 0.57 1.01 2.91
+end threads 1 19:10:41 discarded 32
+start threads 1 19:10:44 load 0.53 0.99 2.89
+end threads 1 19:10:47 discarded 32
+start threads 1 19:10:50 load 0.56 0.99 2.88
+end threads 1 19:10:53 discarded 32
+start threads 1 19:10:56 load 0.60 0.99 2.87
+end threads 1 19:10:59 discarded 32
+start threads 1 19:11:02 load 0.58 0.98 2.85
+end threads 1 19:11:05 discarded 32
+start threads 1 19:11:08 load 0.53 0.96 2.83
+end threads 1 19:11:11 discarded 32
+more rounds: 4 queries differ from the first plan
+start threads 16 19:11:14 load 0.49 0.94 2.82
+end threads 16 19:11:15 discarded 32
+start threads 16 19:11:18 load 0.45 0.93 2.80
+end threads 16 19:11:19 discarded 32
+start threads 16 19:11:22 load 0.41 0.91 2.79
+end threads 16 19:11:23 discarded 32
+start threads 16 19:11:26 load 0.41 0.91 2.79
+end threads 16 19:11:28 discarded 32
+start threads 16 19:11:31 load 0.46 0.91 2.78
+end threads 16 19:11:32 discarded 32
+start threads 16 19:11:35 load 1.63 1.15 2.84
+end threads 16 19:11:36 discarded 32
+start threads 16 19:11:39 load 1.50 1.13 2.83
+end threads 16 19:11:40 discarded 32
+start threads 16 19:11:43 load 1.38 1.11 2.81
+end threads 16 19:11:44 discarded 32
+start threads 16 19:11:47 load 1.27 1.09 2.80
+end threads 16 19:11:48 discarded 32
+start threads 16 19:11:51 load 1.27 1.09 2.80
+end threads 16 19:11:53 discarded 32
+start threads 16 19:11:56 load 1.24 1.09 2.79
+end threads 16 19:11:57 discarded 32
+start threads 16 19:12:00 load 2.51 1.35 2.86
+end threads 16 19:12:01 discarded 32
+start threads 16 19:12:04 load 2.31 1.33 2.85
+end threads 16 19:12:05 discarded 32
+start threads 16 19:12:08 load 2.12 1.31 2.83
+end threads 16 19:12:09 discarded 32
+start threads 16 19:12:12 load 1.95 1.29 2.82
+end threads 16 19:12:14 discarded 32
+start threads 16 19:12:17 load 1.79 1.26 2.80
+end threads 16 19:12:18 discarded 32
+start threads 16 19:12:21 load 1.79 1.26 2.80
+end threads 16 19:12:22 discarded 32
+start threads 16 19:12:25 load 2.93 1.51 2.87
+end threads 16 19:12:26 discarded 32
+start threads 16 19:12:29 load 2.70 1.48 2.86
+end threads 16 19:12:30 discarded 32
+start threads 16 19:12:33 load 2.48 1.46 2.84
+end threads 16 19:12:35 discarded 32
+start threads 16 19:12:38 load 2.28 1.43 2.82
+end threads 16 19:12:39 discarded 32
+binary,discarded_starts
+e122-v1,4
+e122-v2,6
+e122-v3,4
+packed8,18
+gate measurement done
