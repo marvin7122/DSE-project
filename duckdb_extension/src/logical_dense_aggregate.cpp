@@ -105,11 +105,13 @@ bool can_use_dense_aggregate(const duckdb::LogicalAggregate& aggregate) {
 }
 
 //______________________________________________________________________________________________________________________
-LogicalDenseAggregate::LogicalDenseAggregate(duckdb::LogicalAggregate& aggregate)
+LogicalDenseAggregate::LogicalDenseAggregate(duckdb::LogicalAggregate& aggregate,
+                                             std::vector<GroupCondition> conditions)
     : group_index_{aggregate.group_index},
       aggregate_index_{aggregate.aggregate_index},
       // NOLINTNEXTLINE(bugprone-unchecked-optional-access): the precondition includes that the key exists.
-      key_{find_group_key(aggregate).value()} {
+      key_{find_group_key(aggregate).value()},
+      conditions_{std::move(conditions)} {
   assert(can_use_dense_aggregate(aggregate) && "LogicalDenseAggregate got an aggregation that it cannot compute.");
   result_types_.push_back(aggregate.groups[0]->GetReturnType());
   expressions.push_back(std::move(aggregate.groups[0]));
@@ -162,7 +164,7 @@ duckdb::PhysicalOperator& LogicalDenseAggregate::CreatePlan(duckdb::ClientContex
   duckdb::PhysicalOperator& input = planner.Make<duckdb::PhysicalProjection>(
       std::move(input_types), std::move(input_columns), child.estimated_cardinality);
   input.children.push_back(child);
-  return planner.Make<PhysicalDenseAggregate>(types, input, key_, functions_, estimated_cardinality);
+  return planner.Make<PhysicalDenseAggregate>(types, input, key_, functions_, conditions_, estimated_cardinality);
 }
 
 }  // namespace dse

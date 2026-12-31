@@ -66,6 +66,41 @@ compare_filters() {
   fi
 }
 
+# compare_having <name> <expected conditions in the aggregations> <expected filters in the plan> <query> <threads>
+# Compare the results with and without dense aggregation, see having.txt. A query can start with one statement and `; `,
+# which runs before it. Every run has a new sequence `calls`, to count the calls of a volatile expression. A query whose
+# name starts with `error_` must fail in both runs with the same kind of error.
+compare_having() {
+  local name=having-$1 expected_conditions=$2 expected_filters=$3 query=$4 threads=$5 setup="" setting plan conditions filters
+  local -A status
+  if [[ $query == *"; "* ]]; then setup=${query%%; *}; query=${query#*; }; fi
+  local run=("$duckdb" -readonly -csv "$database" -c "CREATE TEMP SEQUENCE calls" -c "SET threads=$threads; $setup")
+  for setting in true false; do
+    "${run[@]}" -c "SET unchained_aggregate=$setting; $query" > "$work/$name-$threads-$setting.csv" 2>&1
+    status[$setting]=$?
+    if [[ ${status[$setting]} != 0 && $1 != error_* ]]; then
+      echo "FAILED $name: the query failed with unchained_aggregate=$setting"; tail -2 "$work/$name-$threads-$setting.csv"; return
+    fi
+  done
+  if [[ $1 == error_* ]]; then
+    for setting in true false; do
+      grep -o '^[A-Za-z ]* Error' "$work/$name-$threads-$setting.csv" > "$work/$name-$threads-kind" && mv "$work/$name-$threads-kind" "$work/$name-$threads-$setting.csv"
+    done
+  fi
+  plan=$("${run[@]}" -noheader -list -c "SET unchained_aggregate=true; EXPLAIN (FORMAT json) $query")
+  conditions=$(grep -o '"Group Conditions": *"[0-9]*"' <<< "$plan" | grep -o '[0-9]*' | paste -sd+ | bc)
+  filters=$(grep -o '"name": *"FILTER *"' <<< "$plan" | wc -l)
+  if [ "${status[true]}" != "${status[false]}" ] || ! cmp -s "$work/$name-$threads-true.csv" "$work/$name-$threads-false.csv"; then
+    echo "FAILED $name with $threads threads: the results differ"
+  elif [ "$expected_conditions" != any ] && [ "${conditions:-0}" != "$expected_conditions" ]; then
+    echo "FAILED $name: ${conditions:-0} conditions in the aggregations, expected $expected_conditions"
+  elif [ "$expected_filters" != any ] && [ "$filters" != "$expected_filters" ]; then
+    echo "FAILED $name: $filters filters in the plan, expected $expected_filters"
+  else
+    echo "ok $name, $threads threads, ${conditions:-0} conditions, $(($(wc -l < "$work/$name-$threads-true.csv") - 1)) rows"
+  fi
+}
+
 # Start `compare` with the arguments in the background once fewer than `jobs` comparisons run.
 start() {
   while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
@@ -79,6 +114,13 @@ for kind in join aggregate; do
     [[ -z $name || $name == \#* ]] || for threads in 1 8; do start "$kind" "$name" "$expected" "$query" "$threads"; done
   done < "$here/${kind}s.txt"
 done
+while IFS='|' read -r name conditions filters query; do
+  [[ -z $name || $name == \#* ]] || for threads in 1 8; do
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+    compare_having "$name" "$conditions" "$filters" "$query" "$threads" >> "$results" &
+    comparison_count=$((comparison_count + 1))
+  done
+done < "$here/having.txt"
 while IFS='|' read -r kind name expected query changes; do
   [[ -z $kind || $kind == \#* ]] || for threads in 1 8; do
     while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done

@@ -1,0 +1,62 @@
+# name|expected conditions in the dense aggregations|expected filters in the plan|query. The results are sorted, because an
+# aggregation has no order.
+#
+# A filter whose projection_map is not empty drops columns, so it stays with TRUE when all its conditions have moved.
+# Only the expected number of filters notices a removal of it, no result: the operators above name their columns by
+# binding (table and column), not by position, and the bindings stay valid without the filter. An operator above that
+# goes by position, such as a join with a projection map, would not; none of these plans puts one right above the filter.
+greater|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 100 ORDER BY ALL
+greater_or_equal|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) >= 100 ORDER BY ALL
+less|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) < 100 ORDER BY ALL
+less_or_equal|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) <= 100 ORDER BY ALL
+equal|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) = 100 ORDER BY ALL
+not_equal|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) <> 100 ORDER BY ALL
+constant_first|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING 200 < sum(l_quantity) ORDER BY ALL
+two_conditions|2|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING count(*) >= 2 AND sum(l_quantity) < 100 ORDER BY ALL
+between|0|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) BETWEEN 100 AND 150 ORDER BY ALL
+nothing_passes|1|0|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 1000000 ORDER BY ALL
+null_sum_less|1|0|SELECT k, sum(null_i64) FROM value_rows GROUP BY k HAVING sum(null_i64) < 1 ORDER BY ALL
+null_sum_not_equal|1|0|SELECT k, sum(null_i64) FROM value_rows GROUP BY k HAVING sum(null_i64) <> 5 ORDER BY ALL
+only_null_values|1|1|SELECT k, count(*) FROM value_rows GROUP BY k HAVING sum(only_null) < 100 ORDER BY ALL
+count_of_no_value|1|1|SELECT k, count(*) FROM value_rows GROUP BY k HAVING count(null_i64) = 0 ORDER BY ALL
+null_key|1|0|SELECT one_null, sum(i32) FROM value_rows GROUP BY one_null HAVING sum(i32) > 600000 ORDER BY ALL
+decimal_sum|1|0|SELECT k, sum(amount) FROM value_rows GROUP BY k HAVING sum(amount) > 0.00 ORDER BY ALL
+beyond_64_bits|1|0|SELECT id % 100000 AS g, sum(9223372036854775807 - id) FROM probe_rows GROUP BY ALL HAVING sum(9223372036854775807 - id) > 18446744073709551615::HUGEINT ORDER BY ALL
+below_64_bits|1|0|SELECT id % 100000 AS g, sum(id - 9223372036854775807) FROM probe_rows GROUP BY ALL HAVING sum(id - 9223372036854775807) < -18446744073709551615::HUGEINT ORDER BY ALL
+other_scale|0|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 200.555 ORDER BY ALL
+count_and_fraction|0|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING count(*) > 2.5 ORDER BY ALL
+either_condition|0|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 250 OR count(*) = 1 ORDER BY ALL
+condition_and_either|0|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 100 AND (count(*) > 3 OR l_orderkey % 7 = 0) ORDER BY ALL
+compared_with_key|0|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 100 AND sum(l_quantity) > l_orderkey % 500 ORDER BY ALL
+computed_result|0|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) + count(*) > 200 ORDER BY ALL
+distinct_from|0|1|SELECT k, sum(null_i64) FROM value_rows GROUP BY k HAVING sum(null_i64) IS DISTINCT FROM 0 ORDER BY ALL
+is_null|0|1|SELECT k, sum(null_i64) FROM value_rows GROUP BY k HAVING sum(null_i64) IS NULL ORDER BY ALL
+null_constant|0|any|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > NULL ORDER BY ALL
+in_subquery|1|1|SELECT o_orderkey, o_totalprice FROM orders WHERE o_orderkey IN (SELECT l_orderkey FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 200) ORDER BY ALL
+column_dropped_above|1|any|SELECT o_orderkey, o_custkey FROM orders JOIN (SELECT l_orderkey FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 200) ON o_orderkey = l_orderkey ORDER BY ALL
+two_aggregations|2|1|(SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 200) UNION ALL (SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING count(*) > 6) ORDER BY ALL
+not_dense|0|1|SELECT bucket, sum(id) FROM probe_rows GROUP BY bucket HAVING sum(id) > 0 ORDER BY ALL
+# The shape of TPC-H query 18: DuckDB aggregates once, passes the result on as a state and filters `finalize(state)`.
+state_sum|1|any|SELECT o_orderkey, sum(l_quantity) FROM orders, lineitem WHERE o_orderkey IN (SELECT l_orderkey FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 250) AND o_orderkey = l_orderkey GROUP BY o_orderkey ORDER BY ALL
+state_count|1|any|SELECT o_orderkey, count(l_quantity) FROM orders, lineitem WHERE o_orderkey IN (SELECT l_orderkey FROM lineitem GROUP BY l_orderkey HAVING count(l_quantity) >= 7) AND o_orderkey = l_orderkey GROUP BY o_orderkey ORDER BY ALL
+state_null_sum|1|any|SELECT state_keys.k, sum(null_i64) FROM state_keys, value_rows WHERE state_keys.k IN (SELECT k FROM value_rows GROUP BY k HAVING sum(null_i64) < 1) AND state_keys.k = value_rows.k GROUP BY state_keys.k ORDER BY ALL
+# A volatile expression must see the rows that it sees without the extension. DuckDB itself pushes a filter below a
+# projection with one, if the filter does not use its column; then the condition moves. Without that optimizer the filter
+# stays above the projection, and nothing may move.
+volatile_projection|1|any|SELECT count(*), max(n), currval('calls') FROM (SELECT * FROM (SELECT k, sum(i32) AS s, nextval('calls') AS n FROM value_rows GROUP BY k) WHERE s > 0)
+volatile_projection_kept|0|1|SET disabled_optimizers='filter_pushdown'; SELECT count(*), max(n), currval('calls') FROM (SELECT * FROM (SELECT k, sum(i32) AS s, nextval('calls') AS n FROM value_rows GROUP BY k) WHERE s > 0)
+# A condition that stays and is volatile or can throw must see all groups, so nothing moves.
+volatile_condition|0|1|SELECT count(*), currval('calls') FROM (SELECT k FROM value_rows GROUP BY k HAVING nextval('calls') > 0 AND sum(i32) > 0)
+error_in_condition|0|1|SELECT count(*) FROM (SELECT k FROM value_rows GROUP BY k HAVING CASE WHEN sum(i32) < 0 THEN error('negative sum') ELSE true END AND sum(i32) > 0)
+volatile_without_error|0|1|SELECT count(*) FROM (SELECT k FROM value_rows GROUP BY k HAVING random() >= 0 AND sum(i32) > 0)
+# DuckDB counts `%` as able to throw, so it keeps the conditions of the two queries with it together. Conditions that
+# stay and can neither throw nor differ between calls leave the other ones free to move.
+stays_either|1|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING sum(l_quantity) > 100 AND (count(*) > 3 OR l_orderkey < 1000) ORDER BY ALL
+stays_between|1|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_orderkey HAVING count(*) >= 2 AND sum(l_quantity) BETWEEN 100 AND 150 ORDER BY ALL
+# A cast that fails for the sums below 0 and is not volatile. The message names the first such sum, which depends on the
+# order of the groups, so only the kind of the error is compared.
+error_in_cast|0|1|SELECT count(*) FROM (SELECT k FROM value_rows GROUP BY k HAVING CAST(sum(i32) AS UBIGINT) >= 0 AND sum(i32) > 0)
+# The same for a projection that can throw: the cast fails for the sums of 100 and more, which the condition excludes.
+# DuckDB pushes the filter below the projection; without that optimizer both runs must raise the error.
+throwing_projection|1|any|SELECT count(*), max(narrow) FROM (SELECT * FROM (SELECT l_orderkey, sum(l_quantity) AS s, CAST(sum(l_quantity) AS DECIMAL(4,2)) AS narrow FROM lineitem GROUP BY l_orderkey) WHERE s < 100)
+error_in_projection|0|1|SET disabled_optimizers='filter_pushdown'; SELECT count(*), max(narrow) FROM (SELECT * FROM (SELECT l_orderkey, sum(l_quantity) AS s, CAST(sum(l_quantity) AS DECIMAL(4,2)) AS narrow FROM lineitem GROUP BY l_orderkey) WHERE s < 100)
