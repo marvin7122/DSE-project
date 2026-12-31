@@ -30,6 +30,13 @@ instructions if only one thread fills it. This is a bound only: no final impleme
   The half width must be at most 1 % (1 thread) or 3 % (16 threads), written as limits of 2 % and 6 % in the plan;
   `query_gate more` adds rounds by the width only, never by the direction (caps 100 and 400).
 
+## Where the changed code runs (plans of `packed10`, before the timing)
+
+- A: right semi or anti joins are in queries 4, 20 and 21 only. Queries 5 and 9 have none: their `PackedKeys` time of
+  E124 comes from joins on two key columns, which A does not change. They stay in the bound as unchanged controls, and
+  query 20 is added because it runs the changed code.
+- B: the dense aggregation is in queries 13, 15, 17 and 18. Query 17 is added with 1 thread.
+
 ## Go or no-go (fixed)
 
 An idea is worth an implementation if a query that it targets (A: 21; B: 18 or 13) is faster with 1 thread by at least
