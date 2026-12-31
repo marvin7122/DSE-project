@@ -1,0 +1,40 @@
+== rule 1: dense_three_columns, upper end of the ratio at most 0.85 in each layout
+e125-r1 1: ratio 0.7633 (0.7614 to 0.7666), 12 rounds, holds
+e125-r1 16: ratio 0.7479 (0.7456 to 0.7503), 30 rounds, holds
+e125-r2 1: ratio 0.7711 (0.7684 to 0.7728), 12 rounds, holds
+e125-r2 16: ratio 0.7516 (0.7494 to 0.7540), 30 rounds, holds
+e125-r3 1: ratio 0.7595 (0.7584 to 0.7606), 12 rounds, holds
+e125-r3 16: ratio 0.7467 (0.7447 to 0.7482), 30 rounds, holds
+== rule 2: the other shapes, median of the layouts at most 1.015 / 1.03
+1 dense_duplicates: 1.0003 (layouts 1.0019 1.0003 0.9999; control 1.0018) holds
+1 dense_orders_three_columns: 0.9996 (layouts 1.0021 0.9996 0.9975; control 1.0003) holds
+1 dense_skewed: 0.9991 (layouts 0.9991 0.9951 1.0011; control 0.9978) holds
+1 sparse_duplicates: 1.0023 (layouts 1.0016 1.0046 1.0023; control 1.0012) holds
+1 sparse_one_column: 1.0017 (layouts 1.0017 1.0025 1.0010; control 1.0014) holds
+1 sparse_one_null: 1.0021 (layouts 1.0024 1.0021 1.0000; control 1.0009) holds
+1 sparse_ten_percent_match: 1.0004 (layouts 0.9995 1.0037 1.0004; control 1.0003) holds
+1 sparse_text: 1.0086 (layouts 1.0086 1.0193 0.9998; control 1.0018) holds
+1 sparse_three_columns: 0.9988 (layouts 0.9988 0.9983 1.0000; control 1.0016) holds
+16 dense_duplicates: 0.9978 (layouts 0.9978 0.9858 0.9985; control 1.0082) holds
+16 dense_orders_three_columns: 1.0096 (layouts 1.0096 1.0091 1.0120; control 1.0014) holds
+16 dense_skewed: 0.9893 (layouts 0.9898 0.9893 0.9747; control 0.9831) holds
+16 sparse_duplicates: 0.9960 (layouts 0.9960 0.9959 1.0011; control 0.9961) holds
+16 sparse_one_column: 0.9964 (layouts 0.9964 0.9957 0.9997; control 0.9990) holds
+16 sparse_one_null: 1.0043 (layouts 1.0043 1.0033 1.0070; control 0.9986) holds
+16 sparse_ten_percent_match: 0.9956 (layouts 1.0000 0.9952 0.9956; control 0.9962) holds
+16 sparse_text: 1.0012 (layouts 1.0012 0.9992 1.0035; control 1.0001) holds
+16 sparse_three_columns: 1.0006 (layouts 1.0006 1.0015 0.9965; control 0.9959) holds
+== rule 3: TPC-H per-query gate
+44 verdicts, ['objections: 0 of 44']; largest estimate tpch11 with 16 threads: +0.84 % (-0.42 to +2.06, 299 rounds)
+worst with 1: tpch13 +0.21 % (+0.06 to +0.45, 20 rounds)
+worst with 16: tpch11 +0.84 % (-0.42 to +2.06, 299 rounds)
+== rule 4: TPC-H total at most 1.005
+1: 0.9991 (layouts {'e125-r1': (0.9981, 7), 'e125-r2': (0.9991, 7), 'e125-r3': (1.0014, 6)}) holds
+16: 0.9998 (layouts {'e125-r1': (0.9998, 8), 'e125-r2': (0.9985, 8), 'e125-r3': (1.0, 7)}) holds
+== rule 5: peak memory at most 1.04 of packed10, median of 3 runs
+138 ratios, largest (1.0074571619450012, 'tpch16', 1, 'e125-r3'), dense_three_columns [0.9616, 0.9618, 0.962, 0.9639, 0.9639, 0.9641]
+rule 1: holds
+rule 2: holds
+rule 3: holds
+rule 4: holds
+rule 5: holds

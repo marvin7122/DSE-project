@@ -4,6 +4,7 @@
 
 #include <array>     // std::array
 #include <cstdint>   // std::int64_t, std::uint64_t
+#include <expected>  // std::expected
 #include <limits>    // std::numeric_limits
 #include <optional>  // std::optional
 #include <ranges>    // std::views::zip
@@ -201,9 +202,20 @@ TEST(PackedValues, RejectsColumnsThatNeedMoreThanSixtyFourBits) {
 
 TEST(PackedValues, RejectsUnknownRangesAndOtherColumnCounts) {
   const auto range = make_range(0, 1);
-  EXPECT_EQ(get_rejection(std::array{range}), PackingRejection::kColumnCount);
+  EXPECT_EQ(get_rejection(std::span<const std::optional<ValueRange>>{}), PackingRejection::kColumnCount);
   EXPECT_EQ(get_rejection(std::array{range, range, range, range}), PackingRejection::kColumnCount);
   EXPECT_EQ(get_rejection(std::array{range, std::optional<ValueRange>{}}), PackingRejection::kUnknownRange);
+}
+
+TEST(PackedValues, CountsTheBitsOfOneAndOfSeveralColumns) {
+  // 0 to 6 and NULL need 3 bits, 0 to 7 and NULL need 4.
+  const std::expected<PackedLayout, PackingRejection> one = PackedLayout::try_create(std::array{make_range(0, 6)});
+  ASSERT_TRUE(one.has_value());
+  EXPECT_EQ(one->get_bit_count(), 3U);
+  const std::expected<PackedLayout, PackingRejection> two =
+      PackedLayout::try_create(std::array{make_range(0, 6), make_range(0, 7)});
+  ASSERT_TRUE(two.has_value());
+  EXPECT_EQ(two->get_bit_count(), 7U);
 }
 
 }  // namespace

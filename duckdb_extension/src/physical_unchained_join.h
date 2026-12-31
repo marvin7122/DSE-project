@@ -1,6 +1,7 @@
 #ifndef DSE_PHYSICAL_UNCHAINED_JOIN_H
 #define DSE_PHYSICAL_UNCHAINED_JOIN_H
 
+#include <cstdint>     // std::uint64_t
 #include <functional>  // std::reference_wrapper
 #include <optional>    // std::optional
 #include <vector>      // std::vector
@@ -9,6 +10,7 @@
 #include "duckdb/execution/operator/join/physical_comparison_join.hpp"  // duckdb::PhysicalComparisonJoin
 #include "key_packing.h"                                                // dse::KeyColumn
 #include "packed_values.h"                                              // dse::PackedLayout, dse::ValueRange
+#include "row_numbers.h"                                                // dse::RowNumberPlace
 
 namespace dse {
 
@@ -47,6 +49,17 @@ struct BuildOutput {
   // Holds the places of the value columns if they share the payload of a `NarrowTuple`: column `c` of the layout is
   // element `c` of `value_columns`. Empty if every value has 8 bytes of its own.
   std::optional<PackedLayout> packed_layout{};
+  // Set if the payload holds the packed values below the number of a stored row: then both `value_columns` and
+  // `row_types` have elements, and `packed_layout` is set.
+  std::optional<RowNumberPlace> row_number_place{};
+};
+
+// Represents what the planner knows about the rows of the build side.
+struct BuildStatistics {
+  // `ranges[i]` = the values of column `i`, or nothing if they are not known; the columns behind the end of the list
+  // are not known either.
+  std::vector<std::optional<ValueRange>> ranges{};
+  std::optional<std::uint64_t> row_bound{};  // The build side cannot have more rows, if a bound is known.
 };
 
 //______________________________________________________________________________________________________________________
@@ -63,6 +76,8 @@ struct BuildOutput {
 // If two or three integer columns fit into 64 bits together by their ranges, they share the payload of a tuple of 16
 // bytes (`PackedLayout`). Evidence: research/experiments/096-*.
 // Otherwise, every thread stores the columns in DuckDB's row format, and the build tuple holds the address of the row.
+// An inner join with a large build side can keep its integer columns packed in the tuple and store only the other ones:
+// then the payload holds the values and the number of the row. Evidence: research/experiments/125-*.
 //
 // `Tuple` is `NarrowTuple` or `WideTuple`; `plan_unchained_join` chooses the smaller one that is sufficient.
 //
@@ -89,6 +104,8 @@ class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
                         duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters);
 
   [[nodiscard]] duckdb::string GetName() const override { return "UNCHAINED_JOIN"; }
+  // Add to the plan how many bits of values are beside the number of a stored row.
+  [[nodiscard]] duckdb::InsertionOrderPreservingMap<duckdb::string> ParamsToString() const override;
 
   // The probe side.
   duckdb::unique_ptr<duckdb::OperatorState> GetOperatorState(duckdb::ExecutionContext& context) const override;
@@ -110,13 +127,11 @@ class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
 //______________________________________________________________________________________________________________________
 // Return a new operator of `planner` that joins `sides` with the type `join_type`, inner or semi, and computes
 // `logical_join` with its `conditions`, one per key column. `scan_filters` names the scans that can use filters; DuckDB
-// passes null if there is none. `build_ranges[i]` = the values of column `i` of the build side, or nothing if they are
-// not known; the columns behind the end of the list are not known either.
+// passes null if there is none. `build_statistics` describes the rows of the build side.
 [[nodiscard]] duckdb::PhysicalOperator& plan_unchained_join(
     duckdb::PhysicalPlanGenerator& planner, duckdb::LogicalOperator& logical_join, duckdb::JoinType join_type,
     JoinSides sides, JoinColumns join_columns, duckdb::vector<duckdb::JoinCondition> conditions,
-    duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters,
-    const std::vector<std::optional<ValueRange>>& build_ranges);
+    duckdb::unique_ptr<duckdb::JoinFilterPushdownInfo> scan_filters, const BuildStatistics& build_statistics);
 
 }  // namespace dse
 

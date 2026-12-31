@@ -148,7 +148,10 @@ RangeSource choose_range_source(const duckdb::LogicalOperator& plan) {
       std::ranges::any_of(plan.children, [](const duckdb::unique_ptr<duckdb::LogicalOperator>& child) {
         return choose_range_source(*child) == RangeSource::kTypes;
       });
-  return is_outdated_below ? RangeSource::kTypes : RangeSource::kTablesAndTypes;
+  if (is_outdated_below) {
+    return RangeSource::kTypes;
+  }
+  return changes_tables(plan) ? RangeSource::kWritingQuery : RangeSource::kTablesAndTypes;
 }
 
 //______________________________________________________________________________________________________________________
@@ -160,12 +163,40 @@ std::vector<std::optional<ValueRange>> find_build_ranges(duckdb::ClientContext& 
   ranges.reserve(bindings.size());
   for (const auto& [binding, type] : std::views::zip(bindings, build_side.types)) {
     std::optional<ValueRange> range = find_type_range(type.InternalType());
-    if (range.has_value() && source == RangeSource::kTablesAndTypes) {
+    if (range.has_value() && source != RangeSource::kTypes) {
       range = find_column_range(context, build_side, binding).or_else([&range] { return range; });
     }
     ranges.push_back(range);
   }
   return ranges;
+}
+
+//______________________________________________________________________________________________________________________
+std::optional<std::uint64_t> find_row_bound(duckdb::ClientContext& context, duckdb::LogicalOperator& plan,
+                                            RangeSource source) {
+  if (source != RangeSource::kTablesAndTypes) {
+    return std::nullopt;
+  }
+  if (plan.type == duckdb::LogicalOperatorType::LOGICAL_FILTER ||
+      plan.type == duckdb::LogicalOperatorType::LOGICAL_PROJECTION) {
+    return find_row_bound(context, *plan.children.front(), source);
+  }
+  if (plan.type != duckdb::LogicalOperatorType::LOGICAL_GET) {
+    return std::nullopt;
+  }
+  auto& get = plan.Cast<duckdb::LogicalGet>();
+  // Only the scan of a DuckDB table: `TableScanCardinality` counts all rows of the table, also deleted ones, and the
+  // rows that this transaction added. Rows that others commit later are not visible to it. What the functions of other
+  // sources call their largest cardinality is not checked.
+  if (get.function.GetName().GetIdentifierName() != "seq_scan" || get.function.cardinality == nullptr ||
+      !get.children.empty()) {
+    return std::nullopt;
+  }
+  const duckdb::unique_ptr<duckdb::NodeStatistics> statistics = get.function.cardinality(context, get.bind_data.get());
+  if (statistics == nullptr || !statistics->has_max_cardinality) {
+    return std::nullopt;
+  }
+  return statistics->max_cardinality;
 }
 
 }  // namespace dse

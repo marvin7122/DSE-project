@@ -25,15 +25,17 @@ PackedColumn::PackedColumn(const ValueRange& range, unsigned shift)
 }
 
 //______________________________________________________________________________________________________________________
-PackedLayout::PackedLayout(const std::array<PackedColumn, kLargestPackedColumnCount>& columns, std::size_t column_count)
-    : columns_{columns}, column_count_{column_count} {
-  assert(column_count >= 2 && column_count <= kLargestPackedColumnCount && "A layout has two or three columns.");
+PackedLayout::PackedLayout(const std::array<PackedColumn, kLargestPackedColumnCount>& columns, std::size_t column_count,
+                           unsigned bit_count)
+    : columns_{columns}, column_count_{column_count}, bit_count_{bit_count} {
+  assert(column_count >= 1 && column_count <= kLargestPackedColumnCount && "A layout has one to three columns.");
+  assert(bit_count >= column_count && bit_count <= kWordBits && "Every column takes a bit of the word.");
 }
 
 //______________________________________________________________________________________________________________________
 std::expected<PackedLayout, PackingRejection> PackedLayout::try_create(
     std::span<const std::optional<ValueRange>> ranges) {
-  if (ranges.size() < 2 || ranges.size() > kLargestPackedColumnCount) {
+  if (ranges.empty() || ranges.size() > kLargestPackedColumnCount) {
     return std::unexpected{PackingRejection::kColumnCount};
   }
   std::array<PackedColumn, kLargestPackedColumnCount> columns{};
@@ -55,7 +57,7 @@ std::expected<PackedLayout, PackingRejection> PackedLayout::try_create(
     column = PackedColumn{*range, used_bits};
     used_bits += column_bits;
   }
-  return PackedLayout{columns, ranges.size()};
+  return PackedLayout{columns, ranges.size(), used_bits};
 }
 
 }  // namespace dse
