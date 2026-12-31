@@ -1,0 +1,17 @@
+threads,query,round,binary,execution,microseconds
+1,tpch1,1,packed10,1,603815
+1,tpch1,1,packed10,2,603325
+1,tpch1,1,e125-r1,1,601587
+1,tpch1,1,e125-r1,2,605556
+1,tpch10,1,packed10,1,592316
+1,tpch10,1,packed10,2,608407
+1,tpch10,1,e125-r1,1,593071
+1,tpch10,1,e125-r1,2,592855
+1,tpch11,1,packed10,1,50956
+1,tpch11,1,packed10,2,50727
+1,tpch11,1,e125-r1,1,50931
+1,tpch11,1,e125-r1,2,50555
+1,tpch12,1,packed10,1,344599
+1,tpch12,1,packed10,2,346490
+1,tpch12,1,e125-r1,1,344697
+1,tpch12,1,e125-r1,2,344793

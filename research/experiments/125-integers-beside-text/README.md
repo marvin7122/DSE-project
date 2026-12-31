@@ -1,7 +1,7 @@
 # E125: integers stay in the tuple beside the stored row (idea 70)
 
-Status: the source is reviewed and accepted and frozen at c93a36e. The rules below were committed before the final
-measurement. No verdict yet.
+**Verdict: kept.** All six rules below hold on the frozen source c93a36e. The rules were committed before the final
+measurement (adfc270).
 
 **Reach.** The path is taken by 1 of the 10 shapes (`dense_three_columns`) and by none of the TPC-H queries, so TPC-H
 here only tests for harm.
@@ -141,3 +141,43 @@ a report about our code stops the experiment. 2. The timing. 3. Peak memory.
 Otherwise the change is rejected. No rule, plan or verdict changes after the timing. A second TPC-H run of
 `packed10-control` alone (20 rounds), after the judged runs, shows what the gate reports for an unchanged binary and
 decides nothing.
+
+## Results (2026-12-31, `raw/final/`): all six rules hold, kept
+
+`raw/final/rules.py` evaluates rules 1 to 5 (`rules.txt`).
+
+| Rule | Result | Limit |
+|---|---|---|
+| 1, `dense_three_columns`, 1 thread, layouts 1 to 3 | 0.763 / 0.771 / 0.760, upper ends 0.767 / 0.773 / 0.761 | 0.85 |
+| 1, the same with 16 threads | 0.748 / 0.752 / 0.747, upper ends 0.750 / 0.754 / 0.748 | 0.85 |
+| 2, largest ratio of another shape, 1 thread | 1.0086 (`sparse_text`) | 1.015 |
+| 2, the same with 16 threads | 1.0096 (`dense_orders_three_columns`) | 1.03 |
+| 3, TPC-H per-query gate | 0 objections in 44 verdicts; largest estimate +0.84 % (Q11, 16 threads, -0.42 to +2.06 %, 299 rounds) | none |
+| 4, TPC-H total, 1 / 16 threads | 0.9991 / 0.9998 | 1.005 |
+| 5, peak memory, largest of 138 ratios | 1.0075 (Q16); `dense_three_columns` 0.962 to 0.964 | 1.04 |
+| 6, checks | 534 comparisons ok with each Release layout, under ASan with UBSan and under TSan; no report | ok |
+
+TSan's control without the build side's lock reports 51 times. As TPC-H has no join on the new path, rules 3 and 4 only
+show that nothing is harmed.
+
+**What the reported judgements show.** Per layout, `query_gate judge` at 2 and 3 % leaves `sparse_text` (1 thread, two
+layouts) and `dense_duplicates` (16 threads, two layouts) without a verdict; none of them is judged slower. Rule 2 uses
+the median of the layouts, as fixed. The run of `packed10-control` alone, 20 rounds, leaves 17 of 44 TPC-H verdicts open
+and estimates +8.9 % (+2.4 to +13.7 %) for Q11 with 16 threads for this byte-identical binary: that is what 20 rounds
+resolve there, and why the judged run has up to 299.
+
+**Run.**
+
+- Stage 1 (`correct.sh`, `correct.log`, `checks/`): the script ended with `STOP: TSan failed or reported` although there
+  was no report. It took TSan's report files as a sign of a report, but they hold only the summary of the matched
+  suppression `race:NextRightSemiOrAntiJoin` of DuckDB's own list (`checks/tsan-suppression-summaries.txt`); none holds a
+  warning. The timing script was changed to test for that instead.
+- Shapes 13:00 to 14:17 server time.
+- The TPC-H run stopped twice because `run_gate.sh` gives up after 20 disturbed starts in a row. The first run
+  (`tpch-aborted-by-foreign-build/`) was aborted by a build of another experiment that ran without the build lock. The
+  second (`tpch-aborted-2-unknown-process/`) was aborted beside an unknown process that kept one processor busy and was
+  gone before it could be identified. The results of both were not read; only the discarded starts and the number of
+  rounds were looked at.
+- The third run, with the same binaries, plan and rules (`resume.sh`), ran from 14:36 to 17:51, then memory and the
+  control to 19:17. Discarded and repeated starts: 11 in the shapes, 41 in TPC-H, 7 in the control.
+- `origin/main` moved after the timing to e4e1817 (documents of E123 and E124 only, no source).
