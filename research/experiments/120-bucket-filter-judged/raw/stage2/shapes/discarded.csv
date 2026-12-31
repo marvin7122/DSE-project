@@ -1,0 +1,7 @@
+threads,query,round,binary,other_ms,wall_ms
+16,dense_skewed,1,e116-f1,166,525
+16,sparse_duplicates,10,e116-f1,152,821
+16,sparse_three_columns,12,e116-f3,160,1755
+16,sparse_one_null,14,e119-r3,180,1067
+16,sparse_text,28,e116-f2,153,1866
+16,sparse_text,29,e116-f1,157,1878

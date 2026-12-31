@@ -91,6 +91,9 @@ The TPC-H plan and the A/A data are in `research/experiments/117-query-gate/raw/
 more rounds, not a fresh run. A probe slowed on purpose was caught in every query that it slowed by 4 % or more, under the
 first form of the rule, without more rounds; smaller losses are not proven to be caught.
 
+`query_gate plan` takes a limits file (`threads,query,limit,judged by`) for queries with a limit of their own; one that
+is judged by `time-only` never takes its cycles, which hold the start of the process too (E120).
+
 `query_gate judge` counts the pairs of all candidates it is given as rounds. Give it several candidates only for data of
 the mode `layouts`, where each round has one pair; data of the mode `each` is judged with one candidate per call.
 
