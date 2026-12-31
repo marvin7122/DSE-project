@@ -34,10 +34,11 @@ bool replace_filtered_aggregate(duckdb::unique_ptr<duckdb::LogicalOperator>& pla
   std::reference_wrapper<duckdb::unique_ptr<duckdb::LogicalOperator>> input = filter.children[0];
   while (input.get()->type == duckdb::LogicalOperatorType::LOGICAL_PROJECTION) {
     const auto& projection = input.get()->Cast<duckdb::LogicalProjection>();
-    // A volatile expression, such as `nextval`, must see the rows that it sees without the extension. Below it, the
+    // A volatile expression, such as `nextval`, must see the rows that it sees without the extension, and one that can
+    // throw, such as a narrowing cast, must raise the errors that it raises without it. Below such an expression, the
     // condition would take rows away from it.
     if (std::ranges::any_of(projection.expressions, [](const duckdb::unique_ptr<duckdb::Expression>& expression) {
-          return expression->IsVolatile();
+          return expression->IsVolatile() || expression->CanThrow();
         })) {
       return false;
     }

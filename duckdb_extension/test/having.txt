@@ -56,3 +56,7 @@ stays_between|1|1|SELECT l_orderkey, sum(l_quantity) FROM lineitem GROUP BY l_or
 # A cast that fails for the sums below 0 and is not volatile. The message names the first such sum, which depends on the
 # order of the groups, so only the kind of the error is compared.
 error_in_cast|0|1|SELECT count(*) FROM (SELECT k FROM value_rows GROUP BY k HAVING CAST(sum(i32) AS UBIGINT) >= 0 AND sum(i32) > 0)
+# The same for a projection that can throw: the cast fails for the sums of 100 and more, which the condition excludes.
+# DuckDB pushes the filter below the projection; without that optimizer both runs must raise the error.
+throwing_projection|1|any|SELECT count(*), max(narrow) FROM (SELECT * FROM (SELECT l_orderkey, sum(l_quantity) AS s, CAST(sum(l_quantity) AS DECIMAL(4,2)) AS narrow FROM lineitem GROUP BY l_orderkey) WHERE s < 100)
+error_in_projection|0|1|SET disabled_optimizers='filter_pushdown'; SELECT count(*), max(narrow) FROM (SELECT * FROM (SELECT l_orderkey, sum(l_quantity) AS s, CAST(sum(l_quantity) AS DECIMAL(4,2)) AS narrow FROM lineitem GROUP BY l_orderkey) WHERE s < 100)
