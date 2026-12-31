@@ -1,0 +1,18 @@
+comparisons: 0 failures, 494 ok
+fault none: 0 failures, 84 ok: 
+fault null_passes: 8 failures, 76 ok: having-null_sum_less having-null_sum_not_equal having-only_null_values having-state_null_sum 
+fault greater_is_or_equal: 18 failures, 66 ok: having-column_dropped_above having-constant_first having-decimal_sum having-greater having-in_subquery having-state_sum having-stays_either having-two_aggregations having-volatile_projection 
+fault truncated_sum: 4 failures, 80 ok: having-below_64_bits having-beyond_64_bits 
+fault wrong_function: 8 failures, 76 ok: having-count_of_no_value having-only_null_values having-two_aggregations having-two_conditions 
+fault cast_ignored: 4 failures, 80 ok: having-count_and_fraction having-other_scale 
+fault or_as_and: 6 failures, 78 ok: having-condition_and_either having-either_condition having-stays_either 
+fault rest_dropped: 4 failures, 80 ok: having-stays_between having-stays_either 
+fault distinct_as_not_equal: 2 failures, 82 ok: having-distinct_from 
+fault filter_always_removed: 10 failures, 74 ok: having-count_of_no_value having-in_subquery having-only_null_values having-two_aggregations having-two_conditions 
+fault state_not_read: 6 failures, 78 ok: having-state_count having-state_null_sum having-state_sum 
+fault state_bound_lowered: 6 failures, 78 ok: having-state_count having-state_null_sum having-state_sum 
+fault last_word_unchecked: 10 failures, 74 ok: having-count_of_no_value having-null_sum_less having-null_sum_not_equal having-only_null_values having-state_null_sum 
+fault top_bit_lost: 48 failures, 36 ok: having-below_64_bits having-beyond_64_bits having-column_dropped_above having-constant_first having-count_of_no_value having-decimal_sum having-equal having-greater having-greater_or_equal having-in_subquery having-less having-less_or_equal having-not_equal having-null_key having-null_sum_less having-null_sum_not_equal having-state_count having-state_null_sum having-state_sum having-stays_between having-stays_either having-two_aggregations having-two_conditions having-volatile_projection 
+fault volatile_projection_ignored: 2 failures, 82 ok: having-volatile_projection_kept 
+fault volatile_condition_ignored: 2 failures, 82 ok: having-volatile_without_error 
+fault throwing_condition_ignored: 6 failures, 78 ok: having-compared_with_key having-condition_and_either having-error_in_cast 

@@ -689,3 +689,9 @@ The condition on `finalize(state)` moves into the dense aggregation in query 18,
 with 1 thread at SF10: 0.491 s to 0.466 s, 5.1 % faster, where more than 8 % was asked for; no rules, layouts or gate.
 E112's throwaway gave 11.6 %; why is E122. `experiments/121-having-on-states/`.
 
+
+## E122 HAVING conditions word by word (2026-12-30): kept
+
+The gap to E112's throwaway was the generic test per group. Conditions are now applied to the 64 groups of a bitmap word
+at a time, and query 18 at SF10 takes 14.9 % less time with 1 thread and 3.4 to 5.2 % less with 16 (three layouts). No
+objection of the per-query gate, TPC-H total 0.990 / 0.992. `experiments/122-having-gap/`.

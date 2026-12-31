@@ -1,0 +1,38 @@
+== e121-new1
+    0.22 :   289aa83:        lea    (%rsi,%rsi,4),%rsi
+    0.11 :   289aa87:        shl    $0x4,%rsi
+    1.47 :   289aa8b:        add    %r10,%rsi
+    0.38 :   289aa8e:        cmpb   $0x0,0x48(%rsi)
+    0.00 :   289aa92:        je     289aaa2 <dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionCon
+    0.70 :   289aa94:        mov    0x40(%rsi),%rdi
+    0.11 :   289aa98:        mov    (%rdi,%r15,8),%rdi
+    1.41 :   289aa9c:        bt     %r11,%rdi
+    0.00 :   289aaa0:        jae    289aaec <dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionCon
+    0.11 :   289aaa2:        mov    0x28(%rsi),%rdi
+    0.11 :   289aaa6:        mov    0x10(%rsi),%rsi
+    1.36 :   289aaaa:        cmpb   $0x5,0x8(%rax)
+    0.65 :   289aaae:        mov    (%rdi,%rcx,1),%rdi
+   15.91 :   289aab2:        mov    (%rsi,%rcx,1),%rbx
+   68.61 :   289aab6:        ja     289aaec <dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionCon
+    0.00 :   289aab8:        movzbl 0x8(%rax),%esi
+    0.16 :   289aabc:        movslq 0x0(%r13,%rsi,4),%rsi
+    0.11 :   289aac1:        add    %r13,%rsi
+== e112-having
+    0.00 :   2893ea4:        mov    0x8(%r14),%rdx
+    0.14 :   2893ea8:        test   %rsi,%rsi
+    0.51 :   2893eab:        je     2893e78 <dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionCon
+    0.00 :   2893ead:        xor    %edi,%edi
+    0.22 :   2893eaf:        shl    $0x6,%rdx
+    0.22 :   2893eb3:        tzcnt  %rsi,%rdi
+    0.37 :   2893eb8:        add    %rdi,%rdx
+    0.00 :   2893ebb:        mov    0x70(%r10),%rdi
+    0.29 :   2893ebf:        mov    0x28(%rdi),%r9
+    0.22 :   2893ec3:        mov    (%r9,%rdx,8),%r9
+    8.04 :   2893ec7:        test   %r9,%r9
+    0.07 :   2893eca:        jg     2893f90 <dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionCon
+    0.00 :   2893ed0:        mov    0x10(%rdi),%rdi
+    0.29 :   2893ed4:        cmpq   $0x7530,(%rdi,%rdx,8)
+   88.32 :   2893edc:        jbe    2893ee7 <dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionCon
+    0.00 :   2893ede:        test   %r9,%r9
+    0.00 :   2893ee1:        je     2893f90 <dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionCon
+    0.00 :   2893ee7:        mov    0x28(%r14),%rax

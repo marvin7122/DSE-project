@@ -1,0 +1,72 @@
+Cycles per function of one start (cold and 3 warm executions), functions with at least 0.5 %.
+record,packed6,12423022714
+record,e112-having,11158031306
+record,packed8,12540287108
+record,e121-new1,11966636085
+== diag/e112-having.sym
+    23.45%  [.] dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+    18.28%  [.] void dse::(anonymous namespace)::call_with_row_access<dse::(anonymous namespace)::find_runs(duckdb::DataChunk&, dse::DenseGroupKey const&, std::
+    17.29%  [.] dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSourceInput&) const
+     4.59%  [k] 0xffffffff8efeec57
+     4.27%  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, 
+     3.51%  [.] long duckdb::DeltaDecode<long, unsigned long>(duckdb::array_ptr<long, false>, long)
+     2.60%  [.] duckdb::NumericPrefixRangeFilter<long>::LookupKeys(duckdb::Vector&, duckdb::SelectionVector&, unsigned long) const
+     2.49%  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     1.25%  [.] duckdb_fastpforlib::internal::__fastunpack13(unsigned int const*, unsigned long*)
+     1.15%  [k] 0xffffffff8e67f068
+     1.14%  [.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, unsigned long*)
+     0.79%  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<long, int, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duck
+     0.54%  [.] duckdb::FileBuffer::Read(duckdb::QueryContext, duckdb::FileHandle&, unsigned long)
+     0.52%  [.] duckdb::Checksum(unsigned long)
+== diag/e121-new1.sym
+    22.52%  [.] dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+    21.69%  [.] dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSourceInput&) const
+    17.64%  [.] void dse::(anonymous namespace)::call_with_row_access<dse::(anonymous namespace)::find_runs(duckdb::DataChunk&, dse::DenseGroupKey const&, std::
+     4.51%  [k] 0xffffffff8efeec57
+     4.09%  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, 
+     2.85%  [.] long duckdb::DeltaDecode<long, unsigned long>(duckdb::array_ptr<long, false>, long)
+     2.46%  [.] duckdb::NumericPrefixRangeFilter<long>::LookupKeys(duckdb::Vector&, duckdb::SelectionVector&, unsigned long) const
+     1.83%  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     1.27%  [.] duckdb_fastpforlib::internal::__fastunpack13(unsigned int const*, unsigned long*)
+     0.94%  [.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, unsigned long*)
+     0.91%  [k] 0xffffffff8e67f068
+     0.70%  [.] duckdb::FileBuffer::Read(duckdb::QueryContext, duckdb::FileHandle&, unsigned long)
+     0.68%  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<long, int, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duck
+     0.54%  [.] duckdb::Checksum(unsigned long)
+== diag/packed6.sym
+    21.30%  [.] dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+    15.74%  [.] void dse::(anonymous namespace)::call_with_row_access<dse::(anonymous namespace)::find_runs(duckdb::DataChunk&, dse::DenseGroupKey const&, std::
+    15.47%  [.] dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSourceInput&) const
+     4.49%  [k] 0xffffffff8efeec57
+     4.27%  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, 
+     3.21%  [.] long duckdb::DeltaDecode<long, unsigned long>(duckdb::array_ptr<long, false>, long)
+     2.83%  [.] void duckdb::AggregateFunction::StateFinalize<duckdb::SumState<duckdb::hugeint_t>, duckdb::hugeint_t, duckdb::(anonymous namespace)::DecimalSumO
+     2.36%  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     2.22%  [.] duckdb::NumericPrefixRangeFilter<long>::LookupKeys(duckdb::Vector&, duckdb::SelectionVector&, unsigned long) const
+     2.13%  [.] duckdb::(anonymous namespace)::DeserializeField(duckdb::LogicalType const&, duckdb::AggregateStateField const&, duckdb::Vector const&, unsigned 
+     1.59%  [.] void duckdb::AggregateFunction::StateInitialize<duckdb::SumState<duckdb::hugeint_t>, duckdb::(anonymous namespace)::DecimalSumOperation<duckdb::
+     1.48%  [.] bool duckdb::ScalarExecutor::TrySelectFlat<7ul, duckdb::ScalarExecutor::StaticSelectionSink<true, false>, duckdb::BinarySelectAdapter<duckdb::hu
+     1.31%  [.] duckdb::(anonymous namespace)::AggregateStateFinalize(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)
+     1.12%  [.] duckdb_fastpforlib::internal::__fastunpack13(unsigned int const*, unsigned long*)
+     0.86%  [k] 0xffffffff8e67f068
+     0.76%  [.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, unsigned long*)
+     0.70%  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<long, int, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duck
+== diag/packed8.sym
+    21.91%  [.] dse::PhysicalDenseAggregate::Sink(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSinkInput&) const
+    15.72%  [.] dse::PhysicalDenseAggregate::GetDataInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::OperatorSourceInput&) const
+    15.29%  [.] void dse::(anonymous namespace)::call_with_row_access<dse::(anonymous namespace)::find_runs(duckdb::DataChunk&, dse::DenseGroupKey const&, std::
+     4.77%  [k] 0xffffffff8efeec57
+     3.97%  [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&, 
+     3.08%  [.] long duckdb::DeltaDecode<long, unsigned long>(duckdb::array_ptr<long, false>, long)
+     2.51%  [.] void duckdb::AggregateFunction::StateFinalize<duckdb::SumState<duckdb::hugeint_t>, duckdb::hugeint_t, duckdb::(anonymous namespace)::DecimalSumO
+     2.02%  [.] duckdb::NumericPrefixRangeFilter<long>::LookupKeys(duckdb::Vector&, duckdb::SelectionVector&, unsigned long) const
+     1.98%  [.] duckdb::Checksum(unsigned char const*, unsigned long)
+     1.95%  [.] duckdb::(anonymous namespace)::DeserializeField(duckdb::LogicalType const&, duckdb::AggregateStateField const&, duckdb::Vector const&, unsigned 
+     1.94%  [.] void duckdb::AggregateFunction::StateInitialize<duckdb::SumState<duckdb::hugeint_t>, duckdb::(anonymous namespace)::DecimalSumOperation<duckdb::
+     1.36%  [.] bool duckdb::ScalarExecutor::TrySelectFlat<7ul, duckdb::ScalarExecutor::StaticSelectionSink<true, false>, duckdb::BinarySelectAdapter<duckdb::hu
+     1.27%  [.] duckdb::(anonymous namespace)::AggregateStateFinalize(duckdb::DataChunk&, duckdb::ExpressionState&, duckdb::Vector&)
+     1.03%  [.] duckdb_fastpforlib::internal::__fastunpack13(unsigned int const*, unsigned long*)
+     1.02%  [.] duckdb_fastpforlib::internal::__fastunpack5(unsigned int const*, unsigned long*)
+     0.98%  [k] 0xffffffff8e67f068
+     0.56%  [.] bool duckdb::VectorCastHelpers::TemplatedCastLoop<long, int, duckdb::UncheckedNumericCast>(duckdb::Vector&, duckdb::Vector&, unsigned long, duck
+

@@ -1,0 +1,4 @@
+threads query measure rounds slowdown lower upper limit verdict
+1 tpch18 time 7 -14.36% -14.67% -14.14% 2% within
+16 tpch18 cycles 7 +0.36% -4.47% +4.46% 3% IMPRECISE
+objections: 1 of 2

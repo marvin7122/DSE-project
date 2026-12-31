@@ -1,0 +1,43 @@
+rule 1, q18 run of its own, one layout per judge call
+  e122-v1 1 tpch18 time 20 -14.89% -15.07% -14.70% 2% within
+    whole interval below 1: holds
+  e122-v1 16 tpch18 time 39 -5.16% -6.17% -3.87% 3% within
+  e122-v2 1 tpch18 time 20 -14.92% -15.06% -14.76% 2% within
+    whole interval below 1: holds
+  e122-v2 16 tpch18 time 39 -4.62% -5.89% -3.30% 3% within
+  e122-v3 1 tpch18 time 20 -14.94% -15.09% -14.77% 2% within
+    whole interval below 1: holds
+  e122-v3 16 tpch18 time 39 -3.44% -4.62% -2.26% 3% within
+  1 thread geometric mean 0.8508 holds
+  16 threads mean of the estimates 0.9559 holds
+rule 2, TPC-H gate
+   objections: 0 of 44
+rule 3, TPC-H total against packed8 (limit 1.005)
+  1 threads: layouts [0.9904, 0.9903, 0.989], median 0.9903 holds
+  16 threads: layouts [0.9907, 0.9963, 0.9921], median 0.9921 holds
+rule 4, shapes: median of the new layouts / median of the old layouts (limit 1.015 and 1.03)
+   1 dense_duplicates             1.0004 holds
+   1 dense_orders_three_columns   1.0013 holds
+   1 dense_skewed                 1.0006 holds
+   1 dense_three_columns          0.9964 holds
+   1 sparse_duplicates            0.9995 holds
+   1 sparse_one_column            0.9998 holds
+   1 sparse_one_null              1.0003 holds
+   1 sparse_ten_percent_match     1.0001 holds
+   1 sparse_text                  0.9888 holds
+   1 sparse_three_columns         1.0006 holds
+  16 dense_duplicates             1.0019 holds
+  16 dense_orders_three_columns   1.0082 holds
+  16 dense_skewed                 0.9899 holds
+  16 dense_three_columns          0.9990 holds
+  16 sparse_duplicates            1.0008 holds
+  16 sparse_one_column            1.0014 holds
+  16 sparse_one_null              1.0027 holds
+  16 sparse_ten_percent_match     1.0010 holds
+  16 sparse_text                  0.9999 holds
+  16 sparse_three_columns         1.0003 holds
+  largest with 1: 1.0013 dense_orders_three_columns
+  largest with 16: 1.0082 dense_orders_three_columns
+rule 5, peak memory new / old with the same padding (limit 1.04 for query 18, others only reported)
+  q18  1 threads: [0.9998, 0.9998, 0.9996] holds
+  q18 16 threads: [0.9992, 0.9978, 0.9996] holds
