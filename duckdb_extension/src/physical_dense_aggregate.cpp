@@ -1,15 +1,16 @@
 #include "physical_dense_aggregate.h"
 
-#include <algorithm>    // std::min, std::ranges::transform
+#include <algorithm>    // std::min, std::ranges::all_of, std::ranges::transform
 #include <array>        // std::array
 #include <atomic>       // std::atomic, std::memory_order_relaxed
 #include <bit>          // std::countr_zero
 #include <cassert>      // assert
 #include <cstddef>      // std::size_t
-#include <functional>   // std::identity
+#include <functional>   // std::equal_to, std::not_equal_to, std::less(_equal), std::greater(_equal), std::identity
 #include <optional>     // std::optional
 #include <ranges>       // std::views::iota, std::views::zip
 #include <span>         // std::span
+#include <string>       // std::to_string
 #include <type_traits>  // std::is_same_v
 #include <utility>      // std::move
 
@@ -207,8 +208,59 @@ void sum_values(duckdb::Vector& column, std::span<const GroupRun> runs, Function
 }
 
 //______________________________________________________________________________________
-// Collect in `part.groups` the next groups that exist, at most as many as fit into one chunk.
-void collect_groups(const DenseGroups& groups, DenseResultState& state, DenseResultPart& part) {
+// Represents some of the groups of one word of the bitmaps.
+struct WordGroups {
+  std::size_t word_index{};  // The word.
+  std::uint64_t bits{};      // Bit `i` stands for the group `word_index * kBitsPerWord + i`.
+};
+
+//______________________________________________________________________________________
+// Return the bits of `candidates` for whose group `compare(result, bound)` holds, where the result of a group is its
+// integer in `sums`. The comparison is a type, so that the loop neither branches on it nor on its outcome.
+template <typename Compare>
+std::uint64_t select_matching(const ConcurrentSums& sums, duckdb::hugeint_t bound, WordGroups candidates,
+                              Compare compare) {
+  const std::size_t first_group = candidates.word_index * ConcurrentBitmap::kBitsPerWord;
+  std::uint64_t selected = 0;
+  for (std::uint64_t untested = candidates.bits; untested != 0; untested &= untested - 1) {
+    const int bit = std::countr_zero(untested);
+    selected |= std::uint64_t{compare(sums.get_sum(first_group + static_cast<std::size_t>(bit)), bound)} << bit;
+  }
+  return selected;
+}
+
+//______________________________________________________________________________________
+// Return the bits of `candidates` whose group meets `condition`.
+std::uint64_t select_groups(const DenseGroups& groups, const GroupCondition& condition, WordGroups candidates) {
+  assert(condition.function_index < groups.results.size() && "A condition names a function that does not exist.");
+  const FunctionResults& results = groups.results[condition.function_index];
+  // The sum of no value is NULL, and a comparison with NULL is not true.
+  if (results.has_value.has_value()) {
+    candidates.bits &= results.has_value->get_words()[candidates.word_index];
+  }
+  const auto select = [&](auto compare) { return select_matching(results.sums, condition.bound, candidates, compare); };
+  switch (condition.comparison) {
+    case GroupComparison::kEqual:
+      return select(std::equal_to<>{});
+    case GroupComparison::kNotEqual:
+      return select(std::not_equal_to<>{});
+    case GroupComparison::kLess:
+      return select(std::less<>{});
+    case GroupComparison::kLessOrEqual:
+      return select(std::less_equal<>{});
+    case GroupComparison::kGreater:
+      return select(std::greater<>{});
+    case GroupComparison::kGreaterOrEqual:
+      return select(std::greater_equal<>{});
+  }
+  assert(false && "A condition has a comparison that does not exist.");
+  return 0;
+}
+
+//______________________________________________________________________________________
+// Collect in `part.groups` the next groups that exist and meet all `conditions`, at most as many as fit into one chunk.
+void collect_groups(const DenseGroups& groups, std::span<const GroupCondition> conditions, DenseResultState& state,
+                    DenseResultPart& part) {
   const std::span<const std::uint64_t> words = groups.has_row.get_words();
   part.groups.clear();
   while (part.groups.size() < STANDARD_VECTOR_SIZE) {
@@ -229,6 +281,10 @@ void collect_groups(const DenseGroups& groups, DenseResultState& state, DenseRes
       part.end_word = std::min(part.word_index + kWordsPerStep, state.word_count);
     }
     part.remaining_bits = words[part.word_index];
+    for (const GroupCondition& condition : conditions) {
+      part.remaining_bits =
+          select_groups(groups, condition, {.word_index = part.word_index, .bits = part.remaining_bits});
+    }
   }
 }
 
@@ -255,12 +311,27 @@ PhysicalDenseAggregate::PhysicalDenseAggregate(duckdb::PhysicalPlan& physical_pl
                                                duckdb::vector<duckdb::LogicalType> types,
                                                duckdb::PhysicalOperator& input, DenseGroupKey key,
                                                std::vector<DenseAggregateFunction> functions,
+                                               std::vector<GroupCondition> conditions,
                                                duckdb::idx_t estimated_cardinality)
     : PhysicalOperator{physical_plan, duckdb::PhysicalOperatorType::EXTENSION, std::move(types), estimated_cardinality},
       key_{key},
-      functions_{std::move(functions)} {
+      functions_{std::move(functions)},
+      conditions_{std::move(conditions)} {
+  assert(std::ranges::all_of(
+             conditions_,
+             [this](const GroupCondition& condition) { return condition.function_index < functions_.size(); }) &&
+         "A condition names a function that does not exist.");
   assert(this->types.size() == functions_.size() + 1 && "The result has the key and one column per function.");
   children.push_back(input);
+}
+
+//______________________________________________________________________________________________________________________
+duckdb::InsertionOrderPreservingMap<duckdb::string> PhysicalDenseAggregate::ParamsToString() const {
+  duckdb::InsertionOrderPreservingMap<duckdb::string> parameters{};
+  if (!conditions_.empty()) {
+    parameters["Group Conditions"] = std::to_string(conditions_.size());
+  }
+  return parameters;
 }
 
 //______________________________________________________________________________________________________________________
@@ -322,7 +393,7 @@ duckdb::SourceResultType PhysicalDenseAggregate::GetDataInternal(duckdb::Executi
                                                                  duckdb::OperatorSourceInput& input) const {
   const auto& groups = sink_state->Cast<DenseGroups>();
   auto& part = input.local_state.Cast<DenseResultPart>();
-  collect_groups(groups, input.global_state.Cast<DenseResultState>(), part);
+  collect_groups(groups, conditions_, input.global_state.Cast<DenseResultState>(), part);
   if (part.groups.empty()) {
     return duckdb::SourceResultType::FINISHED;
   }

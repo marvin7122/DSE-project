@@ -30,15 +30,17 @@ class LogicalDenseAggregate : public duckdb::LogicalExtensionOperator {
   DenseGroupKey key_;                                   // The key.
   std::vector<DenseAggregateFunction> functions_{};     // The functions.
   duckdb::vector<duckdb::LogicalType> result_types_{};  // The types of the key and of the functions.
+  std::vector<GroupCondition> conditions_{};            // The conditions of the groups of the result.
 
  protected:
   void ResolveTypes() override { types = result_types_; }
 
  public:
   //______________________________________________________________________________________
-  // Construct the operator from `aggregate` and take over its child and its expressions.
-  // Requires: `can_use_dense_aggregate(aggregate)`.
-  explicit LogicalDenseAggregate(duckdb::LogicalAggregate& aggregate);
+  // Construct the operator from `aggregate` and take over its child and its expressions. The result holds only the
+  // groups that meet all `conditions`.
+  // Requires: `can_use_dense_aggregate(aggregate)`, and every element of `conditions` names a function of `aggregate`.
+  LogicalDenseAggregate(duckdb::LogicalAggregate& aggregate, std::vector<GroupCondition> conditions);
 
   duckdb::vector<duckdb::ColumnBinding> GetColumnBindings() override;
   [[nodiscard]] duckdb::vector<duckdb::TableIndex> GetTableIndex() const override {

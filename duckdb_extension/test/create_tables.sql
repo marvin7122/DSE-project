@@ -24,6 +24,8 @@ CREATE TABLE value_rows AS
          CASE WHEN i = 199999 THEN NULL ELSE i END AS one_null,
          NULL::INTEGER AS only_null, 'text ' || i AS long_text
   FROM (SELECT i, (i % 256) AS small FROM range(200000) AS r(i));
+-- One row per key of value_rows, for the queries of having.txt that pass an aggregate state on.
+CREATE TABLE state_keys AS SELECT i AS k FROM range(150000) AS r(i);
 -- 64-bit values at the ends of their range: `lowest` and `highest` span few numbers, `full` spans all of them.
 CREATE TABLE extreme_rows AS
   SELECT i % 30000 AS k, (-9223372036854775808 + i % 1000)::BIGINT AS lowest, (9223372036854775807 - i % 1000)::BIGINT AS highest,

@@ -1,20 +1,86 @@
 #include "unchained_extension.hpp"
 
-#include <utility>  // std::move
+#include <algorithm>   // std::ranges::any_of
+#include <functional>  // std::reference_wrapper
+#include <utility>     // std::move
+#include <vector>      // std::vector
 
-#include "column_ranges.h"                                      // dse::choose_range_source
-#include "duckdb/main/config.hpp"                               // duckdb::DBConfig
-#include "duckdb/optimizer/optimizer_extension.hpp"             // duckdb::OptimizerExtension
-#include "duckdb/planner/operator/logical_comparison_join.hpp"  // duckdb::LogicalComparisonJoin
+#include "column_ranges.h"                                          // dse::choose_range_source
+#include "duckdb/main/config.hpp"                                   // duckdb::DBConfig
+#include "duckdb/optimizer/optimizer_extension.hpp"                 // duckdb::OptimizerExtension
+#include "duckdb/planner/expression/bound_constant_expression.hpp"  // duckdb::BoundConstantExpression
+#include "duckdb/planner/operator/logical_comparison_join.hpp"      // duckdb::LogicalComparisonJoin
+#include "duckdb/planner/operator/logical_filter.hpp"               // duckdb::LogicalFilter
+#include "duckdb/planner/operator/logical_projection.hpp"           // duckdb::LogicalProjection
+#include "group_conditions.h"                                       // dse::take_group_conditions
 #include "logical_dense_aggregate.h"  // dse::LogicalDenseAggregate, dse::can_use_dense_aggregate
 #include "logical_right_join.h"       // dse::LogicalRightJoin, dse::can_use_right_join
 #include "logical_unchained_join.h"   // dse::LogicalUnchainedJoin, dse::can_use_unchained_join
 
 namespace {
 
+void replace_aggregates(duckdb::unique_ptr<duckdb::LogicalOperator>& plan);
+
 //______________________________________________________________________________________
-// Replace every suitable aggregation in the plan below `plan`, including `plan` itself.
+// If `plan` is a filter above an aggregation that becomes dense and some of its conditions can move into it, replace
+// the aggregation with those conditions, drop the filter if nothing is left of it, and return true. Else change nothing
+// that alters the result, and return false.
+bool replace_filtered_aggregate(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
+  if (plan->type != duckdb::LogicalOperatorType::LOGICAL_FILTER) {
+    return false;
+  }
+  auto& filter = plan->Cast<duckdb::LogicalFilter>();
+  std::vector<std::reference_wrapper<const duckdb::LogicalProjection>> projections{};
+  std::reference_wrapper<duckdb::unique_ptr<duckdb::LogicalOperator>> input = filter.children[0];
+  while (input.get()->type == duckdb::LogicalOperatorType::LOGICAL_PROJECTION) {
+    const auto& projection = input.get()->Cast<duckdb::LogicalProjection>();
+    // A volatile expression, such as `nextval`, must see the rows that it sees without the extension. Below it, the
+    // condition would take rows away from it.
+    if (std::ranges::any_of(projection.expressions, [](const duckdb::unique_ptr<duckdb::Expression>& expression) {
+          return expression->IsVolatile();
+        })) {
+      return false;
+    }
+    projections.emplace_back(projection);
+    input = input.get()->children[0];
+  }
+  if (input.get()->type != duckdb::LogicalOperatorType::LOGICAL_AGGREGATE_AND_GROUP_BY) {
+    return false;
+  }
+  auto& aggregate = input.get()->Cast<duckdb::LogicalAggregate>();
+  if (!dse::can_use_dense_aggregate(aggregate)) {
+    return false;
+  }
+  std::vector<dse::GroupCondition> conditions = dse::take_group_conditions(filter, projections, aggregate);
+  if (conditions.empty()) {
+    return false;
+  }
+
+  replace_aggregates(aggregate.children[0]);
+  input.get() = duckdb::make_uniq<dse::LogicalDenseAggregate>(aggregate, std::move(conditions));
+  if (!filter.expressions.empty()) {
+    return true;
+  }
+  // Operators above can name the columns of a filter with a projection map by their position, so such a filter stays.
+  if (!filter.projection_map.empty()) {
+    filter.expressions.push_back(duckdb::make_uniq<duckdb::BoundConstantExpression>(duckdb::Value::BOOLEAN(true)));
+    return true;
+  }
+  duckdb::unique_ptr<duckdb::LogicalOperator> filtered_input = std::move(filter.children[0]);
+  if (filter.has_estimated_cardinality) {
+    filtered_input->SetEstimatedCardinality(filter.estimated_cardinality);
+  }
+  plan = std::move(filtered_input);
+  return true;
+}
+
+//______________________________________________________________________________________
+// Replace every suitable aggregation in the plan below `plan`, including `plan` itself, and move the conditions that a
+// dense aggregation can check from the filter above into it.
 void replace_aggregates(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
+  if (replace_filtered_aggregate(plan)) {
+    return;
+  }
   for (duckdb::unique_ptr<duckdb::LogicalOperator>& child : plan->children) {
     replace_aggregates(child);
   }
@@ -23,7 +89,7 @@ void replace_aggregates(duckdb::unique_ptr<duckdb::LogicalOperator>& plan) {
   }
   auto& aggregate = plan->Cast<duckdb::LogicalAggregate>();
   if (dse::can_use_dense_aggregate(aggregate)) {
-    auto dense_aggregate = duckdb::make_uniq<dse::LogicalDenseAggregate>(aggregate);
+    auto dense_aggregate = duckdb::make_uniq<dse::LogicalDenseAggregate>(aggregate, std::vector<dse::GroupCondition>{});
     plan = std::move(dense_aggregate);
   }
 }
