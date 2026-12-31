@@ -5,9 +5,11 @@
 
 #include <atomic>       // std::atomic_ref, std::memory_order_relaxed
 #include <cassert>      // assert
+#include <concepts>     // std::same_as
 #include <cstddef>      // std::size_t
 #include <cstdint>      // std::int64_t, std::uint64_t
 #include <memory>       // std::unique_ptr
+#include <mutex>        // std::mutex, std::scoped_lock
 #include <new>          // std::bad_alloc
 #include <span>         // std::span
 #include <type_traits>  // std::is_trivially_copyable_v
@@ -65,6 +67,54 @@ class ZeroedArray {
   [[nodiscard]] std::span<const T> get_elements() const { return {elements_.get(), element_count_}; }
 };
 
+// Represents additions to words that several threads can change at the same time.
+struct AtomicAdditions {
+  //______________________________________________________________________________________
+  // Add `summand` to `word` and return the value of `word` before.
+  // NOLINTNEXTLINE(readability-convert-member-functions-to-static): called on an object, as `LockedAdditions` is.
+  std::uint64_t add(std::uint64_t& word, std::uint64_t summand) const {
+    return std::atomic_ref{word}.fetch_add(summand, std::memory_order_relaxed);
+  }
+
+  //______________________________________________________________________________________
+  // Set the bits of `bits` in `word`.
+  // NOLINTNEXTLINE(readability-convert-member-functions-to-static): called on an object, as `LockedAdditions` is.
+  void set_bits(std::uint64_t& word, std::uint64_t bits) const {
+    std::atomic_ref{word}.fetch_or(bits, std::memory_order_relaxed);
+  }
+};
+
+// Represents plain additions to words that one thread at a time changes. An object locks a mutex for as long as it
+// exists, and only an object can add, so a plain addition happens only while the mutex is held. Every thread that
+// changes the same words must use the same mutex.
+class LockedAdditions {
+ private:
+  std::scoped_lock<std::mutex> lock_;  // Holds the mutex of the words.
+
+ public:
+  //______________________________________________________________________________________
+  // Lock `words_mutex`.
+  explicit LockedAdditions(std::mutex& words_mutex) : lock_{words_mutex} {}
+
+  //______________________________________________________________________________________
+  // Add `summand` to `word` and return the value of `word` before.
+  // NOLINTNEXTLINE(readability-convert-member-functions-to-static): the object is the proof that the mutex is held.
+  std::uint64_t add(std::uint64_t& word, std::uint64_t summand) const {
+    const std::uint64_t old_value = word;
+    word = old_value + summand;
+    return old_value;
+  }
+
+  //______________________________________________________________________________________
+  // Set the bits of `bits` in `word`.
+  // NOLINTNEXTLINE(readability-convert-member-functions-to-static): the object is the proof that the mutex is held.
+  void set_bits(std::uint64_t& word, std::uint64_t bits) const { word |= bits; }
+};
+
+// Represents the two ways to add to a `ConcurrentBitmap` or to `ConcurrentSums`.
+template <typename Additions>
+concept WordAdditions = std::same_as<Additions, AtomicAdditions> || std::same_as<Additions, LockedAdditions>;
+
 // Represents a set of the numbers from 0 to a limit, to which several threads can add numbers at the same time.
 class ConcurrentBitmap {
  public:
@@ -79,13 +129,14 @@ class ConcurrentBitmap {
   explicit ConcurrentBitmap(std::size_t limit) : words_{(limit / kBitsPerWord) + 1} {}
 
   //______________________________________________________________________________________
-  // Add `number`.
-  void add(std::size_t number) {
-    const std::atomic_ref<std::uint64_t> word{words_.get_elements()[number / kBitsPerWord]};
+  // Add `number`, atomically unless the caller holds the mutex of the set and passes its `LockedAdditions`.
+  template <WordAdditions Additions = AtomicAdditions>
+  void add(std::size_t number, const Additions& additions = {}) {
+    std::uint64_t& word = words_.get_elements()[number / kBitsPerWord];
     const std::uint64_t bit = std::uint64_t{1} << (number % kBitsPerWord);
     // Most numbers are added often, so the test avoids that threads take the cache line from each other.
-    if ((word.load(std::memory_order_relaxed) & bit) == 0) {
-      word.fetch_or(bit, std::memory_order_relaxed);
+    if ((std::atomic_ref{word}.load(std::memory_order_relaxed) & bit) == 0) {
+      additions.set_bits(word, bit);
     }
   }
 
@@ -112,18 +163,18 @@ class ConcurrentSums {
   explicit ConcurrentSums(std::size_t group_count) : low_halves_{group_count}, high_halves_{group_count} {}
 
   //______________________________________________________________________________________
-  // Add `summand` to the sum of `group`.
+  // Add `summand` to the sum of `group` with `additions`.
+  template <WordAdditions Additions>
   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): a group is unsigned and a summand is signed.
-  void add(std::size_t group, std::int64_t summand) {
+  void add(std::size_t group, std::int64_t summand, const Additions& additions) {
     const auto low_summand = static_cast<std::uint64_t>(summand);
-    const std::uint64_t old_low_half =
-        std::atomic_ref{low_halves_.get_elements()[group]}.fetch_add(low_summand, std::memory_order_relaxed);
+    const std::uint64_t old_low_half = additions.add(low_halves_.get_elements()[group], low_summand);
     // The high half of a negative summand is -1, and an overflow of the low half carries 1. Both cancel each other as
-    // long as the sum stays on one side of 0. The atomic additions give the right total in every order.
+    // long as the sum stays on one side of 0. Atomic and locked additions give the right total in every order.
     const std::uint64_t carry = old_low_half + low_summand < old_low_half ? 1 : 0;
     const std::uint64_t high_summand = carry - (summand < 0 ? 1 : 0);
     if (high_summand != 0) {
-      std::atomic_ref{high_halves_.get_elements()[group]}.fetch_add(high_summand, std::memory_order_relaxed);
+      additions.add(high_halves_.get_elements()[group], high_summand);
     }
   }
 
