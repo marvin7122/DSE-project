@@ -1,0 +1,22 @@
+threads query measure rounds slowdown lower upper limit verdict
+1 dense_duplicates - 12 - - - - TOO FEW ROUNDS
+1 dense_orders_three_columns - 12 - - - - TOO FEW ROUNDS
+1 dense_skewed - 12 - - - - TOO FEW ROUNDS
+1 dense_three_columns - 12 - - - - TOO FEW ROUNDS
+1 sparse_duplicates - 12 - - - - TOO FEW ROUNDS
+1 sparse_one_column - 12 - - - - TOO FEW ROUNDS
+1 sparse_one_null - 12 - - - - TOO FEW ROUNDS
+1 sparse_ten_percent_match - 12 - - - - TOO FEW ROUNDS
+1 sparse_text - 21 - - - - TOO FEW ROUNDS
+1 sparse_three_columns - 12 - - - - TOO FEW ROUNDS
+16 dense_duplicates - 30 - - - - TOO FEW ROUNDS
+16 dense_orders_three_columns - 30 - - - - TOO FEW ROUNDS
+16 dense_skewed - 30 - - - - TOO FEW ROUNDS
+16 dense_three_columns - 30 - - - - TOO FEW ROUNDS
+16 sparse_duplicates - 30 - - - - TOO FEW ROUNDS
+16 sparse_one_column - 30 - - - - TOO FEW ROUNDS
+16 sparse_one_null - 30 - - - - TOO FEW ROUNDS
+16 sparse_ten_percent_match - 30 - - - - TOO FEW ROUNDS
+16 sparse_text - 30 - - - - TOO FEW ROUNDS
+16 sparse_three_columns - 30 - - - - TOO FEW ROUNDS
+objections: 20 of 20

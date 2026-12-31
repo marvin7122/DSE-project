@@ -1,0 +1,16 @@
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+built e127-r1 34419272893ddc64 17:17:29
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+built e127-r2 d43cbb43518d679e 17:17:55
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+built e127-r3 f9f14392012939eb 17:18:21
+release-r1: 0 failures, 516 ok, sanitizer lines 0
+equal results: 192, different: 0
+instrumented 12
+address/undefined: 0 failures, 516 ok, sanitizer lines 0
+instrumented symbols: 37
+thread: 0 failures, 516 ok, sanitizer lines 0
+dense query, 16 threads: exit 0, dense aggregate in plan 0
+thread reports: 0
+100000,2000000,2000000,1999999000000,-1999999000000
+checks done

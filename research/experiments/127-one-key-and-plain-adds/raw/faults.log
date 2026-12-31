@@ -1,0 +1,46 @@
+null_check: 30 failures, 486 ok, sanitizer lines 0
+FAILED join-right_anti_difference_first with 1 threads: the results differ
+FAILED join-right_anti_difference_first with 8 threads: the results differ
+FAILED join-right_anti_null_equal with 1 threads: the results differ
+FAILED join-right_anti_null_equal with 8 threads: the results differ
+FAILED join-right_anti_null_equal_different with 1 threads: the results differ
+FAILED join-right_anti_null_equal_different with 8 threads: the results differ
+FAILED join-right_anti_null_equal_distinct with 1 threads: the results differ
+FAILED join-right_anti_null_equal_distinct with 8 threads: the results differ
+FAILED join-right_one_key_i8 with 1 threads: the results differ
+FAILED join-right_one_key_i8 with 8 threads: the results differ
+FAILED join-right_one_key_i16 with 1 threads: the results differ
+FAILED join-right_one_key_i16 with 8 threads: the results differ
+selection: 24 failures, 492 ok, sanitizer lines 0
+FAILED join-right_one_key_i8 with 1 threads: the results differ
+FAILED join-right_one_key_i8 with 8 threads: the results differ
+FAILED join-right_one_key_i16 with 1 threads: the results differ
+FAILED join-right_one_key_i16 with 8 threads: the results differ
+FAILED join-right_one_key_i32 with 1 threads: the results differ
+FAILED join-right_one_key_i32 with 8 threads: the results differ
+FAILED join-right_one_key_i64 with 1 threads: the results differ
+FAILED join-right_one_key_i64 with 8 threads: the results differ
+FAILED join-right_one_key_u8 with 1 threads: the results differ
+FAILED join-right_one_key_u8 with 8 threads: the results differ
+FAILED join-right_one_key_u16 with 1 threads: the results differ
+FAILED join-right_one_key_u16 with 8 threads: the results differ
+carry: 32 failures, 484 ok, sanitizer lines 0
+FAILED aggregate-decimals: the query failed with unchained_aggregate=true
+FAILED aggregate-decimals: the query failed with unchained_aggregate=true
+FAILED aggregate-large_sums with 1 threads: the results differ
+FAILED aggregate-large_sums with 8 threads: the results differ
+FAILED aggregate-long_runs with 1 threads: the results differ
+FAILED aggregate-long_runs with 8 threads: the results differ
+FAILED aggregate-overflowing_sums with 1 threads: the results differ
+FAILED aggregate-overflowing_sums with 8 threads: the results differ
+FAILED change-prepared_dense_threads with 1 threads: the results differ
+FAILED change-prepared_dense_threads with 8 threads: the results differ
+FAILED having-below_64_bits with 1 threads: the results differ
+FAILED having-below_64_bits with 8 threads: the results differ
+race, dense query, 16 threads: exit 0
+race reports (must be above 0): 0
+grep: ~/autoresearch/duckdb/e127/faults/race-report*: No such file or directory
+╰───────────────────────────────────╯
+count_star(),sum(c),sum(s)
+100000,2000000,1999999000000
+faults done

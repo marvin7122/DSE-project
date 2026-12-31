@@ -1,0 +1,22 @@
+threads query measure rounds slowdown lower upper limit verdict
+1 dense_duplicates time-only 36 -0.23% -0.44% -0.07% 2% within
+1 dense_orders_three_columns time-only 36 +0.11% -0.11% +0.32% 2% within
+1 dense_skewed time-only 36 -0.04% -0.17% +0.06% 2% within
+1 dense_three_columns time-only 36 +0.03% -0.09% +0.13% 2% within
+1 sparse_duplicates time-only 36 -0.02% -0.20% +0.14% 2% within
+1 sparse_one_column time-only 36 +0.07% -0.05% +0.19% 2% within
+1 sparse_one_null time-only 36 -0.07% -0.15% +0.04% 2% within
+1 sparse_ten_percent_match time-only 36 +0.11% +0.01% +0.19% 2% within
+1 sparse_text time-only 61 -0.16% -1.04% +0.67% 2% IMPRECISE
+1 sparse_three_columns time-only 36 +0.14% +0.03% +0.23% 2% within
+16 dense_duplicates time-only 90 -1.42% -2.46% -0.27% 3% within
+16 dense_orders_three_columns time-only 90 -0.07% -0.86% +0.74% 3% within
+16 dense_skewed time-only 90 +0.47% -0.83% +1.86% 3% within
+16 dense_three_columns time-only 90 +0.05% -0.10% +0.21% 3% within
+16 sparse_duplicates time-only 90 +0.20% -0.36% +0.82% 3% within
+16 sparse_one_column time-only 90 +0.18% -0.19% +0.59% 3% within
+16 sparse_one_null time-only 90 +0.06% -0.29% +0.46% 3% within
+16 sparse_ten_percent_match time-only 90 -0.04% -0.28% +0.21% 3% within
+16 sparse_text time-only 90 -0.03% -0.19% +0.14% 3% within
+16 sparse_three_columns time-only 90 +0.11% -0.33% +0.56% 3% within
+objections: 1 of 20

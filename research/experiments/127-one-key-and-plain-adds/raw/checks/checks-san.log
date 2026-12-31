@@ -1,0 +1,7 @@
+instrumented 12
+address/undefined: 0 failures, 516 ok, sanitizer lines 0
+instrumented symbols: 37
+thread: 0 failures, 516 ok, sanitizer lines 0
+dense query, 16 threads: exit 0
+reports: 0
+checks done

@@ -1,0 +1,1 @@
+SET threads = 16; SET unchained_aggregate = true; CREATE TABLE t AS SELECT (i % 100000)::BIGINT AS k, i AS v FROM range(2000000) AS r(i); EXPLAIN SELECT k, count(*), count(v), sum(v), sum(-v) FROM t GROUP BY k; SELECT count(*), sum(c), sum(n), sum(s), sum(m) FROM (SELECT k, count(*) AS c, count(v) AS n, sum(v) AS s, sum(-v) AS m FROM t GROUP BY k);
