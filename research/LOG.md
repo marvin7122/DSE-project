@@ -728,3 +728,10 @@ aggregation adds plainly, under a mutex per chunk, if the database runs 1 thread
 thread, unchanged with 16. No other query or shape of the bounds is slower. The one-key patch prepared in E124 did not
 remove the copy, and its plain-adds patch was wrong with several threads; neither was used as it was.
 `experiments/126-one-key-and-plain-adds/`.
+
+## E127 One key column read directly, and plain additions with one thread (2026-12-31): both kept
+
+The right semi and anti join reads a probe key column without NULL into its probe tuples without `PackedKeys`, and the
+dense aggregation adds plainly under a mutex if the scheduler has 1 thread. With 1 thread query 21 takes 5.0 % less time,
+query 18 3.6 % less and query 13 3.3 % less at SF10 (three layouts). No objection of the per-query gate, TPC-H total
+0.989 / 1.001, peak memory at most +0.8 %. `experiments/127-one-key-and-plain-adds/`.

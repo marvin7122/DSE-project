@@ -1,6 +1,6 @@
 # E127: a right join reads its one key column directly, and the dense aggregation adds plainly with 1 thread
 
-Status: designed. This file is committed before anything of E127 is timed.
+Status: measured, both parts kept. The sections up to "Run details" were committed before anything of E127 was timed.
 
 ## Question
 
@@ -58,3 +58,69 @@ Source: commit 1a842b4, reviewed and accepted without changes. The points below 
   paired ratios per layout; total: the median over the complete rounds of the ratio of the summed times). The values of
   the single layouts are reported too.
 - Peak memory: the median of 3 runs per TPC-H query, thread count and binary; every layout against `packed10`.
+
+## Results: A kept, B kept
+
+Three layouts of the source of 1a842b4 against `packed10`; `raw/timing/rules.txt` holds every criterion. Slowdowns are
+negative when the candidate is faster.
+
+| Criterion | Result | Limit | |
+|---|---|---|---|
+| A: query 21, 1 thread, layouts r1 / r2 / r3 | -5.00 / -5.02 / -4.97 %, upper limits -4.69 / -4.39 / -4.43 % | upper at most -1.5 % | holds |
+| A: queries 4 and 20, 1 / 16 threads | q4 +0.07 / -0.35 %, q20 +0.10 / +1.78 % | no objection | holds |
+| B: query 18, 1 thread, three layouts | -3.54 / -3.56 / -3.60 %, upper limits -3.41 / -3.42 / -3.32 % | upper at most -1.5 % | holds |
+| B: query 13, 1 thread, three layouts | -3.30 / -3.41 / -3.24 %, upper limits -3.19 / -3.25 / -2.98 % | upper at most -1.5 % | holds |
+| B: queries 15 and 17, 1 thread | -0.35 / +0.19 % | no objection | holds |
+| B: queries 13 / 15 / 17 / 18, 16 threads | -0.88 / -0.16 / +0.16 / +0.23 % | no objection | holds |
+| Every other query | no objection; 0 of 44 verdicts object in all | none | holds |
+| Shapes, median of the layouts, 1 / 16 threads | at most +0.25 / +0.43 % | 1.5 / 3 % | holds |
+| TPC-H total, median of the layouts, 1 / 16 threads | 0.9892 / 1.0013 | 1.005 | holds |
+| Peak memory, 132 cells | largest 1.0079 (query 2, 16 threads) | 1.04 | holds |
+| Comparisons and sanitizers | see below | | holds |
+
+- The single layouts of the TPC-H total: 0.9890 / 0.9892 / 0.9903 with 1 thread (7, 7, 6 complete rounds) and 0.9890 /
+  1.0113 / 1.0013 with 16 (8 each). `r2` alone is above 1.005 with 16 threads; the rule takes the median. The copy of
+  `packed10` is at 1.0011 / 1.0034.
+- Query 20 with 16 threads: +1.78 % (+0.53 to +3.40 %). The byte-identical copy is at +1.68 % (+0.39 to +3.20 %) in the
+  same rounds.
+- Query 21 with 16 threads, which no rule names: -2.93 % (-4.40 to -1.57 %), the copy +0.39 %.
+- The bounds of E126 were -3.9 % (query 21), -3.3 % (18) and -3.2 % (13); the final source gains 5.0, 3.6 and 3.3 %.
+
+### Run
+
+17:37 to 22:31 server time (UTC): shapes, TPC-H, memory, without an abort. 14 starts of the shapes and 66 of TPC-H were
+discarded and repeated (`raw/timing/*/discarded.csv`). `query_gate more` extended query 16, 2 and 7 with 16 threads (to
+81, 55 and 107 rounds) and `sparse_text` with 1 thread (to 61), by the width of the intervals.
+
+One correction of the evaluation scripts after the data, without a change of a rule or a plan of the measurement: the
+first form judged one layout with the carried out plan, which names 60 rounds for queries 13, 18 and 21 with 1 thread.
+A layout has 20 of these pairs, so the judge gave no estimate. `raw/judge.sh` now judges a single layout with 20 rounds
+for the three queries (`raw/timing/plan-tpch-per-layout.csv`), as "Run details" says each layout has. For the same
+reason `judge-shapes-e127-r*.txt` hold no estimates; the shapes are decided by `summary-shapes.txt`.
+
+### Checks
+
+On the frozen source, binaries `e127-r1` to `r3` (`raw/checks/`, `raw/final-checks.sh`): `compare_joins.sh` with `r1`
+516 ok and 0 failures; the same under ASan with UBSan and under TSan, with no report; every TPC-H query and shape with 1
+and 16 threads gives the result of `packed10` with each layout (192 cases); a dense aggregation on 16 threads under TSan
+gives no report (the line "dense aggregate in plan 0" in `final-checks.log` is a wrong search pattern of the script; the
+plan has the operator). The daily gate passed (175 tests) and the commit hooks with clang-tidy.
+
+Deliberate faults (`raw/faults.sh`, `raw/tsan16.sh`, `raw/mutate.py`):
+
+| Fault | Caught by |
+|---|---|
+| A: the NULL check is skipped | 30 failed comparisons, among them all 8 new key types |
+| A: the list of rows is ignored | 24 failed comparisons, among them the new ones and TPC-H 4, 20 and 21 |
+| B: a lost carry | 32 failed comparisons |
+| B: plain additions on 16 threads behind a mutex of one thread | TSan, 13 reports; the run was stopped after them |
+
+The first race run in `raw/checks/faults.log` has no report because its query did not switch the dense aggregation on;
+`raw/checks/tsan16.log` is the corrected one. The faults ran before a `const` was added to one local variable; the
+binary `r1` is byte-identical to the one of the source without it.
+
+### Files
+
+`raw/timing/` (`times.csv`, `cycles.csv`, carried out `plan.csv`, `judge-*.txt`, `summary-*.txt`, `memory.csv`,
+`rules.txt`, `environment.txt`), `raw/bound/` (the short bound before the final measurement: query 21 0.946, 18 0.961,
+13 0.965), and the scripts of the checks and the measurement in `raw/`.
