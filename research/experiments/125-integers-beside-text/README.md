@@ -1,6 +1,10 @@
 # E125: integers stay in the tuple beside the stored row (idea 70)
 
-Status: implemented, checked and bounded; waits for review. No rules and no verdict yet.
+Status: the source is reviewed and accepted and frozen at c93a36e. The rules below were committed before the final
+measurement. No verdict yet.
+
+**Reach.** The path is taken by 1 of the 10 shapes (`dense_three_columns`) and by none of the TPC-H queries, so TPC-H
+here only tests for harm.
 
 ## Question
 
@@ -64,7 +68,8 @@ starts. Median of the ratios at 1 thread:
 With 16 threads the small sizes are too noisy to say anything (single ratios from 0.66 to 1.28); from 1 million rows
 the medians are between 0.83 and 0.99. One integer loses 3 to 5 % up to 10,000 rows and is neutral from 30,000 rows.
 The join therefore takes the path from an estimate of 32,768 build rows, where rows of about 32 bytes no longer fit into
-the second-level cache of 1 MiB. Why the gain is gone again at 8 million rows was not examined.
+the second-level cache of 1 MiB. At 8 million build rows the gain is absent (0.997 with two integers and 1 thread).
+This is unexplained: neither counters nor a profile were taken at that size. The threshold is not tuned any further.
 
 ## Checks
 
@@ -103,3 +108,36 @@ committed source repeated the comparisons (534 ok), the unit tests with their fo
 bound (`raw/bound-final/`): `dense_three_columns` 0.760 (0.754, 0.765) at 1 thread and 0.752 (0.730, 0.764) at 16,
 `sparse_three_columns` 1.001 (0.987, 1.002) and 1.018 (0.995, 1.045). The path counts, the microbenchmark and the other
 queries of the bound are from the binaries before it, whose plans are the same.
+
+## Rules, fixed before the final measurement
+
+**Source.** c93a36e (`src/` and `duckdb_extension/src`); `origin/main` is still 1d8a52a, the base of the branch and the
+source of the baseline `packed10`. Any later change of `src/` or `duckdb_extension/src` voids the timing.
+
+**Binaries.** `e125-r1` to `r3`, three code layouts of the frozen source (the padding of E104 and E115; `r1` is the plain
+build), against `packed10`; `packed10-control` is a byte-identical copy of the baseline that runs beside them and is only
+reported.
+
+**Order.** 1. `compare_joins.sh` with the Release build, with ASan and UBSan, and with TSan and its control; a failure or
+a report about our code stops the experiment. 2. The timing. 3. Peak memory.
+
+**Keep only if all of these hold.**
+
+1. `dense_three_columns`: the upper end of the 95 % interval of the ratio to `packed10` is at most 0.85 in each of the
+   three layouts, with 1 and with 16 threads (`query_gate judge`, one layout per call).
+2. Each of the nine other shapes: the median of the three layouts' ratios to `packed10` is at most 1.015 with 1 thread
+   and 1.03 with 16 (per layout the 20 % trimmed mean of the paired ratios, `query_gate summary`; `plan-shapes.csv`,
+   every round starts all five binaries). E120 also subtracted the spread of padded baseline layouts; there are none
+   here, so nothing is subtracted.
+3. TPC-H: the per-query gate (`plan-gate.csv`, the three layouts taking turns against `packed10`, at most 2 % slower
+   with 1 thread and 3 % with 16) raises no objection for any of the 22 queries at either thread count. No exception. A
+   query without a verdict gets more rounds by the width of its interval only, up to 100 with 1 thread and 400 with 16.
+4. TPC-H total: at most 1.005 with 1 and with 16 threads (per layout the median over the complete rounds of the ratio of
+   the summed times, then the median of the layouts).
+5. Peak memory: for `dense_three_columns` and every TPC-H query, with 1 and with 16 threads, each layout's median of 3
+   runs is at most 1.04 of `packed10`'s.
+6. All comparisons ok and no sanitizer report.
+
+Otherwise the change is rejected. No rule, plan or verdict changes after the timing. A second TPC-H run of
+`packed10-control` alone (20 rounds), after the judged runs, shows what the gate reports for an unchanged binary and
+decides nothing.
