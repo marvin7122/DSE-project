@@ -61,3 +61,44 @@ side and are not counted. Row bits = bits of a row number for the build rows of 
 - Q5: 1,825,856 rows carry `n_nationkey` and `n_name` into the next join, which keeps 72,985 (4 %). The integer is a key
   of that join, so it is needed; the string is gathered for 25 times as many rows as use it.
 - The other joins above feed an aggregation or a projection without a selective filter in between.
+
+## Bound (server, 2026-12-31, `raw/bound/`)
+
+The throwaway (`raw/throwaway.patch`, one code layout) keeps up to three integer columns, at most 42 bits together, in
+the payload of a `NarrowTuple` below a row number, and only the other columns in the stored row. A row number is a
+segment of up to 2048 rows that follow each other in memory and the place in it; a small table holds the address of
+every segment. It changes inner joins only, so the right joins of Q21 keep their code.
+
+Checks: 410 comparisons with DuckDB ok, 0 failed (`raw/compare-tail.txt`); the results of all measured queries equal
+DuckDB's with 1 and 16 threads; a build of the same source that prints a line at plan time shows the new path in Q2,
+Q5 (two joins), Q7, Q9, Q10, Q16, Q18 and `dense_three_columns`, and not in `sparse_three_columns` and Q21
+(`raw/check-results.txt`). That printing build fails 26 of the comparisons, only because they read stderr with the
+results.
+
+Ratio throwaway / `packed9`, 7 pairs of starts, each the median of 3 warm executions; times are medians of `packed9`:
+
+| Query | 1 thread: ms | median (range) | 16 threads: ms | median (range) |
+|---|---:|---|---:|---|
+| `dense_three_columns` | 1234.8 | 0.753 (0.748 to 0.756) | 125.3 | 0.738 (0.715 to 0.750) |
+| Q2 | 34.0 | 0.996 (0.992 to 1.025) | 11.9 | 0.935 (0.916 to 1.106) |
+| Q5 | 275.7 | 1.006 (0.999 to 1.017) | 36.0 | 1.118 (0.991 to 1.219) |
+| Q7 | 319.6 | 0.993 (0.973 to 1.000) | 43.5 | 0.944 (0.742 to 1.117) |
+| Q9 | 644.8 | 0.990 (0.978 to 0.996) | 83.1 | 1.018 (0.928 to 1.076) |
+| Q10 | 599.1 | 0.994 (0.992 to 1.013) | 77.8 | 1.048 (0.916 to 1.074) |
+| Q16 | 170.7 | 1.001 (0.993 to 1.013) | 44.6 | 0.945 (0.804 to 1.073) |
+| Q18 | 492.6 | 0.998 (0.996 to 1.003) | 69.1 | 1.021 (0.994 to 1.086) |
+| `sparse_three_columns` (unchanged path) | 1083.7 | 1.002 (0.997 to 1.004) | 143.2 | 0.990 (0.920 to 1.041) |
+| Q21 (unchanged path) | 714.5 | 1.014 (0.990 to 1.038) | 81.0 | 1.042 (0.904 to 1.147) |
+
+`dense_three_columns`, whole start (with the cold execution and loading): instructions 0.976 and 0.975, cycles 0.767
+(0.764 to 0.777) and 0.767 (0.754 to 0.792) with 1 and 16 threads.
+
+## What the bound says
+
+- `dense_three_columns` takes 25 % less time with 1 thread and 26 % less with 16 (E112 expected about 28 %). Nearly
+  the same instructions take 23 % fewer cycles, which fits fewer misses on stored rows; misses were not counted.
+- No TPC-H query gains more than 1 % with 1 thread. With 16 threads the unchanged queries spread from 0.90 to 1.15, so
+  these 7 pairs resolve neither a gain nor a loss there; Q5 (1.118) is the one to watch.
+- Not done: no other code layout, no peak memory, no sanitizers, no right joins, no NULL case beyond the comparisons.
+  The rounds alternated with the measurements of another experiment under the build lock; one
+  start was discarded.
