@@ -173,9 +173,10 @@ resolve there, and why the judged run has up to 299.
   suppression `race:NextRightSemiOrAntiJoin` of DuckDB's own list (`checks/tsan-suppression-summaries.txt`); none holds a
   warning. The timing script was changed to test for that instead.
 - Shapes 13:00 to 14:17 server time.
-- The TPC-H run stopped twice because `run_gate.sh` gives up after 20 disturbed starts in a row. The first run
-  (`tpch-aborted-by-foreign-build/`) was aborted by a build of another experiment that ran without the build lock. The
-  second (`tpch-aborted-2-unknown-process/`) was aborted beside an unknown process that kept one processor busy and was
+- The TPC-H run stopped twice because `run_gate.sh` gives up after 20 disturbed starts in a row. The cause of
+  the first abort (`tpch-aborted-by-foreign-build/`) is unknown. The folder name and a comment in `resume.sh` blame a
+  build of another experiment that ran without the build lock; the log of that build (E124) shows that it held the lock
+  and started 7 ms after the abort. The second (`tpch-aborted-2-unknown-process/`) was aborted beside an unknown process that kept one processor busy and was
   gone before it could be identified. The results of both were not read; only the discarded starts and the number of
   rounds were looked at.
 - The third run, with the same binaries, plan and rules (`resume.sh`), ran from 14:36 to 17:51, then memory and the

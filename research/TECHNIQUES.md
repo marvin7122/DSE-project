@@ -186,7 +186,7 @@ code and profiles.
 | 67 | Probe | Short string keys as integers: if every build key has at most 7 bytes, key and length fit into 64 bits, and a longer probe string cannot match | E105 | open, bound: q22 -16 % with one thread if the join were free; chance low, effort high |
 | 68 | Before the join | A bitmap of one key column for the scan when the join has several key columns | E112 | E114: rejected by one rule; E116: kept, query 9 -22 % and query 20 -24 % with 1 thread |
 | 69 | Aggregation | The dense aggregation returns only the groups that pass the `HAVING` | E112 | E118: rejected, nothing moved in query 18. E121: conditions on states move, stopped at its bound (-5.1 %, asked for more than 8 %). E122: kept, conditions word by word (q18 -14.9 % with 1 thread) |
-| 70 | Data size | Integer build columns stay in the tuple beside a row number for the text columns | E112 | open, bound: `dense_three_columns` about -28 % with 1 thread; chance medium, effort medium to high |
+| 70 | Data size | Integer build columns stay in the tuple beside a row number for the text columns | E112 | kept, E125: `dense_three_columns` -23 to -25 %; no TPC-H query takes the path |
 | 71 | Before the join | SIMD (AVX-512) lookup in the pushed bitmap filter | E112 | out: 2.5 times slower than DuckDB's scalar loop (microbenchmark) |
 | 72 | Before the join | Choose per join whether to send the bitmap filter | E112 | out: the best choice per query gains at most 0.5 % of TPC-H |
 | 73 | Probe | Read a single key column without copying it into `PackedKeys` | E124 | open, bound: `add_column` is 0.7 % of TPC-H cycles and 7 % of query 21; chance medium, effort low |
