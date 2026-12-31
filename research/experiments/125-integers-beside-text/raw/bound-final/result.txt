@@ -1,0 +1,10 @@
+threads,query,pairs,baseline_ms,median_ratio,smallest_ratio,largest_ratio
+1,dense_three_columns,7,1233.2,0.760,0.754,0.765
+1,sparse_three_columns,7,1079.4,1.001,0.987,1.002
+16,dense_three_columns,7,125.9,0.752,0.730,0.764
+16,sparse_three_columns,7,141.0,1.018,0.995,1.045
+threads,query,counter,baseline,candidate,median_ratio,smallest_ratio,largest_ratio (whole start)
+1,dense_three_columns,instructions,36131450422,35587313043,0.984,0.983,0.986
+1,dense_three_columns,cycles,29741874222,22898642910,0.776,0.766,0.780
+16,dense_three_columns,instructions,36784109617,36112476569,0.981,0.979,0.994
+16,dense_three_columns,cycles,46406847833,35903484071,0.764,0.741,0.796

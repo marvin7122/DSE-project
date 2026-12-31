@@ -1,0 +1,65 @@
+// E125: does the bound of the build rows hold when another connection changes the table?
+#include <iostream>  // std::cout
+#include <string>    // std::string
+
+#include "duckdb.hpp"
+
+namespace {
+
+//______________________________________________________________________________________
+// Return the first row of `result` as text, or its error.
+std::string show(duckdb::unique_ptr<duckdb::QueryResult> result) {
+  if (result->HasError()) {
+    return "error: " + result->GetError();
+  }
+  const duckdb::unique_ptr<duckdb::DataChunk> chunk = result->Fetch();
+  std::string text{};
+  for (duckdb::idx_t column = 0; column < chunk->ColumnCount(); ++column) {
+    text += chunk->GetValue(column, 0).ToString() + " ";
+  }
+  return text;
+}
+
+//______________________________________________________________________________________
+// Return the plan of the prepared statement `compared`, and whether a join keeps values beside a row number there.
+std::string find_marker(duckdb::Connection& connection) {
+  const auto plan = connection.Query("EXPLAIN (FORMAT json) EXECUTE compared");
+  return plan->ToString().find("Beside Row Number") == std::string::npos ? "no" : "yes";
+}
+
+}  // namespace
+
+//______________________________________________________________________________________
+// Run the two cases on a copy of the test database, whose path is the first argument.
+int main(int argument_count, char* arguments[]) {
+  if (argument_count != 2) {
+    return 2;
+  }
+  duckdb::DuckDB database{std::string{arguments[1]}};
+  duckdb::Connection reader{database};
+  duckdb::Connection writer{database};
+  const std::string query =
+      "SELECT count(*), sum(hash(b.widest, b.long_text)) FROM beside_probe p JOIN beside_build b ON p.k = b.k";
+  const std::string insert = "INSERT INTO beside_build SELECT * FROM beside_build WHERE id = 0";
+  reader.Query("SET unchained_join=true");
+
+  // Another connection commits after the transaction of the reader has taken its snapshot.
+  reader.Query("BEGIN");
+  std::cout << "in a transaction:                             " << show(reader.Query(query)) << '\n';
+  writer.Query(insert);
+  std::cout << "after a commit elsewhere, same transaction:   " << show(reader.Query(query)) << '\n';
+  reader.Query("COMMIT");
+  std::cout << "after the transaction:                        " << show(reader.Query(query)) << '\n';
+
+  // A prepared statement, planned before another connection commits.
+  reader.Query("DELETE FROM beside_build WHERE rowid >= 262144");
+  reader.Query("CHECKPOINT");
+  reader.Query("CREATE OR REPLACE TABLE beside_build AS SELECT * FROM beside_build");
+  reader.Query("PREPARE compared AS " + query);
+  std::cout << "prepared, values beside a row number: " << find_marker(reader) << ", " << show(reader.Query("EXECUTE compared"))
+            << '\n';
+  writer.Query(insert);
+  std::cout << "after the insert elsewhere:           " << find_marker(reader) << ", " << show(reader.Query("EXECUTE compared"))
+            << '\n';
+  return 0;
+}
