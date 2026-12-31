@@ -1,0 +1,4 @@
+threads query binary rounds median_microseconds change_against_baseline
+16 tpch18 e122-conf 39 66823.0 -3.66%
+16 tpch18 e122-main 39 69430.0 +0.00%
+total 16 threads e122-conf: 0.9635 over 39 rounds

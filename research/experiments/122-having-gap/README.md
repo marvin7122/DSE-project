@@ -129,7 +129,7 @@ ThreadSanitizer, which gives 0 reports; the control without a lock in `physical_
 deliberate faults are caught (`raw/faults.txt`); the daily gate passes (162 tests) and the linter is clean; the static
 analysis of the four changed extension files has no finding before or after.
 
-The measured source is published as one commit on top of E120 (branch `exp/e122-source`), together with the source of
+The measured source is published as the first commit on top of E120 on `exp/e122-source`, together with the source of
 E118 and E121. The hashes 30fc991 and 9f06483 above exist only in the local history. Without the change of E120, the
 sources in `src` and `duckdb_extension/src` of that commit are those of 30fc991.
 
@@ -146,3 +146,19 @@ verdict.
 
 The gain with 1 thread stays. With 16 threads these 7 rounds resolve no difference: the interval is wider than the
 3 % limit on both sides. The ratio of the medians of the time is -0.13 %, the median of the ratios per round +2.4 %.
+
+### The merged and the final source (2026-12-31)
+
+**Merged source** (ab6da31, main with E120 plus E122): all comparisons under ASan, UBSan and assertions, 494 ok with 0
+failures (`raw/checks/merged.txt`). The 7 rounds with 16 threads above decided nothing, so query 18 was timed again with
+the 39 rounds of 10 executions of rule 1 (`raw/confirm16/`): **-3.66 % (95 % interval -5.09 to -2.19 %)**, 69.4 ms to
+66.8 ms, no discarded start. Reported only; the verdict stays.
+
+**A projection that can throw** (review finding). A condition moved below a narrowing cast of the sum took the failing
+groups away from the cast. With default settings DuckDB pushes the filter below such a projection itself and raises no
+error with or without the extension; with `filter_pushdown` disabled DuckDB raised a Conversion Error and ab6da31
+returned rows. 5bc6b97 moves no condition below a projection with an expression that can throw, as for a volatile one.
+On it: query 18 still has `Group Conditions: 1` at SF0.1 and SF10; no expected count changed; the comparisons give 498
+ok with 0 failures, also under ASan and UBSan; the build without the check (ab6da31) fails `error_in_projection` with 1
+and 8 threads. ThreadSanitizer and the timing were not repeated: the change is in the planner, the operator's code is
+the same.

@@ -1,0 +1,10 @@
+== merged source ab6da31 (main with E120 plus E122)
+address/undefined: exit 0, 0 failures, 494 ok, 84 of them having, instrumented 12
+== final source 5bc6b97 (with the check for projections that can throw); e122-conf is ab6da31, the source without the check
+q18 sf01.duckdb: "Group Conditions": "1"
+q18 tpch.duckdb: "Group Conditions": "1"
+e122-fix2: exit 0, 0 failures, 498 ok
+e122-conf: exit 1, 2 failures, 496 ok
+FAILED having-error_in_projection with 1 threads: the results differ
+FAILED having-error_in_projection with 8 threads: the results differ
+address/undefined: exit 0, 0 failures, 498 ok, 88 of them having, instrumented 12
