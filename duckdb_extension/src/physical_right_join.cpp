@@ -5,10 +5,11 @@
 #include <atomic>      // std::atomic, std::atomic_ref, std::memory_order_relaxed
 #include <bit>         // std::bit_cast
 #include <cassert>     // assert
-#include <functional>  // std::greater, std::plus
+#include <functional>  // std::cref, std::greater, std::identity, std::plus, std::reference_wrapper
 #include <iterator>    // std::back_inserter
 #include <mutex>       // std::call_once, std::mutex, std::once_flag, std::scoped_lock
 #include <numeric>     // std::iota, std::transform_reduce
+#include <optional>    // std::optional
 #include <ranges>      // std::views::iota, std::views::take, std::views::zip
 #include <span>        // std::span
 #include <utility>     // std::move
@@ -278,6 +279,50 @@ void visit_matches(const JoinTable<NarrowTuple>& table, std::span<const ProbeTup
   }
 }
 
+//______________________________________________________________________________________
+// Store in `state.probe_tuples` one tuple per row of `chunk` whose key in the column `probe_column` is not NULL, with
+// the row as the payload. If the column can hold NULL, return the keys of the chunk, which say which rows lack one.
+// Otherwise every row has a tuple, `state.chunk_keys` is neither written nor read, and nothing is returned.
+[[nodiscard]] std::optional<std::reference_wrapper<const PackedKeys>> read_probe_tuples(duckdb::DataChunk& chunk,
+                                                                                        duckdb::idx_t probe_column,
+                                                                                        RightProbeState& state) {
+  const duckdb::Vector& column = chunk.data[probe_column];
+  duckdb::UnifiedVectorFormat column_format{};
+  column.ToUnifiedFormat(column_format);
+  if (column_format.validity.CanHaveNull()) {
+    const std::array key_columns{KeyColumn{.probe_column = probe_column}};
+    state.chunk_keys.read_chunk(chunk, key_columns, &KeyColumn::probe_column);
+    state.probe_tuples.clear();
+    state.chunk_keys.visit([&state](std::size_t row_index, JoinKey key) {
+      state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
+    });
+    return std::cref(state.chunk_keys);
+  }
+  // Optimization E127: a single key column without NULL needs no packing into `PackedKeys`.
+  // Source: research/experiments/126-one-key-and-plain-adds/.
+  // Evidence: research/experiments/127-one-key-and-plain-adds/.
+  state.probe_tuples.resize(chunk.size());
+  call_with_key_type(column.GetType().InternalType(), [&]<typename T>() {
+    // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
+    const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
+    const auto fill = [values, tuples = std::span{state.probe_tuples}](auto get_value_index) {
+      for (const std::size_t row_index : std::views::iota(std::size_t{0}, tuples.size())) {
+        // A single key column holds its value unchanged, and negative numbers keep their sign bits.
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic,bugprone-signed-char-misuse)
+        const auto key_bits = static_cast<std::uint64_t>(values[get_value_index(row_index)]);
+        tuples[row_index] = ProbeTuple{.key = JoinKey{key_bits}, .payload = Payload{row_index}};
+      }
+    };
+    // As in `PackedKeys` (E080), a flat column is read without the list of rows.
+    if (column_format.sel->IsSet()) {
+      fill([&column_format](std::size_t row_index) -> std::size_t { return column_format.sel->get_index(row_index); });
+    } else {
+      fill(std::identity{});
+    }
+  });
+  return std::nullopt;
+}
+
 }  // namespace
 
 //______________________________________________________________________________________________________________________
@@ -479,12 +524,9 @@ duckdb::OperatorResultType PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionC
                                                               duckdb::OperatorState& operator_state) const {
   auto& state = operator_state.Cast<RightProbeState>();
   auto& build_side = sink_state->Cast<RightBuildSide>();
-  const std::array key_columns{KeyColumn{.probe_column = join_columns_.probe_key_column}};
-  state.chunk_keys.read_chunk(input, key_columns, &KeyColumn::probe_column);
-  state.probe_tuples.clear();
-  state.chunk_keys.visit([&state](std::size_t row_index, JoinKey key) {
-    state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
-  });
+  // The keys of the chunk, if a row can have none.
+  const std::optional<std::reference_wrapper<const PackedKeys>> nullable_keys =
+      read_probe_tuples(input, join_columns_.probe_key_column, state);
 
   if (join_columns_.difference.has_value()) {
     const std::array compared_columns{KeyColumn{.probe_column = join_columns_.difference->probe_column}};
@@ -494,11 +536,11 @@ duckdb::OperatorResultType PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionC
     return ComparedValue{.value = state.compared_values.get_key_or(row_index, JoinKey{0}),
                          .is_null = !state.compared_values.can_match(row_index)};
   };
-  if (join_columns_.null_keys == NullKeys::kMatchEachOther && state.probe_tuples.size() < input.size() &&
-      !build_side.rows.null_keys.empty()) {
+  if (join_columns_.null_keys == NullKeys::kMatchEachOther && nullable_keys.has_value() &&
+      state.probe_tuples.size() < input.size() && !build_side.rows.null_keys.empty()) {
     NullKeyProbeRows null_key_rows{};
     for (const std::size_t row_index : std::views::iota(std::size_t{0}, static_cast<std::size_t>(input.size()))) {
-      if (!state.chunk_keys.can_match(row_index)) {
+      if (!nullable_keys->get().can_match(row_index)) {
         null_key_rows.add(join_columns_.difference.has_value() ? get_probe_value(row_index) : ComparedValue{});
       }
     }
