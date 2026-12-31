@@ -145,7 +145,8 @@ verdict.
 | 16 | 72.1 ms | 71.5 ms | +0.36 % (-4.47 to +4.46 %), on cycles, imprecise |
 
 The gain with 1 thread stays. With 16 threads these 7 rounds resolve no difference: the interval is wider than the
-3 % limit on both sides. The ratio of the medians of the time is -0.13 %, the median of the ratios per round +2.4 %.
+3 % limit on both sides. The medians in the table differ by -0.7 %, the paired estimate of the summary tool is -0.13 %,
+and the median of the ratios per round is +2.4 % (`summary-confirm.txt`).
 
 ### The merged and the final source (2026-12-31)
 
