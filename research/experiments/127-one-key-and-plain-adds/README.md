@@ -127,3 +127,15 @@ binary `r1` is byte-identical to the one of the source without it.
 `raw/timing/` (`times.csv`, `cycles.csv`, carried out `plan.csv`, `judge-*.txt`, `summary-*.txt`, `memory.csv`,
 `rules.txt`, `environment.txt`), `raw/bound/` (the short bound before the final measurement: query 21 0.946, 18 0.961,
 13 0.965), and the scripts of the checks and the measurement in `raw/`.
+
+## Together with E125
+
+E125 reached `main` after the source of E127 was frozen. `main` was merged into the branch (merge commit 90d62ee); no
+source file was changed on both sides. The results above are those of the source without E125.
+
+Timing check of the merged source, written before it runs: `packed11` (the merged source) against `packed10`, with
+`packed10-control` beside them, 10 rounds with the binaries in alternating order, 3 counted executions per start:
+`dense_three_columns` with 1 and 16 threads and queries 21, 18 and 13 with 1 thread. It only shows whether the gains of
+E125 and E127 survive together. It decides nothing else. A gain below half of the measured one is a reason to stop and
+report: a ratio above 0.88 (`dense_three_columns`, E125 measured about 0.76 and 0.75), 0.975 (query 21), 0.982
+(query 18) or 0.983 (query 13).
