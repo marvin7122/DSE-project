@@ -1,5 +1,9 @@
 # E126: bounds of two small ideas of E124 (throwaway code, no source change)
 
+Status: measured. Both ideas pass the go rule and are worth an implementation: query 21 takes 3.9 % less time with A,
+query 18 takes 3.4 % less with B (both with 1 thread). No source change. The sections up to "Expectation" were written
+before the first timing.
+
 ## Question
 
 How much time can two ideas of E124 save at most? A (idea 73): a join with a single key column reads the column
@@ -48,3 +52,84 @@ entirely above 1.01.
 - A: query 21 between 0 and 5 % less time (E124: at most about 10 %, the first read of the column from memory stays).
   All other queries unchanged; queries without a right semi or anti join do not run the changed code.
 - B: query 18 with 1 thread 0 to 5 % less, query 13 0 to 3 % less, query 15 about unchanged; 16 threads unchanged.
+
+## Checks (before the timing)
+
+- `compare_joins.sh`: 498 comparisons with each binary, no failure (`raw/checks-summary.txt`). The first build of
+  `e126-b` failed: the filters for the scans add to the same bitmap type from several threads. The throwaway was
+  repaired (atomic addition is the default, so that the filters keep it) before that binary existed.
+- Every timed query gives with every timed number of threads the same result as `packed10`, 24 cases
+  (`raw/results-equal.txt`); `measure.sh` stops before the timing otherwise. Query 17 with 16 threads, which is not
+  timed, was compared too (`raw/paths.log`).
+- A runs (query 21, 1 thread, share of the samples): `add_column` 5.00 % to 2.51 %, `ExecuteInternal` of the right
+  join 2.72 % to 0.06 %, the new `read_probe_tuples` 1.40 % (`raw/paths.log`). The rest of `add_column` is presumably
+  the column of the second condition, for which the one pass applies only to a flat vector.
+- B runs: the samples of queries 13, 15 and 18 are in `add_runs<1>` (plain) with 1 thread and in `add_runs<0>`
+  (atomic) with 16 (`raw/paths-b.log`). The functions of the two paths have 37 and 2 instructions with a `lock` prefix;
+  the 2 are 32-bit `lock xadd`, not additions to the 64-bit arrays. Query 17 spends almost no time in the aggregation.
+
+## Results
+
+Ratios are the 20 % trimmed means of the paired ratios with their 95 % bootstrap intervals; times are medians of the
+counted executions. The copy is byte-identical to `packed10` and shows the noise.
+
+### A: one key column read directly (`raw/judge-a-*.txt`)
+
+| Query | Threads | `packed10` ms | `e126-a` ms | `e126-a` / `packed10` (95 %) | Copy / `packed10` (95 %) | Rounds |
+|---|---|---|---|---|---|---|
+| 21 | 1 | 739 | 705 | 0.961 (0.956 to 0.966) | 1.004 (1.001 to 1.009) | 20 |
+| 4 | 1 | 278 | 277 | 0.998 (0.993 to 1.002) | 1.003 (0.997 to 1.006) | 20 |
+| 20 | 1 | 281 | 280 | 0.996 (0.991 to 1.000) | 1.000 (0.996 to 1.004) | 20 |
+| 3 | 1 | 260 | 259 | 0.998 (0.995 to 1.000) | 1.001 (0.998 to 1.004) | 20 |
+| 5 | 1 | 278 | 278 | 1.000 (0.997 to 1.002) | 0.998 (0.995 to 1.002) | 20 |
+| 9 | 1 | 648 | 649 | 1.000 (0.995 to 1.004) | 0.999 (0.994 to 1.003) | 20 |
+| `sparse_one_column` | 1 | 506 | 506 | 1.001 (1.000 to 1.002) | 1.000 (0.999 to 1.001) | 20 |
+| `sparse_duplicates` | 1 | 376 | 377 | 1.001 (0.999 to 1.003) | 1.001 (0.998 to 1.003) | 20 |
+| `dense_duplicates` | 1 | 273 | 273 | 1.000 (0.997 to 1.002) | 0.999 (0.997 to 1.002) | 20 |
+| 21 | 16 | 81.3 | 77.8 | 0.957 (0.937 to 0.976) | 0.981 (0.955 to 1.004) | 34 |
+| 4 | 16 | 31.8 | 31.9 | 1.000 (0.977 to 1.024) | 1.004 (0.986 to 1.023) | 174 |
+| 20 | 16 | 30.2 | 30.5 | 1.003 (0.979 to 1.024) | 1.005 (0.981 to 1.037) | 35 |
+| 3 | 16 | 35.9 | 35.1 | 0.980 (0.963 to 0.997) | 0.982 (0.967 to 0.998) | 66 |
+| 5 | 16 | 35.2 | 35.7 | 1.015 (0.994 to 1.041) | 1.010 (0.988 to 1.036) | 45 |
+| 9 | 16 | 83.8 | 84.1 | 0.998 (0.989 to 1.004) | 1.002 (0.987 to 1.016) | 20 |
+| `sparse_one_column` | 16 | 85.4 | 85.2 | 0.998 (0.991 to 1.005) | 0.997 (0.989 to 1.005) | 20 |
+| `sparse_duplicates` | 16 | 66.4 | 66.0 | 0.996 (0.984 to 1.008) | 0.998 (0.991 to 1.009) | 20 |
+| `dense_duplicates` | 16 | 43.8 | 44.0 | 1.001 (0.976 to 1.024) | 1.007 (0.988 to 1.024) | 32 |
+
+### B: plain additions with 1 thread (`raw/judge-b-*.txt`)
+
+| Query | Threads | `packed10` ms | `e126-b` ms | `e126-b` / `packed10` (95 %) | Copy / `packed10` (95 %) | Rounds |
+|---|---|---|---|---|---|---|
+| 18 | 1 | 422 | 408 | 0.967 (0.965 to 0.968) | 1.000 (0.998 to 1.002) | 20 |
+| 13 | 1 | 807 | 781 | 0.968 (0.966 to 0.969) | 1.001 (1.000 to 1.002) | 20 |
+| 15 | 1 | 179 | 178 | 0.994 (0.993 to 0.996) | 1.001 (0.998 to 1.003) | 20 |
+| 17 | 1 | 304 | 302 | 0.997 (0.990 to 1.003) | 1.006 (1.000 to 1.012) | 51 |
+| 18 | 16 | 65.7 | 65.2 | 0.992 (0.980 to 1.003) | 0.985 (0.972 to 0.991) | 20 |
+| 13 | 16 | 87.6 | 88.2 | 1.004 (0.996 to 1.015) | 1.003 (0.979 to 1.023) | 20 |
+
+## Verdict
+
+- A: go. Query 21 is 0.961 with 1 thread (interval 0.956 to 0.966), below the 0.985 asked for. No query or shape of the
+  bound has an interval entirely above 1.01. With 16 threads query 21 is 0.957, while the copy is at 0.981 (0.955 to
+  1.004), so that figure is less certain than the one with 1 thread.
+- B: go. Query 18 is 0.967 (0.965 to 0.968) and query 13 0.968 (0.966 to 0.969) with 1 thread. With 16 threads, where
+  the additions stay atomic, both intervals include 1.
+- Both were within the expectation (A 0 to 5 %, B 0 to 5 % for query 18, 0 to 3 % for query 13, which gained slightly
+  more).
+
+## Limits of the bounds
+
+- A bounds only the column of the join key. The right join still copies keys and row numbers into its probe tuples,
+  because the tables take such a list; the column of the second condition of query 21 is still copied into
+  `PackedKeys`.
+- Queries 5 and 9, named for A in E124, have no right semi or anti join; their `PackedKeys` time is that of joins on
+  two key columns.
+- B holds for `SET threads = 1` only, and the throwaway includes the cost of one mutex per chunk.
+- Other work ran on the server between the rounds (the build lock is shared). A first timing run was
+  stopped after about five minutes to add the result check to `measure.sh`; its data were deleted without being judged.
+
+## Files
+
+`raw/throwaway-a.patch`, `raw/throwaway-b.patch` (against `main`), `raw/build.sh`, `raw/paths.sh`, `raw/paths-b.sh`,
+`raw/measure.sh`, `raw/plans.txt`, `raw/bound-a/` and `raw/bound-b/` (`times.csv`, the carried out `plan.csv`,
+discarded starts), `raw/environment.txt`.

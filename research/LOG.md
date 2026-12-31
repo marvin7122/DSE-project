@@ -719,3 +719,12 @@ DuckDB with 1 / 16 threads: `sparse_three_columns` +21 / +24 %, query 21 +11 / +
 than half of it the dense aggregation. Proposed, bounds by throwaway still open: read a single key column without
 `PackedKeys` (at most about 10 % of query 21) and additions without `lock` for one thread (idea 62 again).
 `experiments/124-fresh-comparison/`.
+
+## E126 One key column read directly, and plain additions with one thread, bounds (2026-12-31): both worth an implementation
+
+Throwaways. A: the right semi and anti join reads a single probe key column into its probe tuples without
+`PackedKeys`; query 21 0.961 with 1 thread (0.956 to 0.966) and 0.957 with 16 (the copy at 0.981). B: the dense
+aggregation adds plainly, under a mutex per chunk, if the database runs 1 thread; query 18 0.967, query 13 0.968 with 1
+thread, unchanged with 16. No other query or shape of the bounds is slower. The one-key patch prepared in E124 did not
+remove the copy, and its plain-adds patch was wrong with several threads; neither was used as it was.
+`experiments/126-one-key-and-plain-adds/`.
