@@ -1,0 +1,20 @@
+threads query measure rounds slowdown lower upper limit verdict
+1 dense_duplicates time-only 20 -0.05% -0.27% +0.18% 2% within
+1 sparse_duplicates time-only 20 +0.11% -0.10% +0.31% 2% within
+1 sparse_one_column time-only 20 +0.07% -0.05% +0.18% 2% within
+1 tpch20 time-only 20 -0.40% -0.88% -0.02% 2% within
+1 tpch21 time-only 20 -3.94% -4.45% -3.43% 2% within
+1 tpch3 time-only 20 -0.24% -0.55% +0.00% 2% within
+1 tpch4 time-only 20 -0.21% -0.70% +0.18% 2% within
+1 tpch5 time-only 20 -0.04% -0.28% +0.20% 2% within
+1 tpch9 time-only 20 -0.05% -0.53% +0.44% 2% within
+16 dense_duplicates time-only 32 +0.06% -2.45% +2.39% 6% within
+16 sparse_duplicates time-only 20 -0.37% -1.63% +0.85% 6% within
+16 sparse_one_column time-only 20 -0.23% -0.94% +0.46% 6% within
+16 tpch20 time-only 35 +0.30% -2.14% +2.43% 6% within
+16 tpch21 time-only 34 -4.33% -6.29% -2.44% 6% within
+16 tpch3 time-only 66 -2.01% -3.68% -0.27% 6% within
+16 tpch4 time-only 174 -0.01% -2.27% +2.35% 6% within
+16 tpch5 time-only 45 +1.54% -0.64% +4.10% 6% within
+16 tpch9 time-only 20 -0.21% -1.09% +0.36% 6% within
+objections: 0 of 18

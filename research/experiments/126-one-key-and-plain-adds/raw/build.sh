@@ -6,7 +6,7 @@ trap 'touch ~/autoresearch/duckdb/e126/DONE_build' EXIT
 source e122/functions.sh
 e=$PWD/e126; mkdir -p $e/checks
 exec 9>> "$HOME/autoresearch/dse-build/build.lock"
-for idea in a b; do
+for idea in ${@:-a b}; do  # A failed build is repeated with its idea as the argument.
   flock 9
   build e126-$idea $e/v-$idea 1 || exit 1
   flock -u 9; sleep 5

@@ -1,0 +1,17 @@
+threads,query,round,binary,other_ms,wall_ms
+16,tpch21,1,e126-a,199,971
+16,tpch3,7,packed10-control,152,487
+16,tpch21,13,packed10,175,1041
+16,sparse_duplicates,15,packed10-control,151,802
+16,tpch9,16,packed10,172,1075
+16,tpch21,20,packed10-control,220,1011
+16,tpch21,25,packed10,192,1151
+16,tpch4,26,packed10-control,161,420
+16,tpch4,45,e126-a,167,443
+16,tpch3,54,packed10-control,174,484
+16,tpch3,55,e126-a,213,539
+16,tpch3,62,packed10-control,152,524
+16,tpch4,72,packed10,153,438
+16,tpch4,96,packed10-control,155,431
+16,tpch4,134,e126-a,151,455
+16,tpch4,145,packed10-control,157,448

@@ -14,7 +14,7 @@
  
    //______________________________________________________________________________________
    // Add `number`.
-+  template <Addition kAddition>
++  template <Addition kAddition = Addition::kAtomic>
    void add(std::size_t number) {
      const std::atomic_ref<std::uint64_t> word{words_.get_elements()[number / kBitsPerWord]};
      const std::uint64_t bit = std::uint64_t{1} << (number % kBitsPerWord);
