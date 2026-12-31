@@ -178,7 +178,7 @@ code and profiles.
 | 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
 | 61 | Compiler | Write into the code what Clang does better than GCC | E087 | open for the rest of the gap: wide tuples, and a small part for dense duplicates (E089) |
-| 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise) |
+| 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise). E124: open again for one thread (`Sink` is 27 % of query 18), since any resolved gain counts |
 | 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd`; E106: stopped after the bound, plain additions in place of locked ones gain at most 1.6 % with 16 threads |
 | 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values`; kept, E104 (E100 had not kept it) |
 | 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop; E110: rejected, query 18 -0.6 % with one thread, query 13 +7.6 % |
@@ -189,6 +189,7 @@ code and profiles.
 | 70 | Data size | Integer build columns stay in the tuple beside a row number for the text columns | E112 | open, bound: `dense_three_columns` about -28 % with 1 thread; chance medium, effort medium to high |
 | 71 | Before the join | SIMD (AVX-512) lookup in the pushed bitmap filter | E112 | out: 2.5 times slower than DuckDB's scalar loop (microbenchmark) |
 | 72 | Before the join | Choose per join whether to send the bitmap filter | E112 | out: the best choice per query gains at most 0.5 % of TPC-H |
+| 73 | Probe | Read a single key column without copying it into `PackedKeys` | E124 | open, bound: `add_column` is 0.7 % of TPC-H cycles and 7 % of query 21; chance medium, effort low |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.
