@@ -1,9 +1,0 @@
-source: exit 0, dense aggregate in plan 1, reports 0
-count_star(),sum(c),sum(n),sum(s),sum(m)
-100000,2000000,2000000,1999999000000,-1999999000000
-Terminated
-race: exit 143, dense aggregate in plan 0, reports 13
-      5 SUMMARY: ThreadSanitizer: data race ~/autoresearch/duckdb/e127/project-tsan/duckdb_extension/src/dense_groups.h:103 in dse::LockedAdditions::add(unsigned long&, unsigned long) c
-      4 SUMMARY: ThreadSanitizer: data race ~/autoresearch/duckdb/e127/project-tsan/duckdb_extension/src/dense_groups.h:104 in dse::LockedAdditions::add(unsigned long&, unsigned long) c
-      4 SUMMARY: ThreadSanitizer: data race /usr/include/c++/14/bits/atomic_base.h:1102 in std::remove_volatile<unsigned long>::type std::__atomic_impl::load<unsigned long>(unsigned long const*, std::
-tsan16 done

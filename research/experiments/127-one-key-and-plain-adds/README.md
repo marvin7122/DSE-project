@@ -64,6 +64,9 @@ Source: commit 1a842b4, reviewed and accepted without changes. The points below 
 Three layouts of the source of 1a842b4 against `packed10`; `raw/timing/rules.txt` holds every criterion. Slowdowns are
 negative when the candidate is faster.
 
+Reach: A runs only in TPC-H queries 4, 20 and 21. B runs only in queries 13, 15, 17 and 18, and only with 1 thread. With
+16 threads the intervals of queries 13 and 18 include 0, as expected.
+
 | Criterion | Result | Limit | |
 |---|---|---|---|
 | A: query 21, 1 thread, layouts r1 / r2 / r3 | -5.00 / -5.02 / -4.97 %, upper limits -4.69 / -4.39 / -4.43 % | upper at most -1.5 % | holds |
@@ -101,7 +104,7 @@ reason `judge-shapes-e127-r*.txt` hold no estimates; the shapes are decided by `
 ### Checks
 
 On the frozen source, binaries `e127-r1` to `r3` (`raw/checks/`, `raw/final-checks.sh`): `compare_joins.sh` with `r1`
-516 ok and 0 failures; the same under ASan with UBSan and under TSan, with no report; every TPC-H query and shape with 1
+516 ok and 0 failures (`raw/checks/release-r1.txt`); the same under ASan with UBSan and under TSan, with no report; every TPC-H query and shape with 1
 and 16 threads gives the result of `packed10` with each layout (192 cases); a dense aggregation on 16 threads under TSan
 gives no report (the line "dense aggregate in plan 0" in `final-checks.log` is a wrong search pattern of the script; the
 plan has the operator). The daily gate passed (175 tests) and the commit hooks with clang-tidy.

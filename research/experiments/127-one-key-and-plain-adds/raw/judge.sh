@@ -9,3 +9,11 @@ for stage in shapes tpch; do
   judge packed10-control > judge-$stage-control.txt
   ./query_gate summary $stage/times.csv packed10 packed10-control "${layouts[@]}" > summary-$stage.txt
 done
+# A single layout has a third of the pairs of the targets with 1 thread (queries 13, 18 and 21: 60 planned rounds), and
+# the judge gives no estimate from fewer pairs than the plan names. The targets are judged per layout with 20 rounds.
+awk -F, -v OFS=, '$1 == 1 && ($2 == "tpch13" || $2 == "tpch18" || $2 == "tpch21") { $3 = 20 } { print }' \
+  tpch/plan.csv > plan-tpch-per-layout.csv
+for layout in "${layouts[@]}" packed10-control; do
+  ./query_gate judge tpch/times.csv tpch/cycles.csv plan-tpch-per-layout.csv packed10 $layout \
+    > judge-tpch-targets-$layout.txt || true
+done

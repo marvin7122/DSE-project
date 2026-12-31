@@ -5,7 +5,7 @@ echo "== A and B, targets with 1 thread: upper 95 % limit at most -1.5 % in each
 for query in tpch21 tpch18 tpch13; do
   for layout in e127-r1 e127-r2 e127-r3; do
     awk -v q=$query -v l=$layout '$1 == 1 && $2 == q { print q, l, "rounds", $4, "slowdown", $5, "interval", $6, $7,
-      ($7 + 0 <= -1.5 ? "holds" : "BROKEN") }' judge-tpch-$layout.txt
+      ($7 + 0 <= -1.5 ? "holds" : "BROKEN") }' judge-tpch-targets-$layout.txt
   done
 done
 echo "== per-query gate over the three layouts"
