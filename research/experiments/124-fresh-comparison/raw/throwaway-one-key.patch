@@ -1,0 +1,30 @@
+diff -ru a/duckdb_extension/src/key_packing.cpp onekey/duckdb_extension/src/key_packing.cpp
+--- a/duckdb_extension/src/key_packing.cpp	2026-12-31 10:50:46.001389088 +0100
++++ onekey/duckdb_extension/src/key_packing.cpp	2026-12-31 13:35:07.250470274 +0100
+@@ -112,6 +112,26 @@
+ //______________________________________________________________________________________________________________________
+ void PackedKeys::read_chunk(duckdb::DataChunk& chunk, std::span<const KeyColumn> key_columns,
+                             duckdb::idx_t KeyColumn::*side) {
++  // THROWAWAY: one flat key column without NULL is written in one pass.
++  if (key_columns.size() == 1) {
++    duckdb::Vector& column = chunk.data[key_columns.front().*side];
++    const KeyPart part = key_columns.front().part;
++    duckdb::UnifiedVectorFormat format{};
++    column.ToUnifiedFormat(format);
++    if (!format.validity.CanHaveNull() && !format.sel->IsSet()) {
++      key_bits_.resize(chunk.size());
++      match_masks_.resize(chunk.size());
++      call_with_key_type(column.GetType().InternalType(), [&]<typename T>() {
++        const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(format);
++        for (std::size_t row = 0; row < key_bits_.size(); ++row) {
++          const std::uint64_t distance = static_cast<std::uint64_t>(values[row]) - part.smallest_value;
++          key_bits_[row] = distance << part.shift;
++          match_masks_[row] = distance <= part.span ? kCanMatch : kCannotMatch;
++        }
++      });
++      return;
++    }
++  }
+   key_bits_.assign(chunk.size(), 0);
+   match_masks_.assign(chunk.size(), kCanMatch);
+   for (const KeyColumn& key_column : key_columns) {

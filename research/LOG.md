@@ -697,3 +697,13 @@ gate with E113's limits, judged by time, rounds from an A/A pilot (cap with 16 t
 timed). Few matches: geometric mean 0.768 / 0.805 (1 / 16 threads), all others 0.994 / 0.978, no query over its limit; the two cases that rejected E119 are
 at -0.6 % (406 rounds) and -1.1 % (68). `sparse_ten_percent_match` -46 / -32 %; TPC-H total 1.0014 / 1.0017, no gain there. Lesson: four rounds could not
 resolve probes of 15 to 40 ms with 16 threads, one of them needs some 400. `experiments/120-bucket-filter-judged/`.
+
+## E124 Fresh comparison with DuckDB after E115 to E122, and a profile (2026-12-31): diagnosis, no code
+
+TPC-H SF10 total 0.706 with 1 thread and 0.757 with 16, the ten shapes 0.407 and 0.565 (one process per start and
+pinned threads, so not comparable with E112 in detail). No query slower with 1 thread; with 16, queries 1, 12, 17 and
+19 at 1.007 to 1.015 with intervals that include 1. Query 18 0.239 / 0.444, query 20 0.785 / 0.846. Memory above
+DuckDB: `sparse_three_columns` +23 %, query 21 +12 %. Ours is 12 % of TPC-H cycles with 16 threads, 9 % with 1, more
+than half of it the dense aggregation. Proposed, bounds by throwaway still open: read a single key column without
+`PackedKeys` (at most about 10 % of query 21) and additions without `lock` for one thread (idea 62 again).
+`experiments/124-fresh-comparison/`.
