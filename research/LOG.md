@@ -727,3 +727,11 @@ beside a row number (segment and place), if a table scan bounds the build rows. 
 less time (three layouts, 1 and 16 threads). Only this shape takes the path, no TPC-H query does: a build side behind a
 join has no bound. No objection of the per-query gate, TPC-H total 0.999 / 1.000. `experiments/125-integers-beside-text/`.
 
+## E128 TPC-DS SF10, ours against DuckDB (2027-01-01): diagnosis, no code
+
+First measurement on TPC-DS. Results equal in all 99 queries (query 39 differs in the last digits of a floating-point
+column, as DuckDB does against itself). 492 of 613 joins run in our operators. Total 0.957 with 1 thread and 0.902 with
+16; 13 and 7 queries are slower, worst query 99 (1.92 / 1.60). Most losses have one cause: DuckDB's perfect hash join
+returns dictionary vectors and our join copies the texts (idea 80). Our functions take 3.4 % of the time with 1
+thread. `experiments/128-tpcds/`.
+

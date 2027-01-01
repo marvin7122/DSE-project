@@ -1,0 +1,8 @@
+differs: tpcds39, 16 threads
+failed runs: 0
+correct done
+tpcds39-16: 187 of 2434 lines differ, floating-point fields only, relative difference at most 4.3e-16
+empty results (name-threads): 0 
+397 correct/runs.csv
+0
+tpcds39 with DuckDB alone (both replacements off), 16 threads, 6 runs: 6 different sorted outputs.

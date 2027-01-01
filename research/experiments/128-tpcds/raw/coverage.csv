@@ -1,0 +1,100 @@
+query,joins,ours,cross_products,dense_aggregates,reasons_of_the_others
+tpcds1,5,4,0,0,NULL equals NULL + condition on expressions
+tpcds2,4,3,0,0,computed key
+tpcds3,2,2,0,0,
+tpcds4,11,6,0,0,"condition on expressions + text key; text key; condition on expressions + text key; text key; text key"
+tpcds5,7,6,0,0,join type RIGHT
+tpcds6,7,5,0,0,"NULL equals NULL + text key; text key"
+tpcds7,4,4,0,0,
+tpcds8,6,3,0,0,"computed key; NULL equals NULL + text key; computed key + join type MARK"
+tpcds9,0,0,15,0,
+tpcds10,12,8,0,1,"join type MARK + text key; join type MARK; join type MARK; join type MARK"
+tpcds11,7,4,0,0,"condition on expressions + text key; text key; text key"
+tpcds12,2,2,0,0,
+tpcds13,5,3,0,0,"condition on expressions; condition on expressions"
+tpcds14,24,19,0,0,"NULL equals NULL; NULL equals NULL; no equality condition (nested loop); no equality condition (nested loop); no equality condition (nested loop)"
+tpcds15,4,3,0,0,computed key + join type MARK
+tpcds16,7,4,1,0,"join type MARK; condition <>, < or >=; join type MARK"
+tpcds17,7,7,0,0,
+tpcds18,8,6,0,0,"join type MARK + text key; join type MARK"
+tpcds19,5,4,0,0,computed key
+tpcds20,2,2,0,0,
+tpcds21,3,3,0,0,
+tpcds22,2,2,0,0,
+tpcds23,13,13,1,0,
+tpcds24,6,3,0,0,"computed key; text key; no equality condition (nested loop)"
+tpcds25,7,7,0,0,
+tpcds26,4,4,0,0,
+tpcds27,4,4,0,0,
+tpcds28,0,0,11,0,
+tpcds29,7,7,0,0,
+tpcds30,6,4,0,0,"NULL equals NULL + condition on expressions + text key; text key"
+tpcds31,9,4,0,0,"condition on expressions + text key; text key; condition on expressions + text key; text key; text key"
+tpcds32,5,4,0,0,NULL equals NULL + condition on expressions
+tpcds33,12,12,0,0,
+tpcds34,4,4,0,0,
+tpcds35,8,6,0,0,"join type MARK; join type MARK"
+tpcds36,3,3,0,1,
+tpcds37,3,3,0,0,
+tpcds38,8,6,0,0,"NULL equals NULL + text key; NULL equals NULL + text key"
+tpcds39,4,4,0,0,
+tpcds40,4,3,0,0,join type RIGHT
+tpcds41,3,0,1,0,"join type SINGLE + text key; join type RIGHT + text key; text key"
+tpcds42,2,2,0,0,
+tpcds43,2,2,0,0,
+tpcds44,5,3,0,0,"no equality condition (nested loop); no equality condition (nested loop)"
+tpcds45,7,4,0,0,"computed key + join type MARK; join type MARK + text key; join type MARK"
+tpcds46,6,5,0,0,"condition <>, < or >="
+tpcds47,5,3,0,0,"computed key + text key; computed key + text key"
+tpcds48,4,2,0,0,"condition on expressions; condition on expressions"
+tpcds49,6,6,0,0,
+tpcds50,4,4,0,0,
+tpcds51,3,2,0,0,join type FULL
+tpcds52,2,2,0,0,
+tpcds53,3,3,0,0,
+tpcds54,9,6,0,0,"no equality condition (nested loop); no equality condition (nested loop); text key"
+tpcds55,2,2,0,0,
+tpcds56,12,9,0,0,"text key; text key; text key"
+tpcds57,5,3,0,0,"computed key + text key; computed key + text key"
+tpcds58,14,12,0,0,"condition on expressions + text key; condition on expressions + text key"
+tpcds59,6,5,0,0,computed key + text key
+tpcds60,12,9,0,0,"text key; text key; text key"
+tpcds61,9,9,1,0,
+tpcds62,4,4,0,0,
+tpcds63,3,3,0,0,
+tpcds64,20,17,0,1,"condition <>, < or >=; join type MARK + text key; condition <>, < or >= + text key"
+tpcds65,4,3,0,0,condition on expressions
+tpcds66,8,8,0,0,
+tpcds67,3,3,0,0,
+tpcds68,6,5,0,0,"condition <>, < or >="
+tpcds69,8,6,0,0,"join type ANTI; join type ANTI"
+tpcds70,4,3,0,0,text key
+tpcds71,5,5,0,0,
+tpcds72,10,6,0,0,"condition on expressions; join type RIGHT; join type LEFT; condition on expressions"
+tpcds73,4,4,0,0,
+tpcds74,7,4,0,0,"condition on expressions + text key; text key; text key"
+tpcds75,10,6,0,0,"join type RIGHT; join type RIGHT; join type RIGHT; condition on expressions"
+tpcds76,6,6,0,0,
+tpcds77,12,10,1,0,"join type RIGHT; join type LEFT"
+tpcds78,8,3,0,0,"join type LEFT; join type LEFT; several keys (RIGHT_SEMI, RIGHT_ANTI); several keys (RIGHT_SEMI, RIGHT_ANTI); several keys (RIGHT_SEMI, RIGHT_ANTI)"
+tpcds79,4,4,0,0,
+tpcds80,15,12,0,0,"join type RIGHT; join type RIGHT; join type RIGHT"
+tpcds81,6,4,0,0,"NULL equals NULL + condition on expressions + text key; text key"
+tpcds82,3,3,0,0,
+tpcds83,10,8,0,0,"text key; text key"
+tpcds84,5,5,0,0,
+tpcds85,7,4,0,0,"text key; condition on expressions; condition on expressions"
+tpcds86,2,2,0,0,
+tpcds87,8,6,0,0,"join type ANTI + text key; join type ANTI + text key"
+tpcds88,24,24,7,0,
+tpcds89,3,3,0,0,
+tpcds90,4,4,1,0,
+tpcds91,6,6,0,0,
+tpcds92,5,4,0,0,NULL equals NULL + condition on expressions
+tpcds93,2,2,0,0,
+tpcds94,7,4,1,0,"join type MARK; condition <>, < or >=; join type MARK"
+tpcds95,6,6,1,0,
+tpcds96,3,3,0,0,
+tpcds97,3,2,0,0,join type FULL
+tpcds98,2,2,0,0,
+tpcds99,4,4,0,0,
