@@ -1,0 +1,290 @@
+diff -ru base/duckdb_extension/src/physical_unchained_join.cpp r1/duckdb_extension/src/physical_unchained_join.cpp
+--- base/duckdb_extension/src/physical_unchained_join.cpp	2027-01-01 08:23:03.467327219 +0100
++++ r1/duckdb_extension/src/physical_unchained_join.cpp	2027-01-01 10:27:49.579659213 +0100
+@@ -7,6 +7,8 @@
+ #include <concepts>    // std::same_as
+ #include <cstddef>     // std::size_t
+ #include <cstdint>     // std::uint64_t, std::uintptr_t
++#include <cstdio>      // std::fprintf
++#include <cstdlib>     // std::getenv
+ #include <expected>    // std::expected
+ #include <functional>  // std::plus
+ #include <iterator>    // std::back_inserter
+@@ -24,6 +26,8 @@
+ #include "dense_key_table.h"                                  // dse::BasicDenseKeyTable, dse::KeyRange
+ #include "duckdb/common/enums/memory_tag.hpp"                 // duckdb::MemoryTag
+ #include "duckdb/common/types/row/tuple_data_collection.hpp"  // duckdb::TupleDataCollection
++#include "duckdb/common/vector/dictionary_vector.hpp"         // duckdb::DictionaryVector
++#include "duckdb/common/vector_operations/vector_operations.hpp"  // duckdb::VectorOperations
+ #include "duckdb/execution/physical_plan_generator.hpp"       // duckdb::PhysicalPlanGenerator
+ #include "join_table.h"                                       // dse::JoinTable, dse::build_table
+ #include "join_tuple.h"                                       // dse::ProbeTuple, dse::collect_values
+@@ -111,6 +115,27 @@
+   }
+ }
+ 
++// E129 throwaway: which build columns leave as dictionaries, and up to how many build rows.
++constexpr bool kDictionaryAllColumns = false;
++constexpr std::size_t kLargestDictionary = std::size_t{1} << 17;
++
++// Represents one column of the result that is a dictionary with one entry per build row.
++struct DictionaryColumn {
++  duckdb::idx_t output_column{};
++  duckdb::buffer_ptr<duckdb::DictionaryEntry> entry{};
++};
++
++// Represents the build output as dictionaries. A payload then holds the ordinal of its build row above
++// `ordinal_shift` bits of packed values.
++struct BuildDictionary {
++  std::vector<DictionaryColumn> columns{};
++  std::vector<duckdb::idx_t> flat_row_columns{};     // Columns of the rows that stay flat.
++  std::vector<duckdb::idx_t> flat_output_columns{};  // Element `i` = where `flat_row_columns[i]` goes.
++  std::vector<std::uint64_t> row_addresses{};        // Element `n` = the row of ordinal `n`, if a column stays flat.
++  unsigned ordinal_shift{0};
++  bool replaces_values{false};  // Whether the values of the tuples left as dictionaries.
++};
++
+ // Represents the build side after all threads have finished, and before that the parts of the finished threads.
+ template <typename Tuple>
+ struct BuildSideState : public duckdb::GlobalSinkState {
+@@ -118,6 +143,7 @@
+   std::optional<duckdb::TupleDataCollection>
+       rows{};                                   // The pinned rows of the build side; empty if they have no column.
+   std::optional<NumberedRows> numbered_rows{};  // Empty if payloads hold the addresses of rows.
++  std::optional<BuildDictionary> dictionary{};  // E129: empty if the build columns leave as flat vectors.
+   TupleBlocks<Tuple> tuple_blocks{};            // The build tuples of all finished threads.
+   std::optional<KeyRange> key_range{};          // The range of the keys of all tuples; empty if there is none.
+   // `null_positions[v]` = the tuples whose value `v` is NULL.
+@@ -180,6 +206,7 @@
+   AdaptiveFilterChoice filter_choice{};                        // How this thread probes a bucket table.
+   duckdb::Vector row_addresses{duckdb::LogicalType::POINTER};  // The addresses for one output chunk.
+   std::vector<std::uint64_t> numbered_addresses{};             // The addresses of the row numbers of one output chunk.
++  duckdb::SelectionVector build_rows{STANDARD_VECTOR_SIZE};    // E129: the ordinals of one output chunk.
+ };
+ 
+ //______________________________________________________________________________________
+@@ -225,6 +252,189 @@
+ }
+ 
+ //______________________________________________________________________________________
++// Return whether a column of the type `type` can be a dictionary here.
++bool can_be_dictionary(const duckdb::LogicalType& type) {
++  if (type.InternalType() == duckdb::PhysicalType::VARCHAR) {
++    return true;
++  }
++  return kDictionaryAllColumns && !type.IsNested();
++}
++
++//______________________________________________________________________________________
++// Return the dictionaries of the build output and replace the payloads of the tuples by ordinals, or nothing if no
++// column leaves as a dictionary. `output_types` are the types of the result. Requires: `build_side` holds all tuples,
++// and no NULL of a value was marked yet.
++template <typename Tuple>
++std::optional<BuildDictionary> make_dictionary(const BuildOutput& build_output,
++                                               const duckdb::vector<duckdb::LogicalType>& output_types,
++                                               BuildSideState<Tuple>& build_side, std::size_t row_count) {
++  if (row_count == 0 || row_count > kLargestDictionary) {
++    return std::nullopt;
++  }
++  const bool has_row_dictionary = std::ranges::any_of(
++      build_output.row_types, [](const duckdb::LogicalType& type) { return can_be_dictionary(type); });
++  const bool replaces_values = kDictionaryAllColumns && !build_output.value_columns.empty();
++  if (!has_row_dictionary && !replaces_values) {
++    return std::nullopt;
++  }
++  BuildDictionary dictionary{};
++  dictionary.replaces_values = replaces_values;
++  const std::optional<RowNumberPlace>& number_place = build_output.row_number_place;
++  dictionary.ordinal_shift = number_place.has_value() && !replaces_values ? number_place->get_value_bit_count() : 0;
++  const auto new_entry = [row_count](const duckdb::LogicalType& type) {
++    auto entry = duckdb::DictionaryVector::CreateReusableGlobalDictionary(type, row_count);
++    duckdb::FlatVector::ValidityMutable(entry->data).Reset(row_count);
++    return entry;
++  };
++  const std::vector<std::span<Tuple>> blocks = build_side.tuple_blocks.get_blocks();
++
++  // The values of the tuples, before the ordinals replace them.
++  if (replaces_values) {
++    std::vector<std::uint64_t> words(STANDARD_VECTOR_SIZE);
++    std::size_t value_index = 0;
++    for (const ValueColumn& column : build_output.value_columns) {
++      const duckdb::LogicalType& type = output_types[column.output_column];
++      auto entry = new_entry(type);
++      const std::size_t word_index = build_output.packed_layout.has_value() ? 0 : value_index;
++      std::size_t ordinal = 0;
++      std::size_t word_count = 0;
++      const auto flush = [&] {
++        duckdb::Vector chunk_values{type};
++        const std::span<const std::uint64_t> filled = std::span{words}.first(word_count);
++        if (build_output.packed_layout.has_value()) {
++          read_packed_values(filled, build_output.packed_layout->get_columns()[value_index],
++                             build_side.packed_nulls[value_index], chunk_values);
++        } else {
++          write_values(filled, std::nullopt, chunk_values);
++        }
++        duckdb::VectorOperations::Copy(chunk_values, entry->data, word_count, 0, ordinal);
++        ordinal += word_count;
++        word_count = 0;
++      };
++      for (const std::span<Tuple>& block : blocks) {
++        for (Tuple& tuple : block) {
++          words[word_count] = get_value(tuple, word_index);
++          if (++word_count == words.size()) {
++            flush();
++          }
++        }
++      }
++      if (word_count > 0) {
++        flush();
++      }
++      // The NULLs of values that are not packed are known by the places of their tuples.
++      if (!build_output.packed_layout.has_value()) {
++        std::vector<std::size_t> block_starts{};
++        std::size_t start = 0;
++        for (const std::span<Tuple>& block : blocks) {
++          block_starts.push_back(start);
++          start += block.size();
++        }
++        for (const TuplePosition& position : build_side.null_positions[value_index]) {
++          duckdb::FlatVector::SetNull(entry->data, block_starts[position.block_index] + position.tuple_index, true);
++        }
++        build_side.null_positions[value_index].clear();
++      }
++      dictionary.columns.push_back({.output_column = column.output_column, .entry = std::move(entry)});
++      ++value_index;
++    }
++  }
++
++  // The addresses of the rows, in the order of the ordinals, and the ordinals into the payloads.
++  std::vector<std::uint64_t> addresses{};
++  if (build_side.rows.has_value()) {
++    addresses.reserve(row_count);
++  }
++  std::size_t ordinal = 0;
++  std::vector<std::uint64_t> payloads{};
++  std::vector<std::uint64_t> decoded{};
++  for (const std::span<Tuple>& block : blocks) {
++    if (build_side.rows.has_value()) {
++      payloads.clear();
++      for (Tuple& tuple : block) {
++        payloads.push_back(get_value(tuple, 0));
++      }
++      const std::span<const std::uint64_t> found = find_row_addresses(payloads, build_side.numbered_rows, decoded);
++      addresses.insert(addresses.end(), found.begin(), found.end());
++    }
++    for (Tuple& tuple : block) {
++      const std::uint64_t value_bits =
++          dictionary.ordinal_shift == 0
++              ? 0
++              : get_value(tuple, 0) & ((std::uint64_t{1} << dictionary.ordinal_shift) - 1);
++      get_value(tuple, 0) = value_bits | (static_cast<std::uint64_t>(ordinal) << dictionary.ordinal_shift);
++      ++ordinal;
++    }
++  }
++  assert(ordinal == row_count && "Every build tuple gets one ordinal.");
++
++  std::size_t row_column = 0;
++  for (const duckdb::idx_t output_column : build_output.row_output_columns) {
++    const duckdb::LogicalType& type = build_output.row_types[row_column];
++    if (!can_be_dictionary(type)) {
++      dictionary.flat_row_columns.push_back(row_column);
++      dictionary.flat_output_columns.push_back(output_column);
++      ++row_column;
++      continue;
++    }
++    auto entry = new_entry(type);
++    duckdb::Vector address_vector{duckdb::LogicalType::POINTER};
++    duckdb::SelectionVector target_rows{STANDARD_VECTOR_SIZE};
++    const duckdb::SelectionVector& all_rows = *duckdb::FlatVector::IncrementalSelectionVector();
++    for (std::size_t first = 0; first < row_count; first += STANDARD_VECTOR_SIZE) {
++      const std::size_t count = std::min<std::size_t>(STANDARD_VECTOR_SIZE, row_count - first);
++      const std::span<duckdb::data_ptr_t> pointers{
++          duckdb::FlatVector::GetDataMutable<duckdb::data_ptr_t>(address_vector), count};
++      std::ranges::transform(std::span{addresses}.subspan(first, count), pointers.begin(),
++                             [](std::uint64_t address) { return std::bit_cast<duckdb::data_ptr_t>(address); });
++      for (std::size_t row = 0; row < count; ++row) {
++        target_rows.set_index(row, first + row);
++      }
++      build_side.rows->Gather(address_vector, all_rows, count, row_column, entry->data, target_rows, nullptr);
++    }
++    dictionary.columns.push_back({.output_column = output_column, .entry = std::move(entry)});
++    ++row_column;
++  }
++  if (!dictionary.flat_row_columns.empty()) {
++    dictionary.row_addresses = std::move(addresses);
++  }
++  if (std::getenv("DSE_E129_TRACE") != nullptr) {
++    std::fprintf(stderr, "E129 dictionary columns=%zu flat=%zu rows=%zu\n", dictionary.columns.size(),
++                 dictionary.flat_row_columns.size(), row_count);
++  }
++  return dictionary;
++}
++
++//______________________________________________________________________________________
++// Write the build columns of the matches whose payloads are `payloads` to `chunk`.
++template <typename Tuple>
++void write_dictionary_output(const BuildDictionary& dictionary, std::span<const std::uint64_t> payloads,
++                             BuildSideState<Tuple>& build_side, ProbeState<Tuple>& state, duckdb::DataChunk& chunk) {
++  const std::size_t count = payloads.size();
++  for (std::size_t row = 0; row < count; ++row) {
++    state.build_rows.set_index(row, payloads[row] >> dictionary.ordinal_shift);
++  }
++  for (const DictionaryColumn& column : dictionary.columns) {
++    chunk.data[column.output_column].Dictionary(column.entry, state.build_rows, count);
++  }
++  if (dictionary.flat_row_columns.empty()) {
++    return;
++  }
++  const std::span<duckdb::data_ptr_t> pointers{
++      duckdb::FlatVector::GetDataMutable<duckdb::data_ptr_t>(state.row_addresses), count};
++  for (std::size_t row = 0; row < count; ++row) {
++    pointers[row] = std::bit_cast<duckdb::data_ptr_t>(dictionary.row_addresses[state.build_rows.get_index(row)]);
++  }
++  const duckdb::SelectionVector& all_rows = *duckdb::FlatVector::IncrementalSelectionVector();
++  for (const auto& [row_column, output_column] :
++       std::views::zip(dictionary.flat_row_columns, dictionary.flat_output_columns)) {
++    duckdb::Vector& result_column = chunk.data[output_column];
++    build_side.rows->Gather(state.row_addresses, all_rows, count, row_column, result_column, all_rows, nullptr);
++    duckdb::FlatVector::SetSize(result_column, count);
++  }
++}
++
++//______________________________________________________________________________________
+ // Extend `key_range`, which is empty if there was no key yet, by the keys of `other`.
+ void extend_key_range(std::optional<KeyRange>& key_range, const KeyRange& other) {
+   if (key_range.has_value()) {
+@@ -735,6 +945,7 @@
+         context, *this, *build_side.filter_state,
+         BuildKeys<Tuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count, .key_parts = key_parts}, team);
+   }
++  build_side.dictionary = make_dictionary(build_output_, this->types, build_side, row_count);
+   std::size_t value_index = 0;
+   for (const auto& [positions, marker] : std::views::zip(build_side.null_positions, build_side.null_markers)) {
+     if (!positions.empty()) {
+@@ -805,7 +1016,11 @@
+     for (const KeyOutputColumn& key_column : build_output_.key_columns) {
+       write_probe_column(key_column.probe_column, key_column.output_column);
+     }
+-    if (build_output_.packed_layout.has_value()) {
++    const bool values_are_dictionaries =
++        build_side.dictionary.has_value() && build_side.dictionary->replaces_values;
++    if (values_are_dictionaries) {
++      // The dictionaries hold the values.
++    } else if (build_output_.packed_layout.has_value()) {
+       const std::span<const std::uint64_t> words =
+           std::span{state.matched_values.front()}.subspan(first_match, match_count);
+       for (const auto& [value_column, place, column_nulls] : std::views::zip(
+@@ -819,7 +1034,12 @@
+                      chunk.data[value_column.output_column]);
+       }
+     }
+-    if (build_side.rows.has_value()) {
++    if (build_side.dictionary.has_value()) {
++      write_dictionary_output(*build_side.dictionary,
++                              std::span<const std::uint64_t>{state.matched_values.front()}.subspan(first_match,
++                                                                                                  match_count),
++                              build_side, state, chunk);
++    } else if (build_side.rows.has_value()) {
+       const std::span<const std::uint64_t> addresses =
+           find_row_addresses(std::span{state.matched_values.front()}.subspan(first_match, match_count),
+                              build_side.numbered_rows, state.numbered_addresses);

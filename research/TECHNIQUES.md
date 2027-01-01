@@ -190,7 +190,7 @@ code and profiles.
 | 71 | Before the join | SIMD (AVX-512) lookup in the pushed bitmap filter | E112 | out: 2.5 times slower than DuckDB's scalar loop (microbenchmark) |
 | 72 | Before the join | Choose per join whether to send the bitmap filter | E112 | out: the best choice per query gains at most 0.5 % of TPC-H |
 | 73 | Probe | Read a single key column without copying it into `PackedKeys` | E124 | E126 bound: query 21 -3.9 % with 1 thread. E127: kept (query 21 -5.0 % with 1 thread). Only the right semi and anti joins copy a single key column (queries 4, 20, 21) |
-| 80 | After the join | Return build columns of a unique dense build side as dictionary vectors, as DuckDB's perfect hash join | E128 | open, bound: TPC-DS queries 99, 62, 22, 2, 59, 47, 57 are 1.12 to 1.92 of DuckDB with 1 thread; their excess is 2.3 % of TPC-DS. No TPC-H query is slower |
+| 80 | After the join | Return text columns of the build side as dictionary vectors, as DuckDB's perfect hash join | E128, E129 | open, bound proven, NO-GO by the rule: queries 99, 62, 22 from 1.91, 1.55, 1.31 of DuckDB to 1.05, 1.02, 1.00 (1 thread). Needs a limit of build rows (2^17) and likely a parallel fill: three short queries stay 3 to 4 % slower |
 | 81 | Probe | Several keys in the semi and anti joins that return build rows | E128 | open, bound: 370 ms of 37 s of TPC-DS with 1 thread, all in query 78; effort medium |
 | 82 | Probe | Left and right outer joins | E128 | open, bound: 510 ms (1.4 %) of TPC-DS, queries 78, 75, 5, 80; effort high |
 | 83 | Probe | Keys where NULL equals NULL in inner and semi joins (`INTERSECT`) | E128 | open, bound: 387 ms (1.1 %) of TPC-DS, all in query 14; effort medium |

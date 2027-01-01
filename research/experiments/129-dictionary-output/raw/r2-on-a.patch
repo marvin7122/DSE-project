@@ -1,0 +1,35 @@
+diff -ru a/duckdb_extension/src/physical_unchained_join.cpp r2/duckdb_extension/src/physical_unchained_join.cpp
+--- a/duckdb_extension/src/physical_unchained_join.cpp	2027-01-01 08:27:10.203130243 +0100
++++ r2/duckdb_extension/src/physical_unchained_join.cpp	2027-01-01 10:27:49.599304198 +0100
+@@ -117,7 +117,7 @@
+ 
+ // E129 throwaway: which build columns leave as dictionaries, and up to how many build rows.
+ constexpr bool kDictionaryAllColumns = false;
+-constexpr std::size_t kLargestDictionary = std::size_t{1} << 20;
++constexpr std::size_t kLargestDictionary = std::size_t{1} << 17;
+ 
+ // Represents one column of the result that is a dictionary with one entry per build row.
+ struct DictionaryColumn {
+@@ -267,8 +267,10 @@
+ template <typename Tuple>
+ std::optional<BuildDictionary> make_dictionary(const BuildOutput& build_output,
+                                                const duckdb::vector<duckdb::LogicalType>& output_types,
+-                                               BuildSideState<Tuple>& build_side, std::size_t row_count) {
+-  if (row_count == 0 || row_count > kLargestDictionary) {
++                                               BuildSideState<Tuple>& build_side, std::size_t row_count,
++                                               std::size_t estimated_probe_rows) {
++  // E129 r2: filling all entries pays only if the probe side is expected to be much larger than the build side.
++  if (row_count == 0 || row_count > kLargestDictionary || estimated_probe_rows / 8 < row_count) {
+     return std::nullopt;
+   }
+   const bool has_row_dictionary = std::ranges::any_of(
+@@ -945,7 +947,8 @@
+         context, *this, *build_side.filter_state,
+         BuildKeys<Tuple>{.tuple_ranges = tuple_ranges, .tuple_count = row_count, .key_parts = key_parts}, team);
+   }
+-  build_side.dictionary = make_dictionary(build_output_, this->types, build_side, row_count);
++  build_side.dictionary = make_dictionary(build_output_, this->types, build_side, row_count,
++                                          this->children[0].get().estimated_cardinality);
+   std::size_t value_index = 0;
+   for (const auto& [positions, marker] : std::views::zip(build_side.null_positions, build_side.null_markers)) {
+     if (!positions.empty()) {

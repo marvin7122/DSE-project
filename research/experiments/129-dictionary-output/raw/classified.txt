@@ -1,0 +1,44 @@
+judge-rest-e129-a.txt threads 1: 101 queries, passed 79, open 14, slower 8, faster by more than 2 % 8
+  slower: tpcds81 +18.8 (+18.0 to +20.5), tpcds45 +7.8 (+6.9 to +9.1), tpcds4 +6.5 (+5.7 to +7.0), tpcds11 +6.2 (+5.2 to +6.7), tpcds87 +5.4 (+4.5 to +6.0), tpcds38 +5.3 (+4.8 to +6.5), tpcds18 +4.9 (+3.6 to +5.9), tpcds83 +4.7 (+3.1 to +6.5)
+judge-rest-e129-a.txt threads 16: 101 queries, passed 22, open 60, slower 19, faster by more than 2 % 3
+  slower: tpch10 +35.5 (+29.1 to +45.0), tpcds4 +34.4 (+29.0 to +35.5), tpcds81 +33.1 (+28.6 to +38.4), tpcds11 +20.9 (+18.6 to +24.6), tpcds45 +20.6 (+18.6 to +22.6), tpcds38 +18.6 (+16.2 to +21.2), tpcds87 +15.5 (+11.3 to +18.7), tpcds6 +14.1 (+7.7 to +17.5), tpcds54 +11.8 (+3.5 to +17.4), tpch16 +10.8 (+6.7 to +16.3), tpcds83 +10.3 (+8.1 to +12.9), tpcds12 +9.2 (+7.9 to +12.9), tpch5 +8.7 (+2.3 to +19.1), tpcds18 +7.1 (+4.1 to +9.3), tpcds68 +7.1 (+3.1 to +12.1), tpcds13 +6.7 (+4.4 to +9.0), tpcds79 +6.0 (+2.2 to +12.7), tpcds30 +6.0 (+3.6 to +8.3), tpcds51 +5.8 (+2.9 to +9.9)
+judge-rest-e129-b.txt threads 1: 101 queries, passed 76, open 10, slower 15, faster by more than 2 % 8
+  slower: tpcds81 +24.2 (+22.6 to +25.8), tpcds18 +13.5 (+12.2 to +14.9), tpcds14 +11.0 (+8.8 to +13.3), tpch10 +9.9 (+8.1 to +12.0), tpcds45 +8.8 (+8.3 to +9.6), tpcds4 +7.7 (+7.2 to +8.2), tpcds11 +6.8 (+6.2 to +7.3), tpcds38 +6.0 (+4.7 to +7.4), tpcds87 +4.7 (+3.9 to +5.6), tpcds83 +3.9 (+2.5 to +4.7), tpcds31 +3.8 (+3.5 to +4.2), tpcds23 +3.1 (+2.6 to +3.6), tpcds74 +3.0 (+2.8 to +3.4), tpcds30 +2.9 (+2.2 to +4.1), tpcds6 +2.7 (+2.0 to +3.4)
+judge-rest-e129-b.txt threads 16: 101 queries, passed 15, open 59, slower 27, faster by more than 2 % 1
+  slower: tpch10 +69.7 (+53.6 to +81.0), tpcds81 +52.7 (+47.3 to +56.0), tpcds4 +34.1 (+28.1 to +39.3), tpcds45 +31.5 (+27.3 to +35.3), tpcds11 +24.0 (+15.4 to +29.4), tpcds46 +22.4 (+16.1 to +29.7), tpcds18 +22.2 (+20.5 to +26.3), tpcds17 +19.7 (+6.0 to +32.7), tpcds6 +19.0 (+15.2 to +21.7), tpch5 +18.5 (+13.8 to +24.3), tpcds38 +17.5 (+12.7 to +23.2), tpch8 +16.0 (+12.8 to +23.4), tpcds13 +15.5 (+6.6 to +25.2), tpcds15 +14.8 (+12.0 to +18.8), tpcds25 +14.6 (+2.3 to +23.2), tpcds31 +14.5 (+13.0 to +16.1), tpcds87 +12.9 (+11.4 to +15.7), tpcds30 +12.3 (+9.2 to +16.2), tpcds14 +10.3 (+5.9 to +14.9), tpcds1 +10.0 (+5.5 to +16.1), tpcds68 +9.2 (+2.9 to +16.4), tpcds83 +8.3 (+4.8 to +13.7), tpcds12 +8.0 (+5.5 to +12.0), tpcds49 +7.8 (+4.6 to +13.4), tpch16 +6.7 (+3.4 to +12.4), tpcds35 +5.7 (+4.2 to +7.9), tpcds74 +4.3 (+2.5 to +5.9)
+judge-rest-packed11-control.txt threads 1: 101 queries, passed 95, open 6, slower 0, faster by more than 2 % 0
+judge-rest-packed11-control.txt threads 16: 101 queries, passed 33, open 67, slower 1, faster by more than 2 % 2
+  slower: tpcds48 +4.6 (+2.4 to +9.2)
+judge-targets-e129-a.txt threads 1: 7 queries, passed 7, open 0, slower 0, faster by more than 2 % 7
+judge-targets-e129-a.txt threads 16: 7 queries, passed 6, open 1, slower 0, faster by more than 2 % 6
+judge-targets-e129-b.txt threads 1: 7 queries, passed 7, open 0, slower 0, faster by more than 2 % 7
+judge-targets-e129-b.txt threads 16: 7 queries, passed 6, open 1, slower 0, faster by more than 2 % 5
+judge-targets-packed11-control.txt threads 1: 7 queries, passed 6, open 1, slower 0, faster by more than 2 % 0
+judge-targets-packed11-control.txt threads 16: 7 queries, passed 1, open 6, slower 0, faster by more than 2 % 0
+judge-rule-e129-r1.txt threads 1: 24 queries, passed 22, open 2, slower 0, faster by more than 2 % 7
+judge-rule-e129-r1.txt threads 16: 24 queries, passed 9, open 14, slower 1, faster by more than 2 % 5
+  slower: tpcds83 +13.5 (+11.7 to +17.3)
+judge-rule-e129-r2.txt threads 1: 24 queries, passed 22, open 2, slower 0, faster by more than 2 % 7
+judge-rule-e129-r2.txt threads 16: 24 queries, passed 12, open 12, slower 0, faster by more than 2 % 4
+judge-rule-vs-duckdb-e129-r2.txt threads 1: 24 queries, passed 20, open 3, slower 1, faster by more than 2 % 17
+  slower: tpcds57 +9.7 (+9.3 to +10.2)
+judge-rule-vs-duckdb-e129-r2.txt threads 16: 24 queries, passed 19, open 5, slower 0, faster by more than 2 % 18
+judge-rule-packed11-control.txt threads 1: 24 queries, passed 20, open 4, slower 0, faster by more than 2 % 0
+judge-rule-packed11-control.txt threads 16: 24 queries, passed 7, open 16, slower 1, faster by more than 2 % 0
+  slower: tpcds62 +17.4 (+3.1 to +22.5)
+judge-more-e129-r1.txt threads 1: 10 queries, passed 3, open 5, slower 2, faster by more than 2 % 0
+  slower: tpcds83 +4.7 (+3.5 to +6.3), tpcds20 +3.3 (+2.2 to +11.8)
+judge-more-e129-r1.txt threads 16: 78 queries, passed 11, open 64, slower 3, faster by more than 2 % 1
+  slower: tpcds83 +16.6 (+10.7 to +19.9), tpcds12 +11.3 (+2.2 to +16.7), tpcds76 +6.7 (+2.4 to +13.2)
+judge-more-e129-r2.txt threads 1: 10 queries, passed 1, open 9, slower 0, faster by more than 2 % 0
+judge-more-e129-r2.txt threads 16: 78 queries, passed 12, open 61, slower 5, faster by more than 2 % 1
+  slower: tpcds12 +9.5 (+3.2 to +15.4), tpcds20 +9.4 (+3.5 to +15.8), tpcds76 +8.6 (+4.0 to +12.0), tpcds19 +6.2 (+3.0 to +9.7), tpch2 +4.3 (+3.0 to +7.4)
+judge-more-packed11-control.txt threads 1: 10 queries, passed 4, open 6, slower 0, faster by more than 2 % 0
+judge-more-packed11-control.txt threads 16: 78 queries, passed 17, open 60, slower 1, faster by more than 2 % 0
+  slower: tpcds1 +5.4 (+3.3 to +10.9)
+judge-confirm-e129-r2.txt threads 1: 8 queries, passed 5, open 2, slower 1, faster by more than 2 % 0
+  slower: tpcds20 +3.4 (+2.5 to +4.2)
+judge-confirm-e129-r2.txt threads 16: 4 queries, passed 0, open 2, slower 2, faster by more than 2 % 0
+  slower: tpcds76 +4.3 (+2.4 to +6.5), tpch2 +4.0 (+2.1 to +5.9)
+judge-confirm-packed11-control.txt threads 1: 8 queries, passed 8, open 0, slower 0, faster by more than 2 % 0
+judge-confirm-packed11-control.txt threads 16: 4 queries, passed 2, open 2, slower 0, faster by more than 2 % 0

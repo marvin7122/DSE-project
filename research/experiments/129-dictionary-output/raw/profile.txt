@@ -1,0 +1,108 @@
+== tpcds99 duckdb
+# Event count (approx.): 11897923900
+ 10.51% 1250191887 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleD
+ 10.38% 1234776780 [.] void duckdb::PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe<true>(duckdb::Vector const&, unsigned long const
+ 8.78% 1045090056 [.] __memcmp_evex_movbe
+ 8.56% 1018097315 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::SumState<duckdb::hugeint_t>, int, duckdb::(anonymous namesp
+ 5.67% 675180325 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+ 4.91% 583899648 [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, duc
+ 4.52% 538088552 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::uhugeint_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleD
+ 3.36% 399910834 [.] duckdb::SelectionVector::Slice(duckdb::SelectionVector const&, unsigned long) const
+ 3.35% 398466957 [.] unsigned long duckdb::Hash<duckdb::uhugeint_t>(duckdb::uhugeint_t)
+ 3.11% 369806316 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+== tpcds99 packed11
+# Event count (approx.): 22551757951
+ 14.52% 3273710124 [.] unsigned long duckdb::Hash<duckdb::string_t>(duckdb::string_t)
+ 8.28% 1866815163 [.] void duckdb::ScalarExecutor::ExecuteGeneric<false, false, false, duckdb::string_t, duckdb::VariadicLambdaAdapter<duckd
+ 6.27% 1413421304 [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable
+ 5.99% 1351324843 [.] duckdb::uhugeint_t duckdb::(anonymous namespace)::StringCompress<duckdb::uhugeint_t>(duckdb::string_t const&)
+ 5.86% 1322041769 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleDa
+ 4.54% 1023934258 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::SumState<duckdb::hugeint_t>, int, duckdb::(anonymous namesp
+ 3.84% 866564135 [.] duckdb::StringVector::EmptyString(duckdb::Vector&, unsigned long)
+ 3.65% 823859378 [.] __memcmp_evex_movbe
+ 3.51% 791702547 [.] duckdb::SubstringASCII(duckdb::Vector&, duckdb::string_t, long, long)
+ 3.40% 766305346 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+== tpcds99 e129-a
+# Event count (approx.): 12572332246
+ 12.08% 1519363392 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleD
+ 11.08% 1393498374 [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTabl
+ 8.23% 1034936021 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::SumState<duckdb::hugeint_t>, int, duckdb::(anonymous namesp
+ 7.92% 996131062 [.] __memcmp_evex_movbe
+ 5.88% 739313570 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+ 5.60% 704086261 [.] duckdb::SelectionVector::Slice(duckdb::SelectionVector const&, unsigned long) const
+ 3.95% 496026237 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+ 3.78% 474611984 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::uhugeint_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleD
+ 3.73% 469501924 [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, duc
+ 2.84% 357401865 [.] unsigned long duckdb::Hash<duckdb::uhugeint_t>(duckdb::uhugeint_t)
+== tpcds62 duckdb
+# Event count (approx.): 9115560308
+ 5.68% 518132075 [.] void duckdb::RLEScan<long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&)
+ 5.57% 507751620 [.] void duckdb::PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe<true>(duckdb::Vector const&, unsigned long const&,
+ 5.41% 492760773 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::SumState<duckdb::hugeint_t>, int, duckdb::(anonymous namespa
+ 4.92% 448814641 [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigne
+ 4.46% 406282225 [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+ 4.28% 390033831 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleDat
+ 4.04% 368589452 [.] duckdb::NumericPrefixRangeFilter<long>::LookupKeys(duckdb::Vector&, duckdb::SelectionVector&, unsigned long) const
+ 3.87% 352931596 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+ 3.52% 321098715 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+ 3.22% 293692516 [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, duc
+== tpcds62 packed11
+# Event count (approx.): 13843609810
+ 7.40% 1023775952 [.] duckdb::StringVector::EmptyString(duckdb::Vector&, unsigned long)
+ 5.80% 802957311 [.] unsigned long duckdb::Hash<duckdb::string_t>(duckdb::string_t)
+ 5.22% 722267859 [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<
+ 4.10% 566990626 [.] void duckdb::ScalarExecutor::ExecuteGeneric<false, false, false, duckdb::string_t, duckdb::VariadicLambdaAdapter<duckdb
+ 3.91% 541623771 [.] duckdb::uhugeint_t duckdb::(anonymous namespace)::StringCompress<duckdb::uhugeint_t>(duckdb::string_t const&)
+ 3.59% 497378463 [.] void duckdb::RLEScan<long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&)
+ 3.57% 494211369 [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigne
+ 3.25% 449298321 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::SumState<duckdb::hugeint_t>, int, duckdb::(anonymous namespa
+ 3.21% 443981134 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleDat
+ 3.09% 427888123 [.] void duckdb::ScalarExecutor::ExecuteInternal<duckdb::UnaryExecutor::ExecutePolicy, duckdb::uhugeint_t, duckdb::UnarySca
+== tpcds62 e129-a
+# Event count (approx.): 9179302959
+ 7.25% 665666767 [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable<
+ 5.95% 546220483 [.] void duckdb::RLEScan<long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigned long, duckdb::Vector&)
+ 5.83% 535123388 [.] void duckdb::BitpackingScanPartial<long, long, unsigned long>(duckdb::ColumnSegment&, duckdb::ColumnScanState&, unsigne
+ 5.59% 513469794 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::SumState<duckdb::hugeint_t>, int, duckdb::(anonymous namespa
+ 4.22% 387404480 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleDat
+ 4.03% 369628147 [.] duckdb::NumericPrefixRangeFilter<long>::LookupKeys(duckdb::Vector&, duckdb::SelectionVector&, unsigned long) const
+ 3.90% 358407011 [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, duc
+ 3.74% 343425621 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+ 3.67% 337044754 [.] std::_Sp_counted_base<(__gnu_cxx::_Lock_policy)2>::_M_release()
+ 2.94% 270287608 [.] unsigned long duckdb::ScalarExecutor::SelectOutputDispatch<duckdb::BinaryExecutor::SelectPolicy, duckdb::BinarySelectAd
+== tpcds22 duckdb
+# Event count (approx.): 27538026415
+ 25.79% 7102712205 [.] duckdb::uhugeint_t duckdb::(anonymous namespace)::StringCompress<duckdb::uhugeint_t>(duckdb::string_t const&)
+ 9.98% 2749162342 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::uhugeint_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::Tuple
+ 8.16% 2247433891 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleDa
+ 7.94% 2185415833 [.] unsigned long duckdb::Hash<duckdb::uhugeint_t>(duckdb::uhugeint_t)
+ 7.92% 2180853995 [.] __memcmp_evex_movbe
+ 7.91% 2179339018 [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, du
+ 4.70% 1294011991 [.] void duckdb::ScalarExecutor::ExecuteInternal<duckdb::UnaryExecutor::ExecutePolicy, duckdb::uhugeint_t, duckdb::UnarySc
+ 4.37% 1203084815 [.] void duckdb::PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe<true>(duckdb::Vector const&, unsigned long const&
+ 3.21% 882680242 [.] duckdb::uhugeint_t::operator==(duckdb::uhugeint_t const&) const
+ 2.91% 802061418 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::(anonymous namespace)::AvgState<duckdb::hugeint_t>, int, duc
+== tpcds22 packed11
+# Event count (approx.): 35806193906
+ 15.99% 5724334507 [.] unsigned long duckdb::Hash<duckdb::string_t>(duckdb::string_t)
+ 13.94% 4992374258 [.] void duckdb::ScalarExecutor::ExecuteInternal<duckdb::UnaryExecutor::ExecutePolicy, duckdb::uhugeint_t, duckdb::UnaryS
+ 8.83% 3162343758 [.] duckdb::uhugeint_t duckdb::(anonymous namespace)::StringCompress<duckdb::uhugeint_t>(duckdb::string_t const&)
+ 8.21% 2939117070 [.] void duckdb::TupleDataTemplatedGather<duckdb::string_t>(duckdb::TupleDataLayout const&, duckdb::Vector&, unsigned long
+ 7.38% 2641723281 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::uhugeint_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::Tuple
+ 6.82% 2440776320 [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, du
+ 6.57% 2353798176 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleDa
+ 6.56% 2348416259 [.] unsigned long duckdb::Hash<duckdb::uhugeint_t>(duckdb::uhugeint_t)
+ 5.64% 2019599944 [.] __memcmp_evex_movbe
+ 3.66% 1310751547 [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable
+== tpcds22 e129-a
+# Event count (approx.): 27726650611
+ 28.24% 7831103447 [.] duckdb::uhugeint_t duckdb::(anonymous namespace)::StringCompress<duckdb::uhugeint_t>(duckdb::string_t const&)
+ 9.82% 2722404284 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::uhugeint_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::Tuple
+ 9.01% 2497845329 [.] unsigned long duckdb::TemplatedMatch<true, duckdb::string_t, duckdb::NotDistinctFrom>(duckdb::Vector&, duckdb::TupleDa
+ 8.92% 2474055597 [.] duckdb::GroupedAggregateHashTable::FindOrCreateGroupsInternal(duckdb::DataChunk&, duckdb::Vector&, duckdb::Vector&, du
+ 7.09% 1965974888 [.] unsigned long duckdb::Hash<duckdb::uhugeint_t>(duckdb::uhugeint_t)
+ 6.96% 1928507637 [.] __memcmp_evex_movbe
+ 5.68% 1573724549 [.] auto dse::(anonymous namespace)::find_unique_matches<dse::SizedBuildTuple<16ul, dse::JoinKey>, dse::BasicDenseKeyTable
+ 3.58% 993840625 [.] duckdb::uhugeint_t::operator==(duckdb::uhugeint_t const&) const
+ 2.46% 682205651 [.] void duckdb::ScalarExecutor::ExecuteInternal<duckdb::UnaryExecutor::ExecutePolicy, duckdb::uhugeint_t, duckdb::UnarySca
+ 2.38% 660603724 [.] void duckdb::AggregateFunction::UnaryScatterUpdate<duckdb::(anonymous namespace)::AvgState<duckdb::hugeint_t>, int, duc

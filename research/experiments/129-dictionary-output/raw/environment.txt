@@ -1,0 +1,25 @@
+2027-01-01T10:56:27+00:00
+6.8.0-151-generic
+ 10:56:27 up 30 days, 20:26,  5 users,  load average: 7.83, 6.83, 5.95
+/sys/kernel/mm/transparent_hugepage/enabled:always [madvise] never
+/sys/kernel/mm/transparent_hugepage/defrag:always defer defer+madvise [madvise] never
+0725d52167e18f71c1a69ee4e489f5f2e642155fac7aa7c1100a504956daa0df  packed11
+0725d52167e18f71c1a69ee4e489f5f2e642155fac7aa7c1100a504956daa0df  packed11-control
+12ccb43ce06c4de4321bcc152bac015c309cfbd71810a3d2b756b7947a9bea25  e129-a
+73805773d88ab824f713d431085a8e7ad675f2a51fc51526317d8bfaef63919d  e129-b
+c9e4d948c91f1b801c238977be61a26065fe740f877f8f98d42a79efc6679e5f  e129-n
+e9a9aa10420e1ec703905642e55deb6b05af592f70d60810cd6a6a1a28c8a455  e129-r1
+7a59c3645881adfb360f4dc1c0659975571b3bd83eff4c99b5cd13c0d9bc3b3d  e129-r2
+2027-01-01T11:31:38+00:00
+2027-01-01T10:26:47+00:00
+ 10:26:47 up 30 days, 19:57,  5 users,  load average: 7.12, 3.64, 3.03
+2027-01-01T10:55:52+00:00
+2027-01-01T07:46:30+00:00
+ 07:46:30 up 30 days, 17:16,  5 users,  load average: 1.36, 3.16, 3.90
+2027-01-01T09:17:45+00:00
+2027-01-01T09:33:51+00:00
+ 09:33:51 up 30 days, 19:04,  5 users,  load average: 2.52, 3.61, 3.46
+2027-01-01T10:01:43+00:00
+2027-01-01T07:36:27+00:00
+ 07:36:27 up 30 days, 17:06,  5 users,  load average: 5.70, 4.87, 4.50
+2027-01-01T07:45:43+00:00

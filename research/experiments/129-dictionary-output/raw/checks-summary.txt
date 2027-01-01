@@ -1,0 +1,18 @@
+e129-a compare_joins exit 0 ok 552 failed 0
+0 failures
+e129-b compare_joins exit 0 ok 552 failed 0
+0 failures
+extra: 108 equal, 0 different
+threads 1: 262 equal, 0 different
+threads 16: 260 equal, 2 different
+tpcds39,16,e129-a,DIFFERENT,0,1
+tpcds39,16,e129-b,DIFFERENT,0,3
+check done
+e129-r1 compare_joins exit 0 ok 552 failed 0
+e129-r2 compare_joins exit 0 ok 552 failed 0
+equal 96, different 0
+check done
+equal 522, different 2
+tpcds39,16,e129-r1,DIFFERENT,1
+tpcds39,16,e129-r2,DIFFERENT,1
+check done

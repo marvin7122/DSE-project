@@ -750,3 +750,13 @@ column, as DuckDB does against itself). 492 of 613 joins run in our operators. T
 16; 13 and 7 queries are slower, worst query 99 (1.92 / 1.60). Most losses have one cause: DuckDB's perfect hash join
 returns dictionary vectors and our join copies the texts (idea 80). Our functions take 3.4 % of the time with 1
 thread. `experiments/128-tpcds/`.
+
+## E129 Build columns as dictionary vectors, count and bound (2027-01-01): NO-GO by the rule, narrowly
+
+Throwaways for idea 80. The cause that E128 suspected is proven: with text columns as global dictionaries, queries 99,
+62 and 22 go from 1.91, 1.55 and 1.31 of DuckDB to 1.05, 1.02 and 1.00 with 1 thread. Without a small row limit large
+text build sides lose (`tpcds81` +19 % with 1 thread; up to +35 % with 16), and all columns as dictionaries (B) is
+worse than text only (A). Filling costs about 10 ns per build row and text column, single-threaded. With at most 2^17
+build rows and a probe estimate of 8 times the build rows (fitted to these data) the large losses go, but `tpcds20`
+(1 thread), `tpcds76` and `tpch2` (16) stay 3 to 4 % slower. Next: implement with a parallel fill and gate it.
+`experiments/129-dictionary-output/`.
