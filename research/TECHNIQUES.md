@@ -190,6 +190,10 @@ code and profiles.
 | 71 | Before the join | SIMD (AVX-512) lookup in the pushed bitmap filter | E112 | out: 2.5 times slower than DuckDB's scalar loop (microbenchmark) |
 | 72 | Before the join | Choose per join whether to send the bitmap filter | E112 | out: the best choice per query gains at most 0.5 % of TPC-H |
 | 73 | Probe | Read a single key column without copying it into `PackedKeys` | E124 | E126 bound: query 21 -3.9 % with 1 thread. E127: kept (query 21 -5.0 % with 1 thread). Only the right semi and anti joins copy a single key column (queries 4, 20, 21) |
+| 80 | After the join | Return build columns of a unique dense build side as dictionary vectors, as DuckDB's perfect hash join | E128 | open, bound: TPC-DS queries 99, 62, 22, 2, 59, 47, 57 are 1.12 to 1.92 of DuckDB with 1 thread; their excess is 2.3 % of TPC-DS. No TPC-H query is slower |
+| 81 | Probe | Several keys in the semi and anti joins that return build rows | E128 | open, bound: 370 ms of 37 s of TPC-DS with 1 thread, all in query 78; effort medium |
+| 82 | Probe | Left and right outer joins | E128 | open, bound: 510 ms (1.4 %) of TPC-DS, queries 78, 75, 5, 80; effort high |
+| 83 | Probe | Keys where NULL equals NULL in inner and semi joins (`INTERSECT`) | E128 | open, bound: 387 ms (1.1 %) of TPC-DS, all in query 14; effort medium |
 
 Sources found by a search and read only as abstract or summary: Boether et al., PVLDB 16 (2023); Fogli et al., PVLDB 17 (2024); Zhao et al., SIGMOD 2025; Qiao et al.,
 PVLDB 19 (2026); arXiv 2412.16323. Read them before an experiment uses them.

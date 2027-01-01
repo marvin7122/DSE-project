@@ -1,0 +1,132 @@
+=== q99: ours/duckdb cycles 1.754
+   15.4% ours   3.5% duck  diff +23.6  [.] u64 Hash
+    8.8% ours   0.0% duck  diff +15.4  [.] uhugeint_t StringCompress
+    7.1% ours   0.0% duck  diff +12.4  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    6.1% ours   0.0% duck  diff +10.7  [.] StringVector::EmptyString(Vector&, u64)
+    0.0% ours   9.9% duck  diff  -9.9  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    4.9% ours   0.0% duck  diff  +8.6  [.] void ScalarExecutor::ExecuteGeneric
+    3.7% ours   0.0% duck  diff  +6.4  [.] SubstringASCII(Vector&, string_t, long, long)
+    2.2% ours   9.2% duck  diff  -5.3  [.] GroupedAggregateHashTable::FindOrCreateGroupsInternal(DataChunk&, Vector&, V
+    2.4% ours   0.0% duck  diff  +4.3  [.] SubstringSlice(Vector&, char const*, long, long)
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 7.1)]
+=== q62: ours/duckdb cycles 1.438
+    0.0% ours  14.1% duck  diff -14.1  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    8.8% ours   0.0% duck  diff +12.7  [.] StringVector::EmptyString(Vector&, u64)
+    4.8% ours   0.0% duck  diff  +7.0  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    0.0% ours   6.7% duck  diff  -6.7  [k] 0xffffffff8e1ccd6f
+    4.1% ours   0.0% duck  diff  +5.9  [.] void TupleDataTemplatedGather
+    4.1% ours   0.0% duck  diff  +5.9  [.] void ScalarExecutor::ExecuteInternal
+    6.9% ours   4.9% duck  diff  +5.1  [.] u64 TemplatedMatch
+    3.4% ours   0.0% duck  diff  +4.9  [.] GroupedAggregateHashTable::FindOrCreateGroupsInternal(DataChunk&, Vector&, V
+    3.4% ours   0.0% duck  diff  +4.8  [.] void ScalarExecutor::ExecuteGeneric
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 4.8)]
+=== q22: ours/duckdb cycles 1.302
+   21.3% ours   7.5% duck  diff +20.3  [.] u64 Hash
+   13.5% ours   4.3% duck  diff +13.2  [.] void ScalarExecutor::ExecuteInternal
+    9.6% ours  25.4% duck  diff -12.9  [.] uhugeint_t StringCompress
+    7.4% ours   0.2% duck  diff  +9.4  [.] void TupleDataTemplatedGather
+    4.1% ours   0.0% duck  diff  +5.3  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    0.0% ours   3.8% duck  diff  -3.8  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+   16.0% ours  18.4% duck  diff  +2.5  [.] u64 TemplatedMatch
+    1.9% ours   1.5% duck  diff  +1.0  [.] VectorOperations::CombineHash(Vector&, Vector const&, u64)
+    5.4% ours   8.1% duck  diff  -1.0  [.] __memcmp_evex_movbe
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 4.1), ('[.] dse::gather_rows(TupleDataCollection const&, std::span<>, vector<>', 0.1), ('[.] dse::PhysicalUnchainedJoin<>::ExecuteInternal(ExecutionContext&, D', 0.1), ('[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<>:', 0.0)]
+=== q2: ours/duckdb cycles 1.217
+   25.5% ours   0.0% duck  diff +31.0  [.] u64 ScalarExecutor::SelectOutputDispatch
+    0.0% ours  18.1% duck  diff -18.1  [.] u64 ScalarExecutor::Select
+    6.0% ours   0.0% duck  diff  +7.3  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    0.0% ours   4.8% duck  diff  -4.8  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    3.6% ours   0.0% duck  diff  +4.4  [.] dse::RowSegments::read_addresses(std::span<>, dse::RowNumberPlace, std::span
+    2.7% ours   0.0% duck  diff  +3.3  [.] void TupleDataTemplatedGather
+    8.6% ours   7.2% duck  diff  +3.2  [.] GroupedAggregateHashTable::FindOrCreateGroupsInternal(DataChunk&, Vector&, V
+    3.7% ours   6.9% duck  diff  -2.4  [.] FillNulls(ValidityMask&, SelectionVector const&, u64) [clone .part.0]
+    1.8% ours   0.0% duck  diff  +2.2  [.] StringUtil::CILessThan(std::__cxx11::basic_string
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 6.0), ('[.] dse::RowSegments::read_addresses(std::span<>, dse::RowNumberPlace,', 3.6), ('[.] dse::gather_rows(TupleDataCollection const&, std::span<>, vector<>', 0.5)]
+=== q59: ours/duckdb cycles 1.143
+   16.3% ours   0.0% duck  diff +18.6  [.] u64 ScalarExecutor::SelectOutputDispatch
+    0.0% ours  11.5% duck  diff -11.5  [.] u64 ScalarExecutor::Select
+    4.4% ours   0.0% duck  diff  +5.0  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    0.0% ours   3.8% duck  diff  -3.8  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    2.1% ours   0.0% duck  diff  +2.5  [.] dse::RowSegments::read_addresses(std::span<>, dse::RowNumberPlace, std::span
+    2.3% ours   0.1% duck  diff  +2.4  [.] void TupleDataTemplatedGather
+    3.5% ours   5.1% duck  diff  -1.1  [.] void RLEScan
+    1.2% ours   2.4% duck  diff  -1.0  [.] std::_Sp_counted_base
+   16.4% ours  17.8% duck  diff  +1.0  [.] void AggregateExecutor::ExecuteUnaryClustered
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 4.4), ('[.] dse::RowSegments::read_addresses(std::span<>, dse::RowNumberPlace,', 2.1), ('[.] dse::read_packed_values(std::span<>, dse::PackedColumn const&, dse', 0.3), ('[.] dse::gather_rows(TupleDataCollection const&, std::span<>, vector<>', 0.2)]
+=== q47: ours/duckdb cycles 1.122
+    9.6% ours   4.3% duck  diff  +6.6  [.] u64 Hash
+    5.5% ours   0.0% duck  diff  +6.1  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    4.7% ours   1.0% duck  diff  +4.3  [.] void TupleDataTemplatedGather
+    0.0% ours   3.5% duck  diff  -3.5  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    4.2% ours   1.5% duck  diff  +3.3  [.] void ScalarExecutor::ExecuteInternal
+    2.7% ours   5.6% duck  diff  -2.6  [.] uhugeint_t StringCompress
+    1.8% ours   0.0% duck  diff  +2.0  [.] u64 StringCompress
+    6.6% ours   5.7% duck  diff  +1.7  [.] void RLEScan
+    0.8% ours   2.3% duck  diff  -1.5  [.] std::_Sp_counted_base
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 5.5), ('[.] dse::read_packed_values(std::span<>, dse::PackedColumn const&, dse', 0.2), ('[.] dse::gather_rows(TupleDataCollection const&, std::span<>, vector<>', 0.2), ('[.] dse::PhysicalUnchainedJoin<>::Sink(ExecutionContext&, DataChunk&, ', 0.1)]
+=== q57: ours/duckdb cycles 1.132
+   19.2% ours   5.5% duck  diff +16.3  [.] u64 Hash
+    5.3% ours   0.0% duck  diff  +6.0  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    0.0% ours   2.5% duck  diff  -2.5  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    5.0% ours   8.0% duck  diff  -2.3  [.] u64 TemplatedMatch
+    3.5% ours   1.8% duck  diff  +2.2  [.] void TupleDataTemplatedGather
+    2.1% ours   4.2% duck  diff  -1.8  [.] uhugeint_t StringCompress
+    3.8% ours   2.7% duck  diff  +1.7  [.] void ScalarExecutor::ExecuteInternal
+    0.1% ours   1.4% duck  diff  -1.2  [k] 0xffffffff8efeec57
+    1.9% ours   1.0% duck  diff  +1.2  [.] void TupleDataTemplatedScatter
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 5.3), ('[.] dse::gather_rows(TupleDataCollection const&, std::span<>, vector<>', 0.3), ('[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<>:', 0.1), ('[.] dse::PhysicalUnchainedJoin<>::ExecuteInternal(ExecutionContext&, D', 0.1)]
+=== q39: ours/duckdb cycles 1.036
+    8.0% ours   0.0% duck  diff  +8.3  [.] u64 Hash
+    0.0% ours   5.3% duck  diff  -5.3  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    4.8% ours   0.0% duck  diff  +5.0  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    4.3% ours   0.5% duck  diff  +4.0  [.] BoxRendererImplementation::RenderValues(BaseResultRenderer&, vector
+    9.0% ours  13.2% duck  diff  -3.9  [.] GroupedAggregateHashTable::ReinsertTuples(PartitionedTupleData&)
+    3.8% ours   0.5% duck  diff  +3.4  [.] __memmove_avx512_unaligned_erms
+    2.0% ours   4.8% duck  diff  -2.8  [.] void AggregateFunction::StateFinalize
+   15.8% ours  14.3% duck  diff  +2.1  [.] GroupedAggregateHashTable::FindOrCreateGroupsInternal(DataChunk&, Vector&, V
+    0.7% ours   2.5% duck  diff  -1.8  [.] bool VectorCastHelpers::TemplatedCastLoop
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 4.8), ('[.] dse::gather_rows(TupleDataCollection const&, std::span<>, vector<>', 0.2), ('[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<>:', 0.2)]
+=== q78: ours/duckdb cycles 0.985
+    0.5% ours   1.4% duck  diff  -0.9  [.] ExpressionExecutor::Execute(BoundOperatorExpression const&, ExpressionState*
+    3.5% ours   2.8% duck  diff  +0.7  [.] InitializeValidityMask(unsigned char* const*, u64, u64)
+    7.7% ours   6.9% duck  diff  +0.6  [.] GroupedAggregateHashTable::FindOrCreateGroupsInternal(DataChunk&, Vector&, V
+    0.6% ours   0.0% duck  diff  +0.6  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    0.9% ours   1.4% duck  diff  -0.5  [.] NumericPrefixRangeFilter
+    0.0% ours   0.5% duck  diff  -0.5  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    1.5% ours   1.1% duck  diff  +0.4  [.] void AggregateFunction::StateFinalize
+    7.0% ours   7.3% duck  diff  -0.4  [.] JoinHashTable::GetRowPointers(DataChunk&, TupleDataChunkState&, JoinHashTabl
+    0.9% ours   0.5% duck  diff  +0.4  [.] __memset_avx512_unaligned_erms
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 0.6)]
+=== q14: ours/duckdb cycles 0.842
+    0.0% ours   7.0% duck  diff  -7.0  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    7.7% ours   0.0% duck  diff  +6.5  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    6.5% ours   9.9% duck  diff  -4.4  [.] void TemplatedLoopCombineHash
+    0.0% ours   2.6% duck  diff  -2.6  [.] JoinHashTable::ScanStructure::NextRightSemiOrAntiJoin(DataChunk&, DataChunk&
+    2.8% ours   4.5% duck  diff  -2.1  [.] VectorOperations::Hash(Vector const&, Vector&, u64)
+    1.8% ours   0.0% duck  diff  +1.5  [.] dse::read_packed_values(std::span<>, dse::PackedColumn const&, dse::NullPres
+    9.6% ours   9.5% duck  diff  -1.5  [.] u64 TemplatedMatch
+    2.2% ours   3.2% duck  diff  -1.3  [.] void TupleDataTemplatedScatter
+    0.9% ours   1.5% duck  diff  -0.7  [.] JoinHashTable::InsertHashes(Vector&, TupleDataChunkState&, JoinHashTable::In
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 7.7), ('[.] dse::read_packed_values(std::span<>, dse::PackedColumn const&, dse', 1.8), ('[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<>:', 0.3), ('[.] dse::PhysicalRightJoin::GetDataInternal(ExecutionContext&, DataChu', 0.3)]
+=== q64: ours/duckdb cycles 0.534
+    0.0% ours  19.9% duck  diff -19.9  [.] JoinHashTable::GetRowPointers(DataChunk&, TupleDataChunkState&, JoinHashTabl
+    4.5% ours  14.6% duck  diff -12.2  [.] void RLEScan
+   18.9% ours   0.0% duck  diff +10.1  [.] u64 dse::BasicBucketTable<>::find_behind_filters<dse::find_unique_matches<ds
+    4.8% ours   5.1% duck  diff  -2.6  [.] void BitpackingScanPartial
+    0.0% ours   2.1% duck  diff  -2.1  [.] JoinHashTable::InsertHashes(Vector&, TupleDataChunkState&, JoinHashTable::In
+    0.0% ours   1.9% duck  diff  -1.9  [.] GroupedAggregateHashTable::FindOrCreateGroupsInternal(DataChunk&, Vector&, V
+    0.1% ours   2.0% duck  diff  -1.9  [.] CopyVectorBuffer(unsigned char*, unsigned char const*, SelectionVector const
+    0.9% ours   2.4% duck  diff  -1.9  [.] roaring::ArrayContainerScanState
+    0.0% ours   1.7% duck  diff  -1.7  [.] VectorOperations::Hash(Vector const&, Vector&, u64)
+  top ours dse: [('[.] u64 dse::BasicBucketTable<>::find_behind_filters<dse::find_unique_', 18.9), ('[.] void dse::add_runs<>(DataChunk&, std::vector<std::variant<>, std::', 2.5), ('[.] std::_Function_handler<void (u64, u64), dse::is_mostly_present<>(d', 1.8), ('[.] dse::BasicBucketTable<>::build_partition(dse::BasicPartitionedBuil', 1.8)]
+=== q23: ours/duckdb cycles 0.981
+    4.4% ours   0.0% duck  diff  +4.3  [.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDenseKeyTabl
+    0.0% ours   3.8% duck  diff  -3.8  [.] void PerfectHashJoinExecutor::FillSelectionVectorSwitchProbe
+    3.1% ours   1.3% duck  diff  +1.7  [.] void TupleDataTemplatedGather
+    2.9% ours   3.7% duck  diff  -0.9  [.] StringVector::EmptyString(Vector&, u64)
+    1.2% ours   1.6% duck  diff  -0.4  [.] u64 TemplatedMatch
+    2.7% ours   2.3% duck  diff  +0.3  [.] u64 TemplatedMatchLoop
+    7.3% ours   7.5% duck  diff  -0.3  [.] void ScalarExecutor::ExecuteGeneric
+    0.0% ours   0.3% duck  diff  -0.3  [.] ClusteredAggr::ClusterIter(Vector const&) const
+    0.7% ours   0.4% duck  diff  +0.3  [.] void TupleDataValueStore
+  top ours dse: [('[.] auto dse::find_unique_matches<dse::SizedBuildTuple<>, dse::BasicDe', 4.4), ('[.] dse::gather_rows(TupleDataCollection const&, std::span<>, vector<>', 0.1), ('[.] std::_Function_handler<void (u64, u64), dse::visit_key_vectors<dse', 0.0), ('[.] std::_Function_handler<void (u64, u64), dse::BasicDenseKeyTable<>:', 0.0)]

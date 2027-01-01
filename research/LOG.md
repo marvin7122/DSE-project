@@ -742,3 +742,11 @@ The right semi and anti join reads a probe key column without NULL into its prob
 dense aggregation adds plainly under a mutex if the scheduler has 1 thread. With 1 thread query 21 takes 5.0 % less time,
 query 18 3.6 % less and query 13 3.3 % less at SF10 (three layouts). No objection of the per-query gate, TPC-H total
 0.989 / 1.001, peak memory at most +0.8 %. `experiments/127-one-key-and-plain-adds/`.
+
+## E128 TPC-DS SF10, ours against DuckDB (2027-01-01): diagnosis, no code
+
+First measurement on TPC-DS. Results equal in all 99 queries (query 39 differs in the last digits of a floating-point
+column, as DuckDB does against itself). 492 of 613 joins run in our operators. Total 0.957 with 1 thread and 0.902 with
+16; 13 and 7 queries are slower, worst query 99 (1.92 / 1.60). Most losses have one cause: DuckDB's perfect hash join
+returns dictionary vectors and our join copies the texts (idea 80). Our functions take 3.4 % of the time with 1
+thread. `experiments/128-tpcds/`.
