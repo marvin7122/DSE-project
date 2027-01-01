@@ -1,0 +1,27 @@
+0725d52167e18f71c1a69ee4e489f5f2e642155fac7aa7c1100a504956daa0df  bin/packed11
+0725d52167e18f71c1a69ee4e489f5f2e642155fac7aa7c1100a504956daa0df  bin/packed11-control
+release: 0 failures, 552 ok, sanitizer lines 0
+instrumented 12
+address/undefined: 0 failures, 552 ok, sanitizer lines 0
+instrumented symbols: 37
+thread: 0 failures, 552 ok, sanitizer lines 0
+dense query, 16 threads: exit 0, plans with Dense Aggregate 1
+thread reports: 0
+22 lines in the reports, matched suppressions: 1305962 race:NextRightSemiOrAntiJoin
+100000,2000000,2000000,1999999000000,-1999999000000
+make daily: exit 0
+100% tests passed, 0 tests failed out of 181
+daily passed: includes, format-check, debug build, tests
+threads,query,binary,pairs,packed10_ms,median_ratio,smallest_ratio,largest_ratio
+1,dense_three_columns,packed11,10,1233.5,0.760,0.742,0.770
+1,dense_three_columns,packed10-control,10,1233.5,1.003,0.980,1.007
+1,tpch21,packed11,10,715.8,0.957,0.918,0.989
+1,tpch21,packed10-control,10,715.8,1.000,0.971,1.019
+1,tpch18,packed11,10,419.3,0.964,0.957,0.972
+1,tpch18,packed10-control,10,419.3,0.999,0.989,1.005
+1,tpch13,packed11,10,803.3,0.968,0.965,0.971
+1,tpch13,packed10-control,10,803.3,0.999,0.995,1.002
+16,dense_three_columns,packed11,10,125.5,0.744,0.730,0.762
+16,dense_three_columns,packed10-control,10,125.5,1.012,0.966,1.018
+1 timing/discarded.csv
+merged done

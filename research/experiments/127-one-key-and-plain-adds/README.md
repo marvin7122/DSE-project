@@ -139,3 +139,21 @@ Timing check of the merged source, written before it runs: `packed11` (the merge
 E125 and E127 survive together. It decides nothing else. A gain below half of the measured one is a reason to stop and
 report: a ratio above 0.88 (`dense_three_columns`, E125 measured about 0.76 and 0.75), 0.975 (query 21), 0.982
 (query 18) or 0.983 (query 13).
+
+### Result (`raw/merged/`): both gains survive
+
+Checks of the merged source (`raw/merged/merged.sh`, `merged.log`): `compare_joins.sh` 552 ok and 0 failures in Release
+(`checks/release.txt`), with ASan and UBSan and with TSan (498 of the common base, 36 more from E125, 18 more from
+E127). No sanitizer report; TSan's report files hold only the matched suppression of DuckDB's own list. The
+dense aggregation on 16 threads under TSan has `Dense Aggregate` in its plan and no report. The daily gate passed (181
+tests).
+
+| Query, threads | `packed11` / `packed10`, median of 10 rounds (smallest to largest) | copy of `packed10` | measured before |
+|---|---|---|---|
+| `dense_three_columns`, 1 | 0.760 (0.742 to 0.770) | 1.003 | about 0.76 (E125) |
+| `dense_three_columns`, 16 | 0.744 (0.730 to 0.762) | 1.012 | about 0.75 (E125) |
+| query 21, 1 | 0.957 (0.918 to 0.989) | 1.000 | 0.950 (E127) |
+| query 18, 1 | 0.964 (0.957 to 0.972) | 0.999 | 0.964 (E127) |
+| query 13, 1 | 0.968 (0.965 to 0.971) | 0.999 | 0.967 (E127) |
+
+No start was discarded.
