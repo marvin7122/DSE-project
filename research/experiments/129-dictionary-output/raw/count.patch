@@ -1,0 +1,99 @@
+diff -ru base/duckdb_extension/src/physical_unchained_join.cpp count/duckdb_extension/src/physical_unchained_join.cpp
+--- base/duckdb_extension/src/physical_unchained_join.cpp	2027-01-01 08:23:03.467327219 +0100
++++ count/duckdb_extension/src/physical_unchained_join.cpp	2027-01-01 08:23:03.496166936 +0100
+@@ -2,6 +2,8 @@
+ 
+ #include <algorithm>   // std::min, std::ranges::move, std::ranges::transform
+ #include <array>       // std::array
++#include <atomic>
++#include <cstdio>
+ #include <bit>         // std::bit_cast
+ #include <cassert>     // assert
+ #include <concepts>    // std::same_as
+@@ -114,6 +116,14 @@
+ // Represents the build side after all threads have finished, and before that the parts of the finished threads.
+ template <typename Tuple>
+ struct BuildSideState : public duckdb::GlobalSinkState {
++  int count_id{0};
++  std::size_t count_build_rows{0};
++  std::size_t count_distinct_keys{0};
++  std::atomic<std::size_t> count_matches{0};
++  ~BuildSideState() override {
++    std::fprintf(stderr, "E129 run id=%d build=%zu distinct=%zu matches=%zu\n", count_id, count_build_rows,
++                 count_distinct_keys, count_matches.load());
++  }
+   std::mutex mutex{};  // Protects the other members until `Finalize`.
+   std::optional<duckdb::TupleDataCollection>
+       rows{};                                   // The pinned rows of the build side; empty if they have no column.
+@@ -564,12 +574,27 @@
+   this->filter_pushdown = std::move(scan_filters);
+   this->children.push_back(sides.probe_side);
+   this->children.push_back(sides.build_side);
++  static std::atomic<int> next_count_id{0};
++  count_id_ = ++next_count_id;
++  std::string line = "E129 plan id=" + std::to_string(count_id_) + " type=" + duckdb::EnumUtil::ToString(join_type) +
++                     " keys=" + std::to_string(join_columns_.key_columns.size()) +
++                     " estimate=" + std::to_string(sides.build_side.get().estimated_cardinality) + " cols=";
++  for (const duckdb::idx_t column : join_columns_.build_output_columns) {
++    const bool is_key = std::ranges::find(join_columns_.key_columns, column, &KeyColumn::build_column) !=
++                        join_columns_.key_columns.end();
++    const duckdb::LogicalType type = sides.build_side.get().GetTypes()[column];
++    line += std::string{is_key ? "KEY:" : ""} + type.ToString() + ";";
++  }
++  line += " in_tuple=" + std::to_string(build_output_.value_columns.size()) +
++          " in_row=" + std::to_string(build_output_.row_types.size());
++  std::fprintf(stderr, "%s\n", line.c_str());
+ }
+ 
+ //______________________________________________________________________________________________________________________
+ template <typename Tuple>
+ duckdb::InsertionOrderPreservingMap<duckdb::string> PhysicalUnchainedJoin<Tuple>::ParamsToString() const {
+   duckdb::InsertionOrderPreservingMap<duckdb::string> parameters = PhysicalComparisonJoin::ParamsToString();
++  parameters["E129"] = std::to_string(count_id_);
+   if (build_output_.row_number_place.has_value()) {
+     parameters["Beside Row Number"] = std::to_string(build_output_.row_number_place->get_value_bit_count()) + " bits";
+   }
+@@ -581,6 +606,7 @@
+ duckdb::unique_ptr<duckdb::GlobalSinkState> PhysicalUnchainedJoin<Tuple>::GetGlobalSinkState(
+     duckdb::ClientContext& context) const {
+   auto build_side = duckdb::make_uniq<BuildSideState<Tuple>>(context, build_output_.row_types);
++  build_side->count_id = count_id_;
+   if (this->filter_pushdown != nullptr) {
+     build_side->filter_state = this->filter_pushdown->GetGlobalState(context, *this);
+   }
+@@ -743,6 +769,16 @@
+     }
+     ++value_index;
+   }
++  {
++    std::vector<JoinKey> all_keys{};
++    for (const auto& range : tuple_ranges) {
++      for (const Tuple& tuple : range) all_keys.push_back(tuple.key);
++    }
++    std::ranges::sort(all_keys, {}, [](JoinKey key) { return std::bit_cast<std::uint64_t>(key); });
++    const auto repeated = std::ranges::unique(all_keys, {}, [](JoinKey key) { return std::bit_cast<std::uint64_t>(key); });
++    build_side.count_build_rows = row_count;
++    build_side.count_distinct_keys = static_cast<std::size_t>(repeated.begin() - all_keys.begin());
++  }
+   build_table(std::span{tuple_ranges}, row_count, build_side.key_range,
+               this->join_type == duckdb::JoinType::SEMI ? DuplicateKeys::kKeepOne : DuplicateKeys::kRefuse, team,
+               build_side.table);
+@@ -826,6 +862,7 @@
+       gather_rows(*build_side.rows, addresses, build_output_.row_output_columns, state.row_addresses, chunk);
+     }
+     chunk.SetChildCardinality(match_count);
++    build_side.count_matches += match_count;
+     state.returned_match_count += match_count;
+   }
+   if (state.returned_match_count < state.match_count) {
+diff -ru base/duckdb_extension/src/physical_unchained_join.h count/duckdb_extension/src/physical_unchained_join.h
+--- base/duckdb_extension/src/physical_unchained_join.h	2027-01-01 08:23:03.467327219 +0100
++++ count/duckdb_extension/src/physical_unchained_join.h	2027-01-01 08:23:03.496824667 +0100
+@@ -86,6 +86,7 @@
+ class PhysicalUnchainedJoin : public duckdb::PhysicalComparisonJoin {
+  private:
+   JoinColumns join_columns_;  // The columns that the join reads.
++  int count_id_{0};
+   BuildOutput build_output_;  // Where the build columns of the result come from; all value columns fit into a tuple.
+ 
+  protected:

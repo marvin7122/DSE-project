@@ -1,0 +1,8 @@
+1 threads e129-a: median +0.2 %, over +5 %: 9; largest tpcds81 +19 % (159 to 189 MiB), tpcds38 +16 % (324 to 377 MiB), tpcds87 +16 % (338 to 390 MiB), tpcds11 +11 % (734 to 816 MiB); smallest tpcds72 -17 %
+1 threads e129-b: median +0.4 %, over +5 %: 12; largest tpcds81 +25 % (159 to 199 MiB), tpcds38 +16 % (324 to 376 MiB), tpcds87 +16 % (338 to 390 MiB), tpcds4 +11 % (1200 to 1332 MiB); smallest tpcds75 -7 %
+1 threads e129-r1: median +0.1 %, over +5 %: 2; largest tpcds83 +7 % (105 to 112 MiB), tpcds22 +5 % (152 to 160 MiB), tpcds86 +4 % (121 to 125 MiB), tpcds57 +3 % (159 to 164 MiB); smallest tpcds72 -17 %
+1 threads e129-r2: median +0.1 %, over +5 %: 1; largest tpcds22 +5 % (152 to 160 MiB), tpcds86 +3 % (121 to 124 MiB), tpcds99 +2 % (83 to 85 MiB), tpcds58 +2 % (376 to 382 MiB); smallest tpcds40 -2 %
+16 threads e129-a: median +0.2 %, over +5 %: 8; largest tpcds81 +15 % (196 to 225 MiB), tpcds38 +12 % (386 to 432 MiB), tpcds87 +10 % (466 to 513 MiB), tpcds4 +9 % (1339 to 1459 MiB); smallest tpcds72 -15 %
+16 threads e129-b: median +0.4 %, over +5 %: 8; largest tpcds81 +21 % (196 to 238 MiB), tpcds38 +13 % (386 to 434 MiB), tpcds87 +10 % (466 to 514 MiB), tpcds4 +9 % (1339 to 1460 MiB); smallest tpcds75 -6 %
+16 threads e129-r1: median +0.0 %, over +5 %: 1; largest tpcds83 +5 % (130 to 136 MiB), tpcds20 +3 % (105 to 108 MiB), tpcds86 +2 % (137 to 140 MiB), tpcds22 +2 % (536 to 546 MiB); smallest tpcds72 -15 %
+16 threads e129-r2: median +0.0 %, over +5 %: 0; largest tpcds20 +3 % (105 to 108 MiB), tpcds86 +3 % (137 to 141 MiB), tpcds72 +2 % (386 to 392 MiB), tpcds58 +2 % (424 to 432 MiB); smallest tpcds82 -4 %
