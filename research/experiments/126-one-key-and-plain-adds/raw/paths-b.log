@@ -1,0 +1,17 @@
+q13, 1 threads, samples by path (share of all samples):
+  add_runs<1> 13.46%
+q13, 16 threads, samples by path (share of all samples):
+  add_runs<0> 18.08%
+q15, 1 threads, samples by path (share of all samples):
+  add_runs<1> 1.25%
+q15, 16 threads, samples by path (share of all samples):
+  add_runs<0> 5.89%
+q17, 1 threads, samples by path (share of all samples):
+q17, 16 threads, samples by path (share of all samples):
+  add_runs<0> 0.01%
+q18, 1 threads, samples by path (share of all samples):
+  add_runs<1> 11.02%
+q18, 16 threads, samples by path (share of all samples):
+  add_runs<0> 19.14%
+instructions with a lock prefix in the functions of path 0: 37
+instructions with a lock prefix in the functions of path 1: 2

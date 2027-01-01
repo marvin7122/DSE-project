@@ -1,0 +1,7 @@
+threads,query,rounds,executions,measure
+1,tpch13,20,2,time-only,0.02
+1,tpch15,20,2,time-only,0.02
+1,tpch17,51,2,time-only,0.02
+1,tpch18,20,2,time-only,0.02
+16,tpch13,20,10,time-only,0.06
+16,tpch18,20,10,time-only,0.06

@@ -1,0 +1,222 @@
+--- a/duckdb_extension/src/dense_groups.h
++++ b/duckdb_extension/src/dense_groups.h
+@@ -16,6 +16,9 @@
+ 
+ namespace dse {
+ 
++// THROWAWAY E126: how an addition changes the arrays. `kPlain` requires that one thread at a time adds.
++enum class Addition : std::uint8_t { kAtomic, kPlain };
++
+ // Represents an owned array of `T` whose bytes are zero. The kernel provides a page when it is touched first, so the
+ // parts of a large array that nobody uses cost neither time nor memory.
+ template <typename T>
+@@ -80,12 +83,17 @@
+ 
+   //______________________________________________________________________________________
+   // Add `number`.
++  template <Addition kAddition = Addition::kAtomic>
+   void add(std::size_t number) {
+     const std::atomic_ref<std::uint64_t> word{words_.get_elements()[number / kBitsPerWord]};
+     const std::uint64_t bit = std::uint64_t{1} << (number % kBitsPerWord);
+     // Most numbers are added often, so the test avoids that threads take the cache line from each other.
+     if ((word.load(std::memory_order_relaxed) & bit) == 0) {
+-      word.fetch_or(bit, std::memory_order_relaxed);
++      if constexpr (kAddition == Addition::kAtomic) {
++        word.fetch_or(bit, std::memory_order_relaxed);
++      } else {
++        words_.get_elements()[number / kBitsPerWord] |= bit;
++      }
+     }
+   }
+ 
+@@ -106,6 +114,19 @@
+   ZeroedArray<std::uint64_t> low_halves_;   // The low 64 bits of every sum.
+   ZeroedArray<std::uint64_t> high_halves_;  // The high 64 bits, in two's complement; rarely written.
+ 
++  //______________________________________________________________________________________
++  // Add `summand` to `half` and return the value of `half` before.
++  template <Addition kAddition>
++  static std::uint64_t add_to(std::uint64_t& half, std::uint64_t summand) {
++    if constexpr (kAddition == Addition::kAtomic) {
++      return std::atomic_ref{half}.fetch_add(summand, std::memory_order_relaxed);
++    } else {
++      const std::uint64_t old_value = half;
++      half = old_value + summand;
++      return old_value;
++    }
++  }
++
+  public:
+   //______________________________________________________________________________________
+   // Construct the sums of `group_count` groups, all 0.
+@@ -114,16 +135,16 @@
+   //______________________________________________________________________________________
+   // Add `summand` to the sum of `group`.
+   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): a group is unsigned and a summand is signed.
++  template <Addition kAddition>
+   void add(std::size_t group, std::int64_t summand) {
+     const auto low_summand = static_cast<std::uint64_t>(summand);
+-    const std::uint64_t old_low_half =
+-        std::atomic_ref{low_halves_.get_elements()[group]}.fetch_add(low_summand, std::memory_order_relaxed);
++    const std::uint64_t old_low_half = add_to<kAddition>(low_halves_.get_elements()[group], low_summand);
+     // The high half of a negative summand is -1, and an overflow of the low half carries 1. Both cancel each other as
+     // long as the sum stays on one side of 0. The atomic additions give the right total in every order.
+     const std::uint64_t carry = old_low_half + low_summand < old_low_half ? 1 : 0;
+     const std::uint64_t high_summand = carry - (summand < 0 ? 1 : 0);
+     if (high_summand != 0) {
+-      std::atomic_ref{high_halves_.get_elements()[group]}.fetch_add(high_summand, std::memory_order_relaxed);
++      add_to<kAddition>(high_halves_.get_elements()[group], high_summand);
+     }
+   }
+ 
+--- a/duckdb_extension/src/physical_dense_aggregate.cpp
++++ b/duckdb_extension/src/physical_dense_aggregate.cpp
+@@ -7,6 +7,7 @@
+ #include <cassert>      // assert
+ #include <cstddef>      // std::size_t
+ #include <functional>   // std::equal_to, std::not_equal_to, std::less(_equal), std::greater(_equal), std::identity
++#include <mutex>        // std::mutex, std::scoped_lock
+ #include <optional>     // std::optional
+ #include <ranges>       // std::views::iota, std::views::zip
+ #include <span>         // std::span
+@@ -15,7 +16,8 @@
+ #include <utility>      // std::move
+ 
+ #include "dense_groups.h"  // dse::ConcurrentBitmap, dse::ConcurrentSums
+-#include "key_types.h"     // dse::call_with_key_type
++#include "duckdb/parallel/task_scheduler.hpp"  // duckdb::TaskScheduler
++#include "key_types.h"  // dse::call_with_key_type
+ 
+ namespace dse {
+ 
+@@ -42,6 +44,9 @@
+ struct DenseGroups : public duckdb::GlobalSinkState {
+   ConcurrentBitmap has_row;                // The groups that exist.
+   std::vector<FunctionResults> results{};  // One element per function.
++  // THROWAWAY E126: present if the database runs 1 thread. Then every row is added with plain additions, and only while
++  // this mutex is held. Otherwise every row is added with atomic additions.
++  std::optional<std::mutex> plain_addition_mutex{};
+ 
+   //______________________________________________________________________________________
+   // Construct `group_count` groups without a row.
+@@ -155,6 +160,7 @@
+ 
+ //______________________________________________________________________________________
+ // Add the number of the valid rows of every run to its group.
++template <Addition kAddition>
+ void count_values(duckdb::Vector& column, [[maybe_unused]] std::size_t row_count, std::span<const GroupRun> runs,
+                   FunctionResults& results) {
+   duckdb::UnifiedVectorFormat column_format{};
+@@ -169,14 +175,14 @@
+       }
+     }
+     if (value_count != 0) {
+-      results.sums.add(run.group, value_count);
++      results.sums.add<kAddition>(run.group, value_count);
+     }
+   }
+ }
+ 
+ //______________________________________________________________________________________
+ // Add the values of type `T` of every run to its group.
+-template <typename T>
++template <typename T, Addition kAddition>
+ void sum_values(duckdb::Vector& column, std::span<const GroupRun> runs, FunctionResults& results) {
+   duckdb::UnifiedVectorFormat column_format{};
+   column.ToUnifiedFormat(column_format);
+@@ -194,20 +200,46 @@
+         const std::int64_t value = values[value_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+         std::int64_t longer_sum = 0;
+         if (__builtin_add_overflow(run_sum, value, &longer_sum)) {
+-          results.sums.add(run.group, run_sum);
++          results.sums.add<kAddition>(run.group, run_sum);
+           longer_sum = value;
+         }
+         run_sum = longer_sum;
+       }
+       if (has_value) {
+-        results.sums.add(run.group, run_sum);
+-        results.has_value.value().add(run.group);  // NOLINT(bugprone-unchecked-optional-access): a sum has the bitmap.
++        results.sums.add<kAddition>(run.group, run_sum);
++        results.has_value.value().add<kAddition>(run.group);  // NOLINT(bugprone-unchecked-optional-access): a sum has the bitmap.
+       }
+     }
+   });
+ }
+ 
+ //______________________________________________________________________________________
++// Add the rows of `runs`, which belong to `chunk`, to `groups`.
++template <Addition kAddition>
++void add_runs(duckdb::DataChunk& chunk, const std::vector<DenseAggregateFunction>& functions,
++              const std::vector<GroupRun>& runs, DenseGroups& groups) {
++  for (const GroupRun& run : runs) {
++    groups.has_row.add<kAddition>(run.group);
++  }
++  for (const auto& [function, results] : std::views::zip(functions, groups.results)) {
++    if (std::holds_alternative<CountRows>(function)) {
++      for (const GroupRun& run : runs) {
++        results.sums.add<kAddition>(run.group, static_cast<std::int64_t>(run.end_row - run.first_row));
++      }
++    } else if (std::holds_alternative<CountValues>(function)) {
++      count_values<kAddition>(chunk.data[std::get<CountValues>(function).column], chunk.size(), runs, results);
++    } else {
++      duckdb::Vector& column = chunk.data[std::get<SumValues>(function).column];
++      if (column.GetType().InternalType() == duckdb::PhysicalType::INT32) {
++        sum_values<std::int32_t, kAddition>(column, runs, results);
++      } else {
++        sum_values<std::int64_t, kAddition>(column, runs, results);
++      }
++    }
++  }
++}
++
++//______________________________________________________________________________________
+ // Represents some of the groups of one word of the bitmaps.
+ struct WordGroups {
+   std::size_t word_index{};  // The word.
+@@ -336,9 +368,13 @@
+ 
+ //______________________________________________________________________________________________________________________
+ duckdb::unique_ptr<duckdb::GlobalSinkState> PhysicalDenseAggregate::GetGlobalSinkState(
+-    duckdb::ClientContext& /*context*/) const {
++    duckdb::ClientContext& context) const {
+   // One group per possible key and one for NULL.
+-  return duckdb::make_uniq<DenseGroups>(functions_, key_.span + 2);
++  auto groups = duckdb::make_uniq<DenseGroups>(functions_, key_.span + 2);
++  if (duckdb::TaskScheduler::GetScheduler(context).NumberOfThreads() == 1) {
++    groups->plain_addition_mutex.emplace();
++  }
++  return groups;
+ }
+ 
+ //______________________________________________________________________________________________________________________
+@@ -353,24 +389,11 @@
+   auto& groups = input.global_state.Cast<DenseGroups>();
+   auto& runs = input.local_state.Cast<DenseInputPart>().runs;
+   find_runs(chunk, key_, runs);
+-  for (const GroupRun& run : runs) {
+-    groups.has_row.add(run.group);
+-  }
+-  for (const auto& [function, results] : std::views::zip(functions_, groups.results)) {
+-    if (std::holds_alternative<CountRows>(function)) {
+-      for (const GroupRun& run : runs) {
+-        results.sums.add(run.group, static_cast<std::int64_t>(run.end_row - run.first_row));
+-      }
+-    } else if (std::holds_alternative<CountValues>(function)) {
+-      count_values(chunk.data[std::get<CountValues>(function).column], chunk.size(), runs, results);
+-    } else {
+-      duckdb::Vector& column = chunk.data[std::get<SumValues>(function).column];
+-      if (column.GetType().InternalType() == duckdb::PhysicalType::INT32) {
+-        sum_values<std::int32_t>(column, runs, results);
+-      } else {
+-        sum_values<std::int64_t>(column, runs, results);
+-      }
+-    }
++  if (groups.plain_addition_mutex.has_value()) {
++    const std::scoped_lock lock{*groups.plain_addition_mutex};
++    add_runs<Addition::kPlain>(chunk, functions_, runs, groups);
++  } else {
++    add_runs<Addition::kAtomic>(chunk, functions_, runs, groups);
+   }
+   return duckdb::SinkResultType::NEED_MORE_INPUT;
+ }

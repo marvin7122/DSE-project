@@ -727,3 +727,18 @@ beside a row number (segment and place), if a table scan bounds the build rows. 
 less time (three layouts, 1 and 16 threads). Only this shape takes the path, no TPC-H query does: a build side behind a
 join has no bound. No objection of the per-query gate, TPC-H total 0.999 / 1.000. `experiments/125-integers-beside-text/`.
 
+## E126 One key column read directly, and plain additions with one thread, bounds (2026-12-31): both worth an implementation
+
+Throwaways. A: the right semi and anti join reads a single probe key column into its probe tuples without
+`PackedKeys`; query 21 0.961 with 1 thread (0.956 to 0.966) and 0.957 with 16 (the copy at 0.981). B: the dense
+aggregation adds plainly, under a mutex per chunk, if the database runs 1 thread; query 18 0.967, query 13 0.968 with 1
+thread, unchanged with 16. No other query or shape of the bounds is slower. The one-key patch prepared in E124 did not
+remove the copy, and its plain-adds patch was wrong with several threads; neither was used as it was.
+`experiments/126-one-key-and-plain-adds/`.
+
+## E127 One key column read directly, and plain additions with one thread (2026-12-31): both kept
+
+The right semi and anti join reads a probe key column without NULL into its probe tuples without `PackedKeys`, and the
+dense aggregation adds plainly under a mutex if the scheduler has 1 thread. With 1 thread query 21 takes 5.0 % less time,
+query 18 3.6 % less and query 13 3.3 % less at SF10 (three layouts). No objection of the per-query gate, TPC-H total
+0.989 / 1.001, peak memory at most +0.8 %. `experiments/127-one-key-and-plain-adds/`.

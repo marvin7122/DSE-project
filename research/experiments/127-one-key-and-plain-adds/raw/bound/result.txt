@@ -1,0 +1,7 @@
+query,binary,pairs,baseline_ms,median_ratio,smallest_ratio,largest_ratio
+tpch21,e127-s1,7,718.0,0.946,0.924,0.956
+tpch21,packed10-control,7,718.0,1.000,0.974,1.023
+tpch18,e127-s1,7,419.7,0.961,0.957,0.965
+tpch18,packed10-control,7,419.7,0.997,0.991,1.002
+tpch13,e127-s1,7,802.0,0.965,0.962,0.968
+tpch13,packed10-control,7,802.0,0.999,0.997,1.003

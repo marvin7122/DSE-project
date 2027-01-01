@@ -1,0 +1,11 @@
+threads,query,binary,pairs,packed10_ms,median_ratio,smallest_ratio,largest_ratio
+1,dense_three_columns,packed11,10,1233.5,0.760,0.742,0.770
+1,dense_three_columns,packed10-control,10,1233.5,1.003,0.980,1.007
+1,tpch21,packed11,10,715.8,0.957,0.918,0.989
+1,tpch21,packed10-control,10,715.8,1.000,0.971,1.019
+1,tpch18,packed11,10,419.3,0.964,0.957,0.972
+1,tpch18,packed10-control,10,419.3,0.999,0.989,1.005
+1,tpch13,packed11,10,803.3,0.968,0.965,0.971
+1,tpch13,packed10-control,10,803.3,0.999,0.995,1.002
+16,dense_three_columns,packed11,10,125.5,0.744,0.730,0.762
+16,dense_three_columns,packed10-control,10,125.5,1.012,0.966,1.018
