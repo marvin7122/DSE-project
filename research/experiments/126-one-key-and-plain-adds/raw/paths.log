@@ -1,0 +1,25 @@
+same result: e126-a q4, 1 threads
+same result: e126-a q4, 16 threads
+same result: e126-a q20, 1 threads
+same result: e126-a q20, 16 threads
+same result: e126-a q21, 1 threads
+same result: e126-a q21, 16 threads
+same result: e126-b q13, 1 threads
+same result: e126-b q13, 16 threads
+same result: e126-b q15, 1 threads
+same result: e126-b q15, 16 threads
+same result: e126-b q17, 1 threads
+same result: e126-b q17, 16 threads
+same result: e126-b q18, 1 threads
+same result: e126-b q18, 16 threads
+q21, 1 thread, packed10, share of the samples:
+     7.58%  packed10  packed10              [.] void dse::(anonymous namespace)::visit_matches<dse::PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&
+     5.00%  packed10  packed10              [.] dse::PackedKeys::add_column(duckdb::Vector&, dse::KeyPart const&)
+     2.72%  packed10  packed10              [.] dse::PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operato
+     0.09%  packed10  packed10              [.] dse::PackedKeys::read_chunk(duckdb::DataChunk&, std::span<dse::KeyColumn const, 18446744073709551615ul>, unsigned long dse::KeyColumn::*)
+q21, 1 thread, e126-a, share of the samples:
+     7.93%  e126-a   e126-a                [.] void dse::(anonymous namespace)::visit_matches<dse::PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&,
+     2.51%  e126-a   e126-a                [.] dse::PackedKeys::add_column(duckdb::Vector&, dse::KeyPart const&)
+     1.40%  e126-a   e126-a                [.] dse::(anonymous namespace)::read_probe_tuples(duckdb::Vector&, unsigned long, std::vector<dse::ProbeTuple, std::allocator<dse::ProbeTuple> >&)
+     0.14%  e126-a   e126-a                [.] dse::PackedKeys::read_chunk(duckdb::DataChunk&, std::span<dse::KeyColumn const, 18446744073709551615ul>, unsigned long dse::KeyColumn::*)
+     0.06%  e126-a   e126-a                [.] dse::PhysicalRightJoin::ExecuteInternal(duckdb::ExecutionContext&, duckdb::DataChunk&, duckdb::DataChunk&, duckdb::GlobalOperatorState&, duckdb::Operator

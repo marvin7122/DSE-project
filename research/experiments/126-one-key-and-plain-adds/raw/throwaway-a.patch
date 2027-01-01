@@ -1,0 +1,93 @@
+--- a/duckdb_extension/src/key_packing.cpp
++++ b/duckdb_extension/src/key_packing.cpp
+@@ -112,6 +112,28 @@
+ //______________________________________________________________________________________________________________________
+ void PackedKeys::read_chunk(duckdb::DataChunk& chunk, std::span<const KeyColumn> key_columns,
+                             duckdb::idx_t KeyColumn::*side) {
++  // THROWAWAY E126: one flat key column without NULL is written in one pass.
++  if (key_columns.size() == 1) {
++    duckdb::Vector& column = chunk.data[key_columns.front().*side];
++    const KeyPart part = key_columns.front().part;
++    duckdb::UnifiedVectorFormat column_format{};
++    column.ToUnifiedFormat(column_format);
++    if (!column_format.validity.CanHaveNull() && !column_format.sel->IsSet()) {
++      key_bits_.resize(chunk.size());
++      match_masks_.resize(chunk.size());
++      call_with_key_type(column.GetType().InternalType(), [&]<typename T>() {
++        // DuckDB hands out a raw pointer without a length; a flat column holds one value per row.
++        const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
++        for (const std::size_t row_index : std::views::iota(std::size_t{0}, key_bits_.size())) {
++          // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic,bugprone-signed-char-misuse)
++          const std::uint64_t distance = static_cast<std::uint64_t>(values[row_index]) - part.smallest_value;
++          key_bits_[row_index] = distance << part.shift;
++          match_masks_[row_index] = distance <= part.span ? kCanMatch : kCannotMatch;
++        }
++      });
++      return;
++    }
++  }
+   key_bits_.assign(chunk.size(), 0);
+   match_masks_.assign(chunk.size(), kCanMatch);
+   for (const KeyColumn& key_column : key_columns) {
+--- a/duckdb_extension/src/physical_right_join.cpp
++++ b/duckdb_extension/src/physical_right_join.cpp
+@@ -278,6 +278,36 @@
+   }
+ }
+ 
++//______________________________________________________________________________________
++// THROWAWAY E126: replace `probe_tuples` by one tuple per row of `column`, read directly from the column, and return
++// true. Return false and change nothing if the column can have NULL. Every value of a single key column can match.
++[[gnu::noinline]] bool read_probe_tuples(duckdb::Vector& column, std::size_t row_count,
++                                         std::vector<ProbeTuple>& probe_tuples) {
++  duckdb::UnifiedVectorFormat column_format{};
++  column.ToUnifiedFormat(column_format);
++  if (column_format.validity.CanHaveNull()) {
++    return false;
++  }
++  probe_tuples.resize(row_count);
++  call_with_key_type(column.GetType().InternalType(), [&]<typename T>() {
++    // DuckDB hands out a raw pointer without a length: a dictionary can hold more values than a chunk has rows.
++    const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
++    const auto fill = [values, tuples = std::span{probe_tuples}](auto get_value_index) {
++      for (const std::size_t row_index : std::views::iota(std::size_t{0}, tuples.size())) {
++        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic,bugprone-signed-char-misuse)
++        const auto key_bits = static_cast<std::uint64_t>(values[get_value_index(row_index)]);
++        tuples[row_index] = ProbeTuple{.key = JoinKey{key_bits}, .payload = Payload{row_index}};
++      }
++    };
++    if (column_format.sel->IsSet()) {
++      fill([&column_format](std::size_t row_index) -> std::size_t { return column_format.sel->get_index(row_index); });
++    } else {
++      fill(std::identity{});
++    }
++  });
++  return true;
++}
++
+ }  // namespace
+ 
+ //______________________________________________________________________________________________________________________
+@@ -479,12 +509,16 @@
+                                                               duckdb::OperatorState& operator_state) const {
+   auto& state = operator_state.Cast<RightProbeState>();
+   auto& build_side = sink_state->Cast<RightBuildSide>();
+-  const std::array key_columns{KeyColumn{.probe_column = join_columns_.probe_key_column}};
+-  state.chunk_keys.read_chunk(input, key_columns, &KeyColumn::probe_column);
+-  state.probe_tuples.clear();
+-  state.chunk_keys.visit([&state](std::size_t row_index, JoinKey key) {
+-    state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
+-  });
++  // THROWAWAY E126: `chunk_keys` is read only for a column that can have NULL. Without NULL there is one probe tuple per
++  // row, so that the code for the rows without a key below does not run and `chunk_keys` is not read.
++  if (!read_probe_tuples(input.data[join_columns_.probe_key_column], input.size(), state.probe_tuples)) {
++    const std::array key_columns{KeyColumn{.probe_column = join_columns_.probe_key_column}};
++    state.chunk_keys.read_chunk(input, key_columns, &KeyColumn::probe_column);
++    state.probe_tuples.clear();
++    state.chunk_keys.visit([&state](std::size_t row_index, JoinKey key) {
++      state.probe_tuples.push_back(ProbeTuple{.key = key, .payload = Payload{row_index}});
++    });
++  }
+ 
+   if (join_columns_.difference.has_value()) {
+     const std::array compared_columns{KeyColumn{.probe_column = join_columns_.difference->probe_column}};

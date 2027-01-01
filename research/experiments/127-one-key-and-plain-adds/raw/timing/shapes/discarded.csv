@@ -1,0 +1,15 @@
+threads,query,round,binary,other_ms,wall_ms
+1,sparse_one_column,9,e127-r3,346,1935
+16,sparse_text,11,packed10-control,158,1826
+16,sparse_three_columns,14,e127-r2,152,1661
+16,sparse_text,15,packed10,178,1848
+16,sparse_text,27,e127-r3,164,1872
+16,dense_orders_three_columns,29,packed10-control,180,757
+16,sparse_text,33,e127-r3,164,1845
+16,sparse_three_columns,52,packed10,173,1710
+16,sparse_one_column,53,e127-r2,154,1119
+16,sparse_three_columns,55,packed10,164,1673
+16,sparse_three_columns,66,packed10-control,157,1696
+16,dense_orders_three_columns,71,e127-r2,166,767
+16,dense_orders_three_columns,87,e127-r3,160,763
+16,dense_three_columns,89,e127-r2,152,1509

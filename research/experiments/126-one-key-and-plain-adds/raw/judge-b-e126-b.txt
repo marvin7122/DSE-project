@@ -1,0 +1,8 @@
+threads query measure rounds slowdown lower upper limit verdict
+1 tpch13 time-only 20 -3.24% -3.42% -3.07% 2% within
+1 tpch15 time-only 20 -0.59% -0.74% -0.42% 2% within
+1 tpch17 time-only 51 -0.33% -0.97% +0.34% 2% within
+1 tpch18 time-only 20 -3.35% -3.52% -3.18% 2% within
+16 tpch13 time-only 20 +0.39% -0.44% +1.46% 6% within
+16 tpch18 time-only 20 -0.78% -1.96% +0.28% 6% within
+objections: 0 of 6

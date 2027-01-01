@@ -53,6 +53,44 @@ CREATE TABLE text_rows AS
          CASE i % 4 WHEN 0 THEN NULL WHEN 1 THEN ''::BLOB WHEN 2 THEN repeat('\x00'::BLOB, i % 30)
            ELSE '\x00ab\x00'::BLOB || encode('row ' || i) END AS zero_blob
   FROM range(200000) AS r(i);
+-- One key column per integer type, for the right semi and anti joins, which read a key column of the probe side without
+-- NULL directly. A key is made of a number `m`. Each part of the view `one_key_probe` has keys that decide the result:
+-- a flat vector without NULL (m up to 60), a dictionary (m 61 to 65; reading its values without the list of rows gives 66
+-- or 68), a constant vector (m 70), and the same three with NULL. The keys 0 and the smallest value of a type are on the
+-- build side only, so that a NULL that is read as a value can match them.
+CREATE TABLE one_key_numbers AS
+  SELECT 'flat' AS part, i AS id, i % 60 + 1 AS m FROM range(20000) AS r(i)
+  UNION ALL
+  SELECT 'dictionary', i, CASE WHEN i % 3 = 1 THEN i % 5 + 61 ELSE i % 3 + 66 END FROM range(20000) AS r(i)
+  UNION ALL
+  SELECT 'nullable', i, CASE WHEN i % 7 <> 0 THEN i % 60 + 1 END FROM range(20000) AS r(i)
+  UNION ALL
+  SELECT 'build', m, m FROM range(1, 81) AS r(m);
+CREATE TABLE one_key_typed AS
+  SELECT part, id, s::TINYINT AS i8, (s * 300)::SMALLINT AS i16, (s * 20000000)::INTEGER AS i32,
+         (s * 100000000000000000)::BIGINT AS i64, (m + 150)::UTINYINT AS u8, (m * 600)::USMALLINT AS u16,
+         (m * 40000000)::UINTEGER AS u32, m::UBIGINT * 200000000000000000::UBIGINT AS u64, (m % 3)::INTEGER AS y
+  FROM (SELECT *, CASE WHEN m % 2 = 1 THEN m ELSE -m END AS s FROM one_key_numbers);
+CREATE TABLE one_key_flat AS SELECT * EXCLUDE (part) FROM one_key_typed WHERE part = 'flat';
+CREATE TABLE one_key_dictionary AS SELECT * EXCLUDE (part) FROM one_key_typed WHERE part = 'dictionary';
+CREATE TABLE one_key_nullable AS SELECT * EXCLUDE (part) FROM one_key_typed WHERE part = 'nullable';
+CREATE VIEW one_key_probe AS
+  SELECT * FROM one_key_flat
+  UNION ALL SELECT * FROM one_key_dictionary WHERE id % 3 = 1
+  UNION ALL SELECT i, -70::TINYINT, -21000::SMALLINT, -1400000000::INTEGER, -7000000000000000000::BIGINT, 220::UTINYINT,
+                   42000::USMALLINT, 2800000000::UINTEGER, 14000000000000000000::UBIGINT, 1::INTEGER
+            FROM range(3000) AS r(i)
+  UNION ALL SELECT * FROM one_key_nullable
+  UNION ALL SELECT * FROM one_key_nullable WHERE id % 3 = 1
+  UNION ALL SELECT i, NULL::TINYINT, NULL::SMALLINT, NULL::INTEGER, NULL::BIGINT, NULL::UTINYINT, NULL::USMALLINT,
+                   NULL::UINTEGER, NULL::UBIGINT, NULL::INTEGER
+            FROM range(3000) AS r(i);
+CREATE TABLE one_key_build AS
+  SELECT id, i8, i16, i32, i64, u8, u16, u32, u64, (id % 5)::INTEGER AS x FROM one_key_typed WHERE part = 'build';
+INSERT INTO one_key_build VALUES
+  (81, 0, 0, 0, 0, 0, 0, 0, 0, 1),
+  (82, -128, -32768, -2147483648, -9223372036854775808, NULL, NULL, NULL, NULL, 2),
+  (83, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3);
 -- Joins on several key columns, for filters.txt. The build side has few of the values of `k1`, `k2` and `day`, so that
 -- a filter per column removes probe rows, and rows of the probe side that pass every filter can still be without a
 -- match. Both sides have NULL in one column, in another one and in several.

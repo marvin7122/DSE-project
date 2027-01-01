@@ -178,7 +178,7 @@ code and profiles.
 | 58 | Input and output | Larger or smaller chunks than 2048 rows between operators | - | DuckDB fixes the size when it is compiled |
 | 59 | Robustness | Write partitions to disk if memory is short | - | no gain while everything fits into memory |
 | 61 | Compiler | Write into the code what Clang does better than GCC | E087 | open for the rest of the gap: wide tuples, and a small part for dense duplicates (E089) |
-| 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise). E124: open again for one thread (`Sink` is 27 % of query 18), since any resolved gain counts |
+| 62 | Aggregation | Fewer locked instructions in the dense aggregation (`lock xadd`, `lock or` in `Sink`) | E098 | out, E099: without them query 18 was only 3.1 % faster (median, within the noise). E124: open again for one thread (`Sink` is 27 % of query 18), since any resolved gain counts. E126 bound with 1 thread: query 18 -3.3 %, query 13 -3.2 %; worth an implementation. E127: kept, only with 1 thread (query 18 -3.6 %, query 13 -3.3 % with 1 thread) |
 | 63 | Build | Grouped dense build without counters that all threads add to | E098 | 60 % of the counting loop is one `lock xadd`; E106: stopped after the bound, plain additions in place of locked ones gain at most 1.6 % with 16 threads |
 | 64 | After the join | Unpack packed values in a loop without `std::optional` in memory | E098 | `read_packed_values`; kept, E104 (E100 had not kept it) |
 | 65 | Aggregation | Find runs and add them in one pass | E098 | `find_runs` fills a vector for the next loop; E110: rejected, query 18 -0.6 % with one thread, query 13 +7.6 % |
@@ -189,7 +189,7 @@ code and profiles.
 | 70 | Data size | Integer build columns stay in the tuple beside a row number for the text columns | E112 | kept, E125: `dense_three_columns` -23 to -25 %; no TPC-H query takes the path |
 | 71 | Before the join | SIMD (AVX-512) lookup in the pushed bitmap filter | E112 | out: 2.5 times slower than DuckDB's scalar loop (microbenchmark) |
 | 72 | Before the join | Choose per join whether to send the bitmap filter | E112 | out: the best choice per query gains at most 0.5 % of TPC-H |
-| 73 | Probe | Read a single key column without copying it into `PackedKeys` | E124 | open, bound: `add_column` is 0.7 % of TPC-H cycles and 7 % of query 21; chance medium, effort low |
+| 73 | Probe | Read a single key column without copying it into `PackedKeys` | E124 | E126 bound: query 21 -3.9 % with 1 thread. E127: kept (query 21 -5.0 % with 1 thread). Only the right semi and anti joins copy a single key column (queries 4, 20, 21) |
 | 80 | After the join | Return build columns of a unique dense build side as dictionary vectors, as DuckDB's perfect hash join | E128 | open, bound: TPC-DS queries 99, 62, 22, 2, 59, 47, 57 are 1.12 to 1.92 of DuckDB with 1 thread; their excess is 2.3 % of TPC-DS. No TPC-H query is slower |
 | 81 | Probe | Several keys in the semi and anti joins that return build rows | E128 | open, bound: 370 ms of 37 s of TPC-DS with 1 thread, all in query 78; effort medium |
 | 82 | Probe | Left and right outer joins | E128 | open, bound: 510 ms (1.4 %) of TPC-DS, queries 78, 75, 5, 80; effort high |

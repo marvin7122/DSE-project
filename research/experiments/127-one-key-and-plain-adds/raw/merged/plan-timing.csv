@@ -1,0 +1,6 @@
+threads,query,rounds,executions,measure
+1,dense_three_columns,10,3,time-only
+1,tpch21,10,3,time-only
+1,tpch18,10,3,time-only
+1,tpch13,10,3,time-only
+16,dense_three_columns,10,3,time-only

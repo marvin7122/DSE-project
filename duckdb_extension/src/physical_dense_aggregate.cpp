@@ -7,6 +7,7 @@
 #include <cassert>      // assert
 #include <cstddef>      // std::size_t
 #include <functional>   // std::equal_to, std::not_equal_to, std::less(_equal), std::greater(_equal), std::identity
+#include <mutex>        // std::mutex
 #include <optional>     // std::optional
 #include <ranges>       // std::views::iota, std::views::zip
 #include <span>         // std::span
@@ -14,8 +15,9 @@
 #include <type_traits>  // std::is_same_v
 #include <utility>      // std::move
 
-#include "dense_groups.h"  // dse::ConcurrentBitmap, dse::ConcurrentSums
-#include "key_types.h"     // dse::call_with_key_type
+#include "dense_groups.h"  // dse::ConcurrentBitmap, dse::ConcurrentSums, dse::AtomicAdditions, dse::LockedAdditions
+#include "duckdb/parallel/task_scheduler.hpp"  // duckdb::TaskScheduler
+#include "key_types.h"                         // dse::call_with_key_type
 
 namespace dse {
 
@@ -42,6 +44,9 @@ struct FunctionResults {
 struct DenseGroups : public duckdb::GlobalSinkState {
   ConcurrentBitmap has_row;                // The groups that exist.
   std::vector<FunctionResults> results{};  // One element per function.
+  // Present if the scheduler has 1 thread when this state is made. Then every chunk is added with `LockedAdditions` on
+  // this mutex, or else every chunk is added with `AtomicAdditions`.
+  std::optional<std::mutex> plain_addition_mutex{};
 
   //______________________________________________________________________________________
   // Construct `group_count` groups without a row.
@@ -155,8 +160,9 @@ void find_runs(duckdb::DataChunk& chunk, const DenseGroupKey& key, std::vector<G
 
 //______________________________________________________________________________________
 // Add the number of the valid rows of every run to its group.
+template <WordAdditions Additions>
 void count_values(duckdb::Vector& column, [[maybe_unused]] std::size_t row_count, std::span<const GroupRun> runs,
-                  FunctionResults& results) {
+                  const Additions& additions, FunctionResults& results) {
   duckdb::UnifiedVectorFormat column_format{};
   column.ToUnifiedFormat(column_format);
   const bool can_have_null = column_format.validity.CanHaveNull();
@@ -169,19 +175,20 @@ void count_values(duckdb::Vector& column, [[maybe_unused]] std::size_t row_count
       }
     }
     if (value_count != 0) {
-      results.sums.add(run.group, value_count);
+      results.sums.add(run.group, value_count, additions);
     }
   }
 }
 
 //______________________________________________________________________________________
 // Add the values of type `T` of every run to its group.
-template <typename T>
-void sum_values(duckdb::Vector& column, std::span<const GroupRun> runs, FunctionResults& results) {
+template <typename T, WordAdditions Additions>
+void sum_values(duckdb::Vector& column, std::span<const GroupRun> runs, const Additions& additions,
+                FunctionResults& results) {
   duckdb::UnifiedVectorFormat column_format{};
   column.ToUnifiedFormat(column_format);
   const T* const values = duckdb::UnifiedVectorFormat::GetData<T>(column_format);
-  call_with_row_access(column_format, [runs, &results, values](auto get_value_index, auto is_valid) {
+  call_with_row_access(column_format, [runs, &additions, &results, values](auto get_value_index, auto is_valid) {
     for (const GroupRun& run : runs) {
       std::int64_t run_sum = 0;
       bool has_value = false;
@@ -194,17 +201,44 @@ void sum_values(duckdb::Vector& column, std::span<const GroupRun> runs, Function
         const std::int64_t value = values[value_index];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         std::int64_t longer_sum = 0;
         if (__builtin_add_overflow(run_sum, value, &longer_sum)) {
-          results.sums.add(run.group, run_sum);
+          results.sums.add(run.group, run_sum, additions);
           longer_sum = value;
         }
         run_sum = longer_sum;
       }
       if (has_value) {
-        results.sums.add(run.group, run_sum);
-        results.has_value.value().add(run.group);  // NOLINT(bugprone-unchecked-optional-access): a sum has the bitmap.
+        results.sums.add(run.group, run_sum, additions);
+        // NOLINTNEXTLINE(bugprone-unchecked-optional-access): a sum has the bitmap.
+        results.has_value.value().add(run.group, additions);
       }
     }
   });
+}
+
+//______________________________________________________________________________________
+// Add the rows of `runs`, which are the runs of `chunk`, to `groups` with `additions`.
+template <WordAdditions Additions>
+void add_runs(duckdb::DataChunk& chunk, const std::vector<DenseAggregateFunction>& functions,
+              std::span<const GroupRun> runs, const Additions& additions, DenseGroups& groups) {
+  for (const GroupRun& run : runs) {
+    groups.has_row.add(run.group, additions);
+  }
+  for (const auto& [function, results] : std::views::zip(functions, groups.results)) {
+    if (std::holds_alternative<CountRows>(function)) {
+      for (const GroupRun& run : runs) {
+        results.sums.add(run.group, static_cast<std::int64_t>(run.end_row - run.first_row), additions);
+      }
+    } else if (std::holds_alternative<CountValues>(function)) {
+      count_values(chunk.data[std::get<CountValues>(function).column], chunk.size(), runs, additions, results);
+    } else {
+      duckdb::Vector& column = chunk.data[std::get<SumValues>(function).column];
+      if (column.GetType().InternalType() == duckdb::PhysicalType::INT32) {
+        sum_values<std::int32_t>(column, runs, additions, results);
+      } else {
+        sum_values<std::int64_t>(column, runs, additions, results);
+      }
+    }
+  }
 }
 
 //______________________________________________________________________________________
@@ -336,9 +370,16 @@ duckdb::InsertionOrderPreservingMap<duckdb::string> PhysicalDenseAggregate::Para
 
 //______________________________________________________________________________________________________________________
 duckdb::unique_ptr<duckdb::GlobalSinkState> PhysicalDenseAggregate::GetGlobalSinkState(
-    duckdb::ClientContext& /*context*/) const {
+    duckdb::ClientContext& context) const {
   // One group per possible key and one for NULL.
-  return duckdb::make_uniq<DenseGroups>(functions_, key_.span + 2);
+  auto groups = duckdb::make_uniq<DenseGroups>(functions_, key_.span + 2);
+  // Optimization E127: one thread adds without locked instructions.
+  // Source: Intel 64 and IA-32 Architectures Software Developer's Manual, volume 3, "Locked Atomic Operations".
+  // Evidence: research/experiments/127-one-key-and-plain-adds/.
+  if (duckdb::TaskScheduler::GetScheduler(context).NumberOfThreads() == 1) {
+    groups->plain_addition_mutex.emplace();
+  }
+  return groups;
 }
 
 //______________________________________________________________________________________________________________________
@@ -353,24 +394,10 @@ duckdb::SinkResultType PhysicalDenseAggregate::Sink(duckdb::ExecutionContext& /*
   auto& groups = input.global_state.Cast<DenseGroups>();
   auto& runs = input.local_state.Cast<DenseInputPart>().runs;
   find_runs(chunk, key_, runs);
-  for (const GroupRun& run : runs) {
-    groups.has_row.add(run.group);
-  }
-  for (const auto& [function, results] : std::views::zip(functions_, groups.results)) {
-    if (std::holds_alternative<CountRows>(function)) {
-      for (const GroupRun& run : runs) {
-        results.sums.add(run.group, static_cast<std::int64_t>(run.end_row - run.first_row));
-      }
-    } else if (std::holds_alternative<CountValues>(function)) {
-      count_values(chunk.data[std::get<CountValues>(function).column], chunk.size(), runs, results);
-    } else {
-      duckdb::Vector& column = chunk.data[std::get<SumValues>(function).column];
-      if (column.GetType().InternalType() == duckdb::PhysicalType::INT32) {
-        sum_values<std::int32_t>(column, runs, results);
-      } else {
-        sum_values<std::int64_t>(column, runs, results);
-      }
-    }
+  if (groups.plain_addition_mutex.has_value()) {
+    add_runs(chunk, functions_, runs, LockedAdditions{*groups.plain_addition_mutex}, groups);
+  } else {
+    add_runs(chunk, functions_, runs, AtomicAdditions{}, groups);
   }
   return duckdb::SinkResultType::NEED_MORE_INPUT;
 }
